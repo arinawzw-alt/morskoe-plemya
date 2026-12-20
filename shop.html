@@ -1,57 +1,61 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Морское племя — Магазин</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Магазин — Морское племя</title>
   <link rel="stylesheet" href="./style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js"></script>
 </head>
 <body>
-  <header id="site-header"></header>
-  <main>
-    <div class="card">
-      <div class="top-bar-actions">
-        <h2 style="margin:0;">Магазин племени</h2>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          <span class="pearl-pill">🫧 <span id="shop-pearls">0</span> жемчуга</span>
-          <a class="subtab-btn" href="./profile.html?kind=pearls#report-forms">Самостоятельная отпись</a>
-        </div>
-      </div>
-      <div id="shop-list" class="cards-grid">
-        <div class="mini-card muted">Загрузка...</div>
-      </div>
-    </div>
+  <header class="topbar">
+    <a class="brand" href="./index.html">Морское племя</a>
+    <nav class="nav">
+      <a href="./index.html">Главная</a>
+      <a href="./profile.html">Профиль</a>
+      <a href="./players.html">Игроки</a>
+      <a href="./medals.html">Медали</a>
+      <a href="./shop.html" class="active">Магазин</a>
+      <a href="./schedule.html">Расписание</a>
+      <a href="./admin.html">Админка</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero-card">
+      <h1 style="margin:0 0 8px;">Магазин жемчужин</h1>
+      <div id="shop-grid" class="medals-grid" style="margin-top:14px;"></div>
+    </section>
   </main>
-  <footer id="site-footer"></footer>
-  <script>
-    document.addEventListener("DOMContentLoaded", async () => {
-      await initPortalPage("shop");
-      const sb = window.portal.supabase;
-      const pearls = Number(window.portal.profile?.pearls ?? 0);
-      document.getElementById("shop-pearls").textContent = String(pearls);
 
-      const box = document.getElementById("shop-list");
-      if (!sb) return;
+  <footer class="footer">
+    Сайт создан Лавиной · При поддержке Океана и Малого круга · Дизайн разрабатывал Карп · Верил в нас Вереск
+  </footer>
 
-      const { data: items } = await sb.from("shop_items").select("*").limit(100);
-      if (!items?.length) {
-        box.innerHTML = '<div class="mini-card muted">Товаров пока нет — добавьте их в таблицу shop_items.</div>';
-        return;
-      }
+  <script type="module">
+    import { sb, initPortalPage, escapeHtml } from "./app.js";
+    const session = await initPortalPage?.();
+    const uid = session?.user?.id;
+    const { data: items } = await sb.from("shop_items").select("*").order("price");
 
-      box.innerHTML = items.map((item) => {
-        const target = encodeURIComponent(item.title || "");
-        return `
-          <div class="mini-card">
-            <strong>${escapeHtml(item.title)}</strong>
-            <div class="badge" style="margin-top:6px;">🫧 ${Number(item.price_pearls ?? 0)}</div>
-            <div class="muted" style="margin-top:6px;">${escapeHtml(item.description || "")}</div>
-            <a class="btn" style="margin-top:10px;" href="./profile.html?kind=shop&target=${target}#report-forms">Запросить</a>
-          </div>
-        `;
-      }).join("");
+    const grid = document.getElementById("shop-grid");
+    grid.innerHTML = (items || []).map((it) => `
+      <article class="medal-card">
+        <div>
+          <div class="medal-title">${escapeHtml(it.title)}</div>
+          <div class="medal-desc">${escapeHtml(it.description || "")}</div>
+        </div>
+        <div class="medal-footer">
+          <strong>${Number(it.price || 0)} жемчужин</strong>
+          <button type="button" class="btn-sea" data-buy="${escapeHtml(it.id)}">Запросить</button>
+        </div>
+      </article>
+    `).join("") || '<div class="muted">Товары не загружены.</div>';
+
+    grid.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-buy]");
+      if (!btn || !uid) return;
+      const { error } = await sb.from("shop_requests").insert({ user_id: uid, item_id: btn.dataset.buy, status: "pending" });
+      alert(error ? `Ошибка: ${error.message}` : "Запрос на покупку отправлен администраторам.");
     });
   </script>
 </body>
