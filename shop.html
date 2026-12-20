@@ -4,7 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Магазин — Морское племя</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
   <style>
     .shop-wrap { max-width: 1120px; margin: 24px auto; padding: 0 16px 48px; }
     .shop-toolbar {
@@ -62,7 +65,7 @@
       border: 1px solid var(--border, #f0d4df); border-radius: 10px; padding: 6px 10px;
       background: #fff8fa; color: #3c2630; font: inherit; font-size: 0.84rem; cursor: pointer;
     }
-    .shop-notice { margin: 10px 0 0; font-size: 0.9rem; color: #7a5c68; }
+    .shop-notice { margin: 10px 0 0; font-size: 0.9rem; color: #7a5c68; white-space: pre-wrap; }
   </style>
 </head>
 <body>
@@ -94,7 +97,8 @@
     <p class="shop-notice" id="shopStatus">Загрузка каталога...</p>
   </main>
 
-  <script src="./app.js"></script>
+  <footer id="site-footer"></footer>
+
   <script src="./js/edit-shop.js"></script>
   <script>
     (function () {
@@ -133,10 +137,6 @@
         return "winter";
       }
 
-      function getSeasonLabel(id) {
-        return SEASONS.find((s) => s.id === id)?.label || id;
-      }
-
       function getOrderedSeasons() {
         const cur = SEASONS.find((s) => s.id === activeSeason) || SEASONS[0];
         return [cur, ...SEASONS.filter((s) => s.id !== cur.id)];
@@ -164,7 +164,10 @@
 
       function canSeeArchive() {
         const role = String(window.portal?.role || window.portal?.profile?.role || "").toLowerCase();
-        return Boolean(window.isEditMode?.() && (role.includes("админ") || role.includes("модерат") || role.includes("создатель") || role.includes("глава") || role === "admin"));
+        return Boolean(
+          window.isEditMode?.() &&
+          (role.includes("админ") || role.includes("модерат") || role.includes("создатель") || role.includes("глава") || role === "admin")
+        );
       }
 
       function getPearlBalance() {
@@ -233,7 +236,7 @@
         const optionControl = sec === "boards"
           ? `<span style="font-weight:700;">${opts[0].price} жемч.</span>`
           : `<select class="shop-select js-opt-select" data-item-id="${esc(item.id)}">
-               ${opts.map((o, i) => `<option value="${i}" data-price="${o.price}" data-label="${esc(o.label)}">${esc(o.label)} — ${o.price} ж.</option>`).join("")}
+               ${opts.map((o, i) => `<option value="${i}">${esc(o.label)} — ${o.price} ж.</option>`).join("")}
              </select>`;
 
         return `
@@ -257,7 +260,7 @@
         `;
       }
 
-      function renderShop() {
+      function renderShop(extraNotice = "") {
         syncSeasonSelects();
         renderBalance();
 
@@ -298,38 +301,53 @@
           .join("");
 
         host.innerHTML = sectionsHtml || `<p class="shop-desc">Подходящих товаров не найдено.</p>`;
-        if (statusEl) statusEl.textContent = `Позиций в каталоге: ${visibleItems.length}`;
+        if (statusEl) {
+          const base = `Позиций в каталоге: ${visibleItems.length}`;
+          statusEl.textContent = extraNotice ? `${base}\n${extraNotice}` : base;
+        }
         window.syncShopEditorButtons?.();
       }
 
       async function loadShop() {
         const sb = window.portal?.supabase;
         const statusEl = document.getElementById("shopStatus");
-        localStorage.setItem(SEASON_KEY, activeSeason);
+        activeSeason = normalizeSeason(localStorage.getItem(SEASON_KEY) || "winter");
 
         if (!sb) {
-          if (statusEl) statusEl.textContent = "Нет подключения к Supabase.";
+          if (statusEl) statusEl.textContent = "Нет подключения к Supabase (window.portal.supabase не найден).";
           renderShop();
           return;
         }
 
-        const [settingsRes, itemsRes] = await Promise.all([
-          sb.from(SETTINGS_TABLE).select("active_season").eq("id", "default").maybeSingle(),
-          sb.from(SHOP_TABLE).select("*").order("sort_order", { ascending: true }).order("id", { ascending: true })
-        ]);
+        const notices = [];
 
+        const settingsRes = await sb.from(SETTINGS_TABLE).select("active_season").eq("id", "default").maybeSingle();
         if (!settingsRes.error && settingsRes.data?.active_season) {
           activeSeason = normalizeSeason(settingsRes.data.active_season);
           localStorage.setItem(SEASON_KEY, activeSeason);
-        } else {
-          activeSeason = normalizeSeason(localStorage.getItem(SEASON_KEY) || "winter");
+        } else if (settingsRes.error) {
+          notices.push(`shop_settings: ${settingsRes.error.message}`);
+        }
+
+        let itemsRes = await sb
+          .from(SHOP_TABLE)
+          .select("*")
+          .order("sort_order", { ascending: true })
+          .order("id", { ascending: true });
+
+        if (itemsRes.error) {
+          notices.push(`shop_items (order): ${itemsRes.error.message}`);
+          itemsRes = await sb.from(SHOP_TABLE).select("*");
+          if (itemsRes.error) {
+            notices.push(`shop_items: ${itemsRes.error.message}`);
+          }
         }
 
         if (!itemsRes.error && Array.isArray(itemsRes.data)) {
           allItems = itemsRes.data;
         }
 
-        renderShop();
+        renderShop(notices.join(" | "));
         window.initShopEditor?.(allItems);
       }
 
@@ -355,13 +373,16 @@
         }
 
         const payload = {
+          kind: "shop_purchase",
           type: "shop_purchase",
           status: "pending",
+          target_id: String(item.id),
           item_id: item.id,
           item_title: item.title || item.name || "",
           section: sec,
           option_label: chosen.label,
           price: chosen.price,
+          user_id: window.portal?.user?.id || null,
           player_id: window.portal?.profile?.id || window.portal?.user?.id || null
         };
 
@@ -391,7 +412,13 @@
         localStorage.setItem(SEASON_KEY, activeSeason);
         const sb = window.portal?.supabase;
         if (sb) {
-          await sb.from(SETTINGS_TABLE).upsert({ id: "default", active_season: activeSeason, updated_at: new Date().toISOString() });
+          const { error } = await sb
+            .from(SETTINGS_TABLE)
+            .upsert({ id: "default", active_season: activeSeason, updated_at: new Date().toISOString() });
+          if (error) {
+            renderShop(`Не удалось сохранить сезон: ${error.message}`);
+            return;
+          }
         }
         renderShop();
       });
@@ -406,8 +433,19 @@
         renderShop();
       });
 
-      document.addEventListener("portal:edit-mode-change", renderShop);
-      document.addEventListener("DOMContentLoaded", () => setTimeout(loadShop, 150));
+      document.addEventListener("portal:edit-mode-change", () => renderShop());
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        if (typeof window.initPortalPage === "function") {
+          try {
+            await window.initPortalPage("shop");
+          } catch (err) {
+            const statusEl = document.getElementById("shopStatus");
+            if (statusEl) statusEl.textContent = `Ошибка initPortalPage: ${err?.message || err}`;
+          }
+        }
+        await loadShop();
+      });
     })();
   </script>
 </body>
