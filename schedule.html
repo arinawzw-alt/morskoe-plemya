@@ -4,374 +4,81 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Расписание</title>
+  <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
-  <style>
-    :root {
-      --bg: #fdf2f6;
-      --surface: #fff8fa;
-      --ink: #3c2630;
-      --muted: #7a5c68;
-      --accent: #d96b94;
-      --accent-dark: #b44c73;
-      --border: #f0d4df;
-      --head-bg: #6b88b8;
-      --head-ink: #ffffff;
-      --today-bg: #fff0f6;
-      --now-ring: #d96b94;
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.45;
-    }
-
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 24px;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .brand { font-weight: 700; color: var(--accent-dark); font-size: 1.1rem; }
-    .nav { display: flex; flex-wrap: wrap; gap: 8px; }
-    .nav a {
-      text-decoration: none;
-      color: var(--ink);
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--bg);
-      font-size: 0.92rem;
-    }
-    .nav a.active, .nav a:hover { background: var(--accent); color: #fff; }
-
-    .container { max-width: 1240px; margin: 24px auto; padding: 0 16px 48px; }
-
-    .hero {
-      background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: 20px;
-      padding: 18px 22px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      box-shadow: 0 8px 24px rgba(180, 76, 115, 0.08);
-    }
-    .hero h1 { margin: 0; font-size: 1.35rem; }
-    .hero p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-top: 16px;
-    }
-    .pill {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--ink);
-      border-radius: 999px;
-      padding: 6px 13px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .pill.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-    .search-input {
-      margin-left: auto;
-      min-width: 220px;
-      padding: 7px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font: inherit;
-    }
-
-    .board-wrap {
-      margin-top: 14px;
-      background: #fff;
-      border: 2px solid var(--border);
-      border-radius: 20px;
-      overflow: auto;
-      box-shadow: 0 8px 24px rgba(180, 76, 115, 0.06);
-    }
-    table.sched {
-      width: 100%;
-      min-width: 920px;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-    table.sched thead th {
-      background: var(--head-bg);
-      color: var(--head-ink);
-      padding: 11px 10px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      text-align: center;
-      font-weight: 700;
-      position: sticky;
-      top: 0;
-      z-index: 5;
-    }
-    table.sched thead th.today-col {
-      background: var(--accent-dark);
-    }
-    table.sched tbody th.time-col {
-      background: #8aa5cf;
-      color: #fff;
-      width: 128px;
-      padding: 8px 10px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      text-align: center;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    table.sched tbody td {
-      border: 1px solid var(--border);
-      padding: 7px 8px;
-      text-align: center;
-      vertical-align: middle;
-      background: #fff;
-    }
-    table.sched tbody td.today-cell {
-      background: var(--today-bg);
-    }
-    table.sched tbody tr.now-row th.time-col,
-    table.sched tbody tr.now-row td {
-      box-shadow: inset 0 2px 0 var(--now-ring), inset 0 -2px 0 var(--now-ring);
-    }
-    table.sched tbody td.clan-block {
-      background: #f5eff8;
-      color: #4f3a63;
-      font-weight: 700;
-    }
-    .ev-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      align-items: center;
-    }
-    .ev-item {
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 6px;
-    }
-    .ev-item.match {
-      background: #ffe0ec;
-      color: var(--accent-dark);
-      font-weight: 700;
-    }
-
-    footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.86rem;
-      padding: 28px 16px 40px;
-    }
-  </style>
+  <script src="./js/edit-schedule.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">Морское племя</div>
-    <nav class="nav">
-      <a href="index.html">Главная</a>
-      <a href="profile.html">Профиль</a>
-      <a href="players.html">Игроки</a>
-      <a href="medals.html">Медали</a>
-      <a href="shop.html">Магазин</a>
-      <a href="schedule.html" class="active">Расписание</a>
-      <a href="admin.html">Админка</a>
-    </nav>
-  </header>
-
-  <main class="container">
-    <section class="hero">
-      <div>
-        <h1>Расписание Морского племени</h1>
-        <p id="scheduleMeta">Недельная сетка активностей · выделен текущий день и слот</p>
-      </div>
-      <div class="pill" id="clockBadge">МСК: --:--</div>
-    </section>
-
-    <div class="toolbar">
-      <button type="button" class="pill active" data-day="all">Вся неделя</button>
-      <button type="button" class="pill" data-day="0">Пн</button>
-      <button type="button" class="pill" data-day="1">Вт</button>
-      <button type="button" class="pill" data-day="2">Ср</button>
-      <button type="button" class="pill" data-day="3">Чт</button>
-      <button type="button" class="pill" data-day="4">Пт</button>
-      <button type="button" class="pill" data-day="5">Сб</button>
-      <button type="button" class="pill" data-day="6">Вс</button>
-      <input type="search" class="search-input" id="eventSearch" placeholder="Найти активность (например, Паутинник, Беатрис)..." />
+  <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <h2>Расписание недели</h2>
+      <p class="muted" id="schedule-status">Загрузка расписания...</p>
+      <div id="schedule-grid" style="overflow-x:auto;margin-top:12px;"></div>
     </div>
-
-    <section class="board-wrap">
-      <table class="sched" id="scheduleTable">
-        <thead><tr id="scheduleHead"></tr></thead>
-        <tbody id="scheduleBody"></tbody>
-      </table>
-    </section>
   </main>
-
-  <footer>
-    Сайт создан Лавиной · при поддержке Океана и Малого круга · дизайн разрабатывал Карп · верил в нас Вереск
-  </footer>
-
+  <footer id="site-footer"></footer>
   <script>
-    const DAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
-
-    const ROWS = [
-      { time: '7:20', startMin: 7 * 60 + 20, endMin: 10 * 60 + 59, cells: [['Гнёзда'], ['Гнёзда'], ['Гнёзда'], ['Гнёзда'], ['Гнёзда'], ['Гнёзда'], ['Гнёзда']] },
-      { time: '11:00', startMin: 11 * 60, endMin: 11 * 60 + 49, cells: [[], [], [], [], [], ['Беатрис'], ['Беатрис']] },
-      { time: '11:50', startMin: 11 * 60 + 50, endMin: 12 * 60 + 59, cells: [['Веточник'], ['Веточник'], ['Веточник'], ['Веточник'], ['Веточник'], ['Веточник'], ['Веточник']] },
-      { time: '13:00', startMin: 13 * 60, endMin: 13 * 60 + 59, cells: [['Уроки по запросу', 'Игры'], ['Уроки по запросу', 'Лекция'], ['Уроки по запросу', 'Игры'], ['Уроки по запросу', 'Лекция'], ['Уроки по запросу', 'Игры'], ['Охота'], ['Уроки по запросу']] },
-      { time: '14:00', startMin: 14 * 60, endMin: 14 * 60 + 59, cells: [['Охота'], ['Мышник'], ['Легенды'], ['Утиный поход'], ['Обход ДВ'], ['Активный бой'], ['Мышник']] },
-      { time: '15:00', startMin: 15 * 60, endMin: 16 * 60 + 14, cells: [['Паутинник'], ['Паутинник'], ['Паутинник'], ['Паутинник'], ['Паутинник'], ['Паутинник'], ['Паутинник']] },
-      { time: '16:15', startMin: 16 * 60 + 15, endMin: 16 * 60 + 49, cells: [['Травник'], ['Травник'], ['Травник'], ['Травник'], ['Травник'], ['Травник'], ['Травник']] },
-      { time: '16:50', startMin: 16 * 60 + 50, endMin: 17 * 60 + 9, cells: [['Мховник'], ['Мховник'], ['Мховник'], ['Мховник'], ['Мховник'], ['Мховник'], ['Мховник']] },
-      { time: '17:10', startMin: 17 * 60 + 10, endMin: 17 * 60 + 29, cells: [['Сектора'], ['Сектора'], ['Сектора'], ['Сектора'], ['Сектора'], ['Сектора'], ['Сектора']] },
-      {
-        time: '17:30–19:00',
-        startMin: 17 * 60 + 30,
-        endMin: 18 * 60 + 59,
-        cells: [
-          ['Племенные дела'],
-          ['Посвящение в ученики'],
-          ['ОБК', 'Посвящение в молодые воины'],
-          ['Посвящение в ученики'],
-          ['Племенные дела'],
-          ['ОБК', 'Посвящение в молодые воины'],
-          ['Посвящение в ученики', 'Иные мероприятия']
-        ],
-        clanCols: [0, 4]
-      },
-      { time: '19:00', startMin: 19 * 60, endMin: 19 * 60 + 14, cells: [['Урок исследователей', 'Урок надежд'], ['Урок собирателей', 'Урок стражей'], ['Урок исследователей', 'Урок надежд'], ['Урок собирателей', 'Урок стражей'], ['Уроки всех команд'], ['Рейды'], []] },
-      { time: '19:15', startMin: 19 * 60 + 15, endMin: 19 * 60 + 59, cells: [[], [], [], [], [], [], ['Поход к Волку']] },
-      { time: '20:00', startMin: 20 * 60, endMin: 20 * 60 + 59, cells: [['Активный бой', 'Игры'], ['Лекция'], ['Активный бой', 'Игры'], ['Лекция'], ['Мышник'], ['Догонялки'], ['Легенды']] },
-      { time: '21:00', startMin: 21 * 60, endMin: 23 * 60 + 59, cells: [['Охота'], ['Нейтральный патруль'], ['Охота'], ['Нейтральный патруль'], ['Утиный поход'], ['Беатрис'], ['Беатрис']] }
+    const SCHEDULE_DAYS = [
+      { key: "mon", label: "Пн" },
+      { key: "tue", label: "Вт" },
+      { key: "wed", label: "Ср" },
+      { key: "thu", label: "Чт" },
+      { key: "fri", label: "Пт" },
+      { key: "sat", label: "Сб" },
+      { key: "sun", label: "Вс" }
     ];
 
-    let selectedDay = 'all';
-    let searchQuery = '';
+    const SCHEDULE_ROWS = [
+      { key: "morning", label: "Утро" },
+      { key: "day", label: "День" },
+      { key: "evening", label: "Вечер" },
+      { key: "night", label: "Ночь" }
+    ];
 
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
+    async function renderSchedule() {
+      const sb = window.portal?.supabase;
+      const grid = document.getElementById("schedule-grid");
+      const status = document.getElementById("schedule-status");
+      if (!sb || !grid) return;
 
-    function getMskNow() {
-      const now = new Date();
-      const msk = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Moscow' }));
-      const dayIdx = (msk.getDay() + 6) % 7;
-      const minutes = msk.getHours() * 60 + msk.getMinutes();
-      const hh = String(msk.getHours()).padStart(2, '0');
-      const mm = String(msk.getMinutes()).padStart(2, '0');
-      return { dayIdx, minutes, label: `${hh}:${mm}` };
-    }
+      const { data, error } = await sb
+        .from("schedule_slots")
+        .select("day_key,slot_key,title,note,is_tribe_day");
 
-    function renderSchedule() {
-      const { dayIdx, minutes } = getMskNow();
-      const visibleDays = selectedDay === 'all' ? [0, 1, 2, 3, 4, 5, 6] : [Number(selectedDay)];
-      const q = searchQuery.trim().toLowerCase();
-
-      const head = document.getElementById('scheduleHead');
-      head.innerHTML = `
-        <th>Время (МСК)</th>
-        ${visibleDays.map(d => `<th class="${d === dayIdx ? 'today-col' : ''}">${DAYS[d]}</th>`).join('')}
-      `;
-
-      const body = document.getElementById('scheduleBody');
-      body.innerHTML = ROWS.map(row => {
-        const isNowRow = minutes >= row.startMin && minutes <= row.endMin;
-        const tds = visibleDays.map(d => {
-          const list = row.cells[d] || [];
-          const isClan = Array.isArray(row.clanCols) && row.clanCols.includes(d);
-          const content = list.length
-            ? `<div class="ev-stack">${list.map(ev => {
-                const isMatch = q && ev.toLowerCase().includes(q);
-                return `<span class="ev-item ${isMatch ? 'match' : ''}">${escapeHtml(ev)}</span>`;
-              }).join('')}</div>`
-            : '<span style="color:var(--muted);">—</span>';
-          const cls = [
-            d === dayIdx ? 'today-cell' : '',
-            isClan ? 'clan-block' : ''
-          ].filter(Boolean).join(' ');
-          return `<td class="${cls}">${content}</td>`;
-        }).join('');
-
-        return `
-          <tr class="${isNowRow ? 'now-row' : ''}">
-            <th class="time-col">${escapeHtml(row.time)}</th>
-            ${tds}
-          </tr>
-        `;
-      }).join('');
-    }
-
-    async function loadScheduleFromSupabase() {
-      const sb = window.portal?.supabase || window.supabaseClient;
-      if (!sb) return;
-      try {
-        const { data, error } = await sb.from('schedule_slots').select('*').order('sort_order').order('id');
-        if (!error && Array.isArray(data) && data.length) {
-          ROWS.length = 0;
-          data.forEach(r => {
-            ROWS.push({
-              time: r.time_label,
-              startMin: Number(r.start_min ?? 0),
-              endMin: Number(r.end_min ?? 1439),
-              clanCols: Array.isArray(r.clan_cols) ? r.clan_cols : [],
-              cells: Array.isArray(r.cells) ? r.cells : [[], [], [], [], [], [], []]
-            });
-          });
-          renderSchedule();
-        }
-      } catch (err) {
-        console.warn('Расписание в резервном режиме:', err);
+      if (error) {
+        status.textContent = `Ошибка загрузки: ${error.message}`;
+        return;
       }
+
+      const map = new Map();
+      (data || []).forEach((s) => map.set(`${s.day_key}:${s.slot_key}`, s));
+
+      const head = SCHEDULE_DAYS.map((d) => `<th style="padding:8px;border-bottom:1px solid var(--border);">${d.label}</th>`).join("");
+      const rows = SCHEDULE_ROWS.map((r) => {
+        const tds = SCHEDULE_DAYS.map((d) => {
+          const slot = map.get(`${d.key}:${r.key}`);
+          const tribeBadge = slot?.is_tribe_day ? `<span class="badge" style="margin-bottom:4px;display:inline-block;">племенной</span><br/>` : "";
+          const title = slot?.title ? `<strong>${escapeHtml(slot.title)}</strong>` : `<span class="muted">—</span>`;
+          const note = slot?.note ? `<div class="muted" style="font-size:0.82rem;margin-top:2px;">${escapeHtml(slot.note)}</div>` : "";
+          return `<td style="padding:8px;vertical-align:top;min-width:130px;border-bottom:1px solid var(--border);">${tribeBadge}${title}${note}</td>`;
+        }).join("");
+        return `<tr><th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);">${r.label}</th>${tds}</tr>`;
+      }).join("");
+
+      grid.innerHTML = `<table style="width:100%;border-collapse:collapse;"><thead><tr><th style="padding:8px;border-bottom:1px solid var(--border);text-align:left;">Время</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+      status.textContent = "Актуальная сетка событий.";
     }
 
-    document.querySelectorAll('[data-day]').forEach(btn => {
-      btn.onclick = () => {
-        selectedDay = btn.dataset.day;
-        document.querySelectorAll('[data-day]').forEach(b => b.classList.toggle('active', b.dataset.day === selectedDay));
-        renderSchedule();
-      };
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("schedule");
+      await renderSchedule();
+      if (typeof window.initScheduleEditor === "function") {
+        await window.initScheduleEditor();
+      }
+      document.addEventListener("portal:schedule-updated", renderSchedule);
     });
-
-    document.getElementById('eventSearch').oninput = e => {
-      searchQuery = e.target.value;
-      renderSchedule();
-    };
-
-    function updateClock() {
-      const msk = getMskNow();
-      document.getElementById('clockBadge').textContent = `МСК: ${DAYS[msk.dayIdx].slice(0, 2)}, ${msk.label}`;
-    }
-
-    updateClock();
-    renderSchedule();
-    loadScheduleFromSupabase();
-    setInterval(() => { updateClock(); renderSchedule(); }, 60000);
   </script>
 </body>
 </html>
