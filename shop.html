@@ -4,67 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Магазин</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
   <script src="./js/edit-shop.js" defer></script>
   <style>
-    :root {
-      --bg: #fdf2f6;
-      --card: #fff8fa;
-      --ink: #3c2630;
-      --muted: #7a5c68;
-      --accent: #d96b94;
-      --accent-dark: #b44c73;
-      --border: #f0d4df;
-      --wood: #b88856;
-      --wood-dark: #7d5631;
-      --ok: #2f7d5b;
-      --wait: #a8701a;
-      --bad: #a8384b;
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.5;
-    }
-
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 24px;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .brand { font-weight: 700; color: var(--accent-dark); font-size: 1.1rem; }
-    .nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .nav a {
-      text-decoration: none;
-      color: var(--ink);
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--bg);
-      font-size: 0.92rem;
-    }
-    .nav a.active, .nav a:hover { background: var(--accent); color: #fff; }
-
-    .container { max-width: 1060px; margin: 24px auto; padding: 0 16px 48px; }
+    .shop-container { max-width: 1060px; margin: 24px auto; padding: 0 16px 48px; }
 
     .wallet-banner {
-      background: var(--card);
+      background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 20px;
       padding: 20px 24px;
-      box-shadow: 0 8px 24px rgba(180, 76, 115, 0.08);
+      box-shadow: var(--shadow);
     }
     .wallet-top {
       display: flex;
@@ -78,29 +31,6 @@
     .balance-label { font-size: 0.85rem; color: var(--muted); }
     .balance-value { font-size: 2rem; font-weight: 800; line-height: 1.1; }
 
-    .btn {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 18px;
-      font-weight: 600;
-      cursor: pointer;
-      background: var(--accent);
-      color: #fff;
-      transition: transform 0.12s ease, background 0.15s ease;
-    }
-    .btn:hover { background: var(--accent-dark); transform: translateY(-1px); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-    .btn-ghost {
-      background: #fff;
-      color: var(--ink);
-      border: 1px solid var(--border);
-    }
-    .btn-sm {
-      padding: 6px 11px;
-      font-size: 0.82rem;
-      border-radius: 10px;
-    }
-
     .history {
       margin-top: 18px;
       padding-top: 14px;
@@ -113,18 +43,18 @@
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 8px;
-      background: #fff;
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 8px 12px;
       font-size: 0.9rem;
     }
-    .delta-plus { color: var(--ok); font-weight: 700; }
-    .delta-minus { color: var(--bad); font-weight: 700; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; background: var(--bg); }
-    .badge.pending { color: var(--wait); }
-    .badge.approved { color: var(--ok); }
-    .badge.rejected { color: var(--bad); }
+    .delta-plus { color: #2f7d5b; font-weight: 700; }
+    .delta-minus { color: #a8384b; font-weight: 700; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; background: var(--surface); border: 1px solid var(--border); }
+    .badge.pending { color: #a8701a; }
+    .badge.approved { color: #2f7d5b; }
+    .badge.rejected { color: #a8384b; }
 
     .hub-grid {
       display: grid;
@@ -133,7 +63,7 @@
       margin-top: 26px;
     }
     .hub-card {
-      background: var(--card);
+      background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 20px;
       padding: 22px;
@@ -151,7 +81,7 @@
 
     .drawer {
       margin-top: 22px;
-      background: #fff;
+      background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 20px;
       padding: 22px;
@@ -170,7 +100,7 @@
       padding: 6px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--surface-soft);
       font-size: 0.88rem;
       cursor: pointer;
     }
@@ -190,9 +120,9 @@
       padding: 2px 9px;
       border-radius: 999px;
       background: #e6f5ee;
-      color: var(--ok);
+      color: #2f7d5b;
     }
-    .season-block.locked .tag { background: #f2edf0; color: var(--muted); }
+    .season-block.locked .tag { background: var(--surface-soft); color: var(--muted); }
     .season-block.locked .items-grid { opacity: 0.62; }
 
     .items-grid {
@@ -204,7 +134,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 14px;
-      background: var(--card);
+      background: var(--surface-soft);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -223,12 +153,13 @@
     .price-row img { width: 18px; height: 18px; }
     .buy-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .buy-actions .btn { padding: 7px 11px; font-size: 0.84rem; }
+    .btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 10px; }
 
     .notice-bar {
       margin-top: 16px;
       padding: 10px 14px;
       border-radius: 14px;
-      background: #fff;
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--muted);
       font-size: 0.88rem;
@@ -251,7 +182,7 @@
       max-width: 680px;
       max-height: 90vh;
       overflow: auto;
-      background: #fff;
+      background: var(--surface);
       border-radius: 20px;
       padding: 22px;
       border: 2px solid var(--border);
@@ -261,13 +192,13 @@
       padding: 6px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--surface-soft);
       cursor: pointer;
       font-size: 0.88rem;
     }
     .sphere-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .rules-box {
-      background: var(--card);
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px 14px;
@@ -283,30 +214,12 @@
       border: 1px solid var(--border);
       font: inherit;
     }
-
-    footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.86rem;
-      padding: 28px 16px 40px;
-    }
   </style>
 </head>
 <body>
-  <header class="topbar" id="site-header">
-    <div class="brand">Морское племя</div>
-    <nav class="nav">
-      <a href="index.html">Главная</a>
-      <a href="profile.html">Профиль</a>
-      <a href="players.html">Игроки</a>
-      <a href="medals.html">Медали</a>
-      <a href="shop.html" class="active">Магазин</a>
-      <a href="schedule.html">Расписание</a>
-      <a href="admin.html">Админка</a>
-    </nav>
-  </header>
+  <header id="site-header"></header>
 
-  <main class="container">
+  <main class="shop-container">
     <section class="wallet-banner">
       <div class="wallet-top">
         <div class="balance-box">
@@ -353,7 +266,7 @@
               <option value="winter">Зима</option>
             </select>
           </label>
-          <button class="btn btn-ghost" id="closeDrawerBtn">Свернуть</button>
+          <button class="subtab-btn" id="closeDrawerBtn">Свернуть</button>
         </div>
       </div>
       <div class="season-bar" id="seasonBar"></div>
@@ -367,7 +280,7 @@
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h3 style="margin:0;">Заявка на пополнение жемчужин</h3>
-        <button class="btn btn-ghost" id="closeTopupBtn">Закрыть</button>
+        <button class="subtab-btn" id="closeTopupBtn">Закрыть</button>
       </div>
 
       <div class="sphere-tabs" id="sphereTabs"></div>
@@ -395,9 +308,7 @@
     </div>
   </div>
 
-  <footer id="site-footer">
-    Сайт создан Лавиной · при поддержке Океана и Малого круга · дизайн разрабатывал Карп · верил в нас Вереск
-  </footer>
+  <footer id="site-footer"></footer>
 
   <script>
     const SEASON_STORAGE_KEY = 'morskoe_shop_active_season_v1';
@@ -459,12 +370,9 @@
     const state = {
       sb: null,
       user: null,
-      activeSeason: localStorage.getItem(SEASON_STORAGE_KEY) || 'spring',
-      balance: 42,
-      history: [
-        { id: 1, title: 'Патрули и паутинники', delta: +5, status: 'approved', date: 'сегодня' },
-        { id: 2, title: 'Заявка на покупку: Весенний венок (1 нед.)', delta: -10, status: 'pending', date: 'сегодня' }
-      ],
+      activeSeason: localStorage.getItem(SEASON_STORAGE_KEY) || 'winter',
+      balance: 0,
+      history: [],
       dbItems: [],
       activeDrawer: null,
       selectedSeasonFilter: 'all',
@@ -522,7 +430,7 @@
         const item = {
           id: r.id,
           kind: kind.includes('board') || kind.includes('дощ') ? 'boards' : 'costumes',
-          season: String(r.season || r.category || 'spring').toLowerCase(),
+          season: String(r.season || r.category || 'winter').toLowerCase(),
           title: r.title || r.name || `Товар #${r.id}`,
           code: r.code || '',
           desc: r.description || '',
@@ -539,6 +447,10 @@
     function renderWallet() {
       document.getElementById('balanceValue').textContent = state.balance;
       const list = document.getElementById('historyList');
+      if (!state.history.length) {
+        list.innerHTML = `<div class="muted" style="font-size:0.9rem;">История операций пока пуста.</div>`;
+        return;
+      }
       list.innerHTML = state.history.map(h => `
         <div class="history-item">
           <div><strong>${esc(h.title)}</strong> <span style="color:var(--muted)">· ${esc(h.date)}</span></div>
@@ -619,7 +531,7 @@
 
                 const canEditCard = canEdit && state.dbItems.length > 0;
                 const editBtn = canEditCard
-                  ? `<button type="button" class="btn btn-ghost btn-sm" data-edit-shop-id="${esc(item.id)}">Править</button>`
+                  ? `<button type="button" class="subtab-btn btn-sm" data-edit-shop-id="${esc(item.id)}">Править</button>`
                   : '';
 
                 return `
@@ -673,7 +585,11 @@
 
     async function loadShopFromDb() {
       if (!state.sb) return;
-      const res = await state.sb.from('shop_items').select('*').order('sort_order', { ascending: true }).order('id', { ascending: true });
+      const res = await state.sb
+        .from('shop_items')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true });
       if (!res.error && Array.isArray(res.data) && res.data.length) {
         state.dbItems = res.data;
         window.initShopEditor?.(state.dbItems);
@@ -777,6 +693,7 @@
         }
         state.sb = window.portal?.supabase || null;
         state.user = window.portal?.user || null;
+        state.balance = Number(window.portal?.profile?.pearls ?? window.portal?.profile?.balance ?? 0);
         if (state.sb) {
           await loadShopFromDb();
         }
