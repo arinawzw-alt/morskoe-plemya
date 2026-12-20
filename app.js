@@ -1,6 +1,9 @@
 const SUPABASE_URL = "https://mtmrqfyibysvjqtbafxu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_-SwmhJtJ8y1_1DSDPklBqA_E0RPjgbb";
 
+const MP_EDIT_MODE_KEY = "mp_edit_mode";
+const MP_PROFILE_PLAIN_KEY = "mp_profile_plain";
+
 const STAFF_ROLES = new Set([
   "admin",
   "создатель",
@@ -17,6 +20,24 @@ function normalizePortalRole(role) {
 function isStaffRole(role) {
   return STAFF_ROLES.has(normalizePortalRole(role));
 }
+
+window.isEditMode = function () {
+  return localStorage.getItem(MP_EDIT_MODE_KEY) === "1";
+};
+
+window.setEditMode = function (enabled) {
+  localStorage.setItem(MP_EDIT_MODE_KEY, enabled ? "1" : "0");
+  document.body.classList.toggle("edit-mode", Boolean(enabled));
+};
+
+window.isProfilePlainMode = function () {
+  return localStorage.getItem(MP_PROFILE_PLAIN_KEY) === "1";
+};
+
+window.setProfilePlainMode = function (enabled) {
+  localStorage.setItem(MP_PROFILE_PLAIN_KEY, enabled ? "1" : "0");
+  document.body.classList.toggle("profile-plain", Boolean(enabled));
+};
 
 window.portal = {
   supabase: null,
@@ -49,6 +70,12 @@ window.normalizeVkUrl = function (raw) {
   return /^https?:\/\//i.test(cleaned) ? cleaned : "https://" + cleaned;
 };
 
+function syncBodyModeClasses() {
+  const canStaff = isStaffRole(window.portal.role || window.portal.profile?.role);
+  document.body.classList.toggle("edit-mode", canStaff && window.isEditMode());
+  document.body.classList.toggle("profile-plain", canStaff && window.isProfilePlainMode());
+}
+
 function renderShell(activePage) {
   const header = document.getElementById("site-header");
   const footer = document.getElementById("site-footer");
@@ -80,6 +107,10 @@ function renderShell(activePage) {
       })
       .join("");
 
+    const editToggleHtml = isStaff
+      ? `<button type="button" class="subtab-btn ${window.isEditMode() ? "active" : ""}" id="portal-edit-toggle-btn">Редактор: ${window.isEditMode() ? "вкл" : "выкл"}</button>`
+      : "";
+
     const logoutHtml = loggedIn
       ? `<button type="button" class="subtab-btn" id="portal-logout-btn">Выйти</button>`
       : "";
@@ -89,10 +120,19 @@ function renderShell(activePage) {
         <a class="brand" href="./index.html">Морское племя</a>
         <nav id="tabs" aria-label="Навигация по порталу">
           ${linksHtml}
+          ${editToggleHtml}
           ${logoutHtml}
         </nav>
       </div>
     `;
+
+    document.getElementById("portal-edit-toggle-btn")?.addEventListener("click", () => {
+      const next = !window.isEditMode();
+      window.setEditMode(next);
+      syncBodyModeClasses();
+      renderShell(activePage);
+      document.dispatchEvent(new CustomEvent("portal:edit-mode-change", { detail: { enabled: next } }));
+    });
 
     document.getElementById("portal-logout-btn")?.addEventListener("click", async () => {
       if (window.portal.supabase) {
@@ -133,5 +173,6 @@ window.initPortalPage = async function (activePage, options = {}) {
     return;
   }
 
+  syncBodyModeClasses();
   renderShell(activePage);
 };
