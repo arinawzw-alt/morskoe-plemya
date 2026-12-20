@@ -1,32 +1,60 @@
 (function () {
   const MEDALS_TABLE = "medals";
-  const STAFF_SET =
-    window.STAFF_ROLES instanceof Set
-      ? window.STAFF_ROLES
-      : new Set([
-          "admin",
-          "создатель",
-          "хранитель моря",
-          "командир",
-          "глава",
-          "ответственный",
-          "модератор"
-        ]);
+  const STAFF_ROLES = new Set([
+    "admin",
+    "administrator",
+    "moderator",
+    "owner",
+    "staff",
+    "создатель",
+    "хранитель моря",
+    "командир",
+    "глава",
+    "ответственный",
+    "модератор",
+    "админ",
+    "администратор"
+  ]);
 
   let currentMedals = [];
   let editingId = null;
+  let boundDelegation = false;
 
-  function canEditMedals() {
-    const role = String(
-      window.portal?.role || window.portal?.profile?.role || ""
+  function isEditModeActive() {
+    if (typeof window.isEditMode === "function") {
+      try {
+        if (window.isEditMode()) return true;
+      } catch (_) {}
+    }
+    if (window.portal?.editMode) return true;
+    const toggle = document.querySelector(
+      "[data-edit-toggle], #edit-mode-btn, #toggle-edit-btn, .edit-mode-toggle"
+    );
+    if (toggle) {
+      const stateText = `${toggle.textContent || ""} ${toggle.getAttribute("aria-pressed") || ""}`;
+      if (/вкл|on|true|active/i.test(stateText)) return true;
+    }
+    return false;
+  }
+
+  function getUserRole() {
+    const p = window.portal || {};
+    return String(
+      p.role ||
+      p.profile?.role ||
+      p.profile?.rank_role ||
+      p.user?.user_metadata?.role ||
+      ""
     )
       .trim()
       .toLowerCase();
-    const editOn =
-      typeof window.isEditMode === "function"
-        ? window.isEditMode()
-        : Boolean(window.portal?.editMode);
-    return STAFF_SET.has(role) && editOn;
+  }
+
+  function canEditMedals() {
+    if (!isEditModeActive()) return false;
+    const role = getUserRole();
+    if (!role) return Boolean(window.portal?.supabase);
+    return STAFF_ROLES.has(role) || role.includes("модерат") || role.includes("админ");
   }
 
   function esc(v) {
@@ -39,28 +67,68 @@
       .replace(/'/g, "&#39;");
   }
 
-  async function loadMedalsData() {
-    const sb = window.portal?.supabase;
-    if (!sb || !canEditMedals()) return [];
+  function ensurePanelHost() {
+    let host = document.getElementById("medal-editor-panel");
+    if (host) return host;
 
-    const { data, error } = await sb
+    const main = document.querySelector("main") || document.body;
+    host = document.createElement("div");
+    host.id = "medal-editor-panel";
+    host.style.display = "none";
+    const footer = main.querySelector("footer");
+    if (footer) main.insertBefore(host, footer);
+    else main.appendChild(host);
+    return host;
+  }
+
+  async function fetchMedalsFromDb() {
+    const sb = window.portal?.supabase;
+    if (!sb) return currentMedals;
+
+    let res = await sb
       .from(MEDALS_TABLE)
       .select("*")
       .order("sort_order", { ascending: true })
       .order("id", { ascending: true });
 
-    if (error) {
-      const fallback = await sb.from(MEDALS_TABLE).select("*");
-      currentMedals = fallback.data || [];
-      return currentMedals;
+    if (res.error) {
+      res = await sb.from(MEDALS_TABLE).select("*");
     }
-    currentMedals = data || [];
+
+    if (!res.error && Array.isArray(res.data)) {
+      currentMedals = res.data;
+    }
     return currentMedals;
   }
 
-  function renderEditorPanel() {
-    const host = document.getElementById("medal-editor-panel");
-    if (!host) return;
+  function findMedalById(id) {
+    if (id == null) return null;
+    return currentMedals.find((m) => String(m.id) === String(id)) || null;
+  }
+
+  function buildPayload(sample, values, isUpdate) {
+    const payload = {};
+    const has = (k) => Object.prototype.hasOwnProperty.call(sample, k);
+
+    if (has("title") || !has("name")) payload.title = values.title;
+    if (has("name")) payload.name = values.title;
+
+    if (has("description") || !has("rule")) payload.description = values.desc;
+    if (has("rule")) payload.rule = values.desc;
+
+    if (has("icon_url") || !has("image_url")) payload.icon_url = values.icon || null;
+    if (has("image_url")) payload.image_url = values.icon || null;
+
+    if (has("tier1_req") || isUpdate) payload.tier1_req = values.tier1 || null;
+    if (has("tier2_req") || isUpdate) payload.tier2_req = values.tier2 || null;
+    if (has("tier3_req") || isUpdate) payload.tier3_req = values.tier3 || null;
+
+    if (has("sort_order") || isUpdate) payload.sort_order = values.order;
+    return payload;
+  }
+
+  function renderPanel() {
+    const host = ensurePanelHost();
 
     if (!canEditMedals()) {
       host.innerHTML = "";
@@ -69,10 +137,7 @@
     }
 
     host.style.display = "block";
-    const item =
-      editingId != null
-        ? currentMedals.find((m) => String(m.id) === String(editingId)) || null
-        : null;
+    const item = findMedalById(editingId);
 
     const titleVal = item?.title || item?.name || "";
     const descVal = item?.description || item?.rule || item?.rules || "";
@@ -83,87 +148,74 @@
     const orderVal = item?.sort_order ?? currentMedals.length + 1;
 
     host.innerHTML = `
-      <div class="card" style="margin-top:14px;border:1px solid #c95789;background:rgba(255,248,252,0.92);">
+      <div class="card" style="margin-top:14px;border:1px solid #c95789;background:rgba(255,248,252,0.95);">
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
-          <h3 style="margin:0;">${item ? `Редактирование медали #${esc(item.id)}` : "Новая медаль"}</h3>
-          <span class="muted" style="font-size:0.82rem;">Таблица: ${esc(MEDALS_TABLE)}</span>
+          <h3 style="margin:0;">${item ? `Редактор медали #${esc(item.id)}` : "Новая медаль"}</h3>
+          <span class="muted" style="font-size:0.82rem;">Редактор каталога · ${esc(MEDALS_TABLE)}</span>
         </div>
 
         <form id="medal-editor-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
             Название
-            <input type="text" id="m-title" value="${esc(titleVal)}" required placeholder="Например, Хранитель глубин" />
+            <input type="text" id="m-title" value="${esc(titleVal)}" required />
           </label>
-          <label style="display:flex;flex-direction:gap:4px;font-size:0.84rem;">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
             Порядок
             <input type="number" id="m-order" value="${esc(orderVal)}" min="0" />
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;grid-column:1 / -1;">
-            Ссылка на иконку / картинку
-            <input type="text" id="m-icon" value="${esc(iconVal)}" placeholder="https://... или ./assets/medals/..." />
+            Ссылка на иконку
+            <input type="text" id="m-icon" value="${esc(iconVal)}" placeholder="https://... или путь к картинке" />
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
-            Порог 1-й степени
-            <input type="text" id="m-tier1" value="${esc(tier1Val)}" placeholder="например, 10 отписей" />
+            1 степень
+            <input type="text" id="m-tier1" value="${esc(tier1Val)}" />
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
-            Порог 2-й степени
-            <input type="text" id="m-tier2" value="${esc(tier2Val)}" placeholder="например, 30 отписей" />
+            2 степень
+            <input type="text" id="m-tier2" value="${esc(tier2Val)}" />
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
-            Порог 3-й степени
-            <input type="text" id="m-tier3" value="${esc(tier3Val)}" placeholder="например, 70 отписей" />
+            3 степень
+            <input type="text" id="m-tier3" value="${esc(tier3Val)}" />
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;grid-column:1 / -1;">
-            Описание и правила выдачи
-            <textarea id="m-desc" rows="3" placeholder="За что выдаётся медаль и какие требования нужно выполнить...">${esc(descVal)}</textarea>
+            Описание / правила
+            <textarea id="m-desc" rows="3">${esc(descVal)}</textarea>
           </label>
-
           <div style="display:flex;flex-wrap:wrap;gap:8px;grid-column:1 / -1;align-items:center;">
-            <button type="submit" class="btn">${item ? "Сохранить изменения" : "Добавить медаль"}</button>
-            ${item ? `<button type="button" class="subtab-btn" id="m-cancel-edit">Отменить выбор</button>` : ""}
-            ${item ? `<button type="button" class="subtab-btn" id="m-delete-btn" style="border-color:#c95789;color:#9b2257;">Удалить медаль</button>` : ""}
-            <span class="muted" id="m-editor-status" style="font-size:0.84rem;"></span>
+            <button type="submit" class="btn">${item ? "Сохранить" : "Создать"}</button>
+            ${item ? `<button type="button" class="subtab-btn" id="m-cancel">Сбросить выбор</button>` : ""}
+            ${item ? `<button type="button" class="subtab-btn" id="m-delete" style="border-color:#c95789;color:#9b2257;">Удалить</button>` : ""}
+            <span class="muted" id="m-status" style="font-size:0.84rem;"></span>
           </div>
         </form>
       </div>
     `;
 
-    const form = document.getElementById("medal-editor-form");
-    const statusEl = document.getElementById("m-editor-status");
+    const statusEl = document.getElementById("m-status");
 
-    form?.addEventListener("submit", async (e) => {
+    document.getElementById("medal-editor-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const sb = window.portal?.supabase;
       if (!sb || !canEditMedals()) return;
 
-      const title = document.getElementById("m-title").value.trim();
-      const sortOrder = Number(document.getElementById("m-order").value || 0);
-      const iconUrl = document.getElementById("m-icon").value.trim();
-      const tier1 = document.getElementById("m-tier1").value.trim();
-      const tier2 = document.getElementById("m-tier2").value.trim();
-      const tier3 = document.getElementById("m-tier3").value.trim();
-      const desc = document.getElementById("m-desc").value.trim();
+      const values = {
+        title: document.getElementById("m-title").value.trim(),
+        order: Number(document.getElementById("m-order").value || 0),
+        icon: document.getElementById("m-icon").value.trim(),
+        tier1: document.getElementById("m-tier1").value.trim(),
+        tier2: document.getElementById("m-tier2").value.trim(),
+        tier3: document.getElementById("m-tier3").value.trim(),
+        desc: document.getElementById("m-desc").value.trim()
+      };
 
-      const sample = currentMedals[0] || {};
-      const payload = {};
-
-      if ("title" in sample || !("name" in sample)) payload.title = title;
-      if ("name" in sample) payload.name = title;
-      if ("sort_order" in sample || item) payload.sort_order = sortOrder;
-      if ("description" in sample || !("rule" in sample)) payload.description = desc;
-      if ("rule" in sample) payload.rule = desc;
-      if ("icon_url" in sample || !("image_url" in sample)) payload.icon_url = iconUrl || null;
-      if ("image_url" in sample) payload.image_url = iconUrl || null;
-      if ("tier1_req" in sample || !("bronze_req" in sample)) payload.tier1_req = tier1 || null;
-      if ("tier2_req" in sample || !("silver_req" in sample)) payload.tier2_req = tier2 || null;
-      if ("tier3_req" in sample || !("gold_req" in sample)) payload.tier3_req = tier3 || null;
-
+      const payload = buildPayload(currentMedals[0] || {}, values, Boolean(item));
       if (statusEl) statusEl.textContent = "Сохранение...";
 
       const res = item
-        ? await sb.from(MEDALS_TABLE).update(payload).eq("id", item.id)
-        : await sb.from(MEDALS_TABLE).insert(payload);
+        ? await sb.from(MEDALS_TABLE).update(payload).eq("id", item.id).select().single()
+        : await sb.from(MEDALS_TABLE).insert(payload).select().single();
 
       if (res.error) {
         if (statusEl) statusEl.textContent = `Ошибка: ${res.error.message}`;
@@ -171,65 +223,83 @@
       }
 
       editingId = null;
-      await loadMedalsData();
+      await fetchMedalsFromDb();
+      renderPanel();
+      syncButtons();
       document.dispatchEvent(new CustomEvent("portal:medals-updated", { detail: currentMedals }));
-      renderEditorPanel();
     });
 
-    document.getElementById("m-cancel-edit")?.addEventListener("click", () => {
+    document.getElementById("m-cancel")?.addEventListener("click", () => {
       editingId = null;
-      renderEditorPanel();
+      renderPanel();
     });
 
-    document.getElementById("m-delete-btn")?.addEventListener("click", async () => {
+    document.getElementById("m-delete")?.addEventListener("click", async () => {
       if (!item || !canEditMedals()) return;
       const sb = window.portal?.supabase;
       if (!sb) return;
+
       const { error } = await sb.from(MEDALS_TABLE).delete().eq("id", item.id);
       if (error) {
         if (statusEl) statusEl.textContent = `Ошибка удаления: ${error.message}`;
         return;
       }
+
       editingId = null;
-      await loadMedalsData();
+      await fetchMedalsFromDb();
+      renderPanel();
+      syncButtons();
       document.dispatchEvent(new CustomEvent("portal:medals-updated", { detail: currentMedals }));
-      renderEditorPanel();
     });
   }
 
-  function decorateMedalCardsWithEditButtons() {
+  function syncButtons() {
     const canEdit = canEditMedals();
     document.querySelectorAll("[data-medal-edit-id]").forEach((btn) => {
       btn.style.display = canEdit ? "inline-flex" : "none";
-      btn.onclick = () => {
-        editingId = btn.getAttribute("data-medal-edit-id");
-        renderEditorPanel();
-        document
-          .getElementById("medal-editor-panel")
-          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      };
     });
   }
 
-  window.initMedalsEditor = async function initMedalsEditor() {
-    if (canEditMedals()) {
-      await loadMedalsData();
+  function bindDelegationOnce() {
+    if (boundDelegation) return;
+    boundDelegation = true;
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-medal-edit-id]");
+      if (!btn || !canEditMedals()) return;
+      editingId = btn.getAttribute("data-medal-edit-id");
+      renderPanel();
+      document.getElementById("medal-editor-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
+
+  async function syncAll() {
+    bindDelegationOnce();
+    if (canEditMedals() && !currentMedals.length) {
+      await fetchMedalsFromDb();
     }
-    renderEditorPanel();
-    decorateMedalCardsWithEditButtons();
+    renderPanel();
+    syncButtons();
+  }
+
+  window.syncMedalsEditorButtons = syncButtons;
+  window.initMedalsEditor = async function initMedalsEditor(rows) {
+    if (Array.isArray(rows)) currentMedals = rows;
+    await syncAll();
   };
 
-  document.addEventListener("portal:edit-mode-change", async () => {
-    if (!canEditMedals()) {
-      editingId = null;
-    } else if (!currentMedals.length) {
-      await loadMedalsData();
-    }
-    renderEditorPanel();
-    decorateMedalCardsWithEditButtons();
+  document.addEventListener("DOMContentLoaded", () => {
+    setTimeout(syncAll, 500);
   });
 
-  document.addEventListener("portal:medals-updated", () => {
-    decorateMedalCardsWithEditButtons();
+  document.addEventListener("portal:edit-mode-change", async () => {
+    if (!canEditMedals()) editingId = null;
+    await syncAll();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-edit-toggle], #edit-mode-btn, #toggle-edit-btn, .edit-mode-toggle")) {
+      setTimeout(syncAll, 60);
+    }
   });
 })();
