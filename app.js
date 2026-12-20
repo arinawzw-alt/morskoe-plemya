@@ -1,10 +1,28 @@
 const SUPABASE_URL = "https://mtmrqfyibysvjqtbafxu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_-SwmhJtJ8y1_1DSDPklBqA_E0RPjgbb";
 
+const STAFF_ROLES = new Set([
+  "admin",
+  "создатель",
+  "хранитель моря",
+  "командир",
+  "глава",
+  "ответственный"
+]);
+
+function normalizePortalRole(role) {
+  return String(role || "").trim().toLowerCase();
+}
+
+function isStaffRole(role) {
+  return STAFF_ROLES.has(normalizePortalRole(role));
+}
+
 window.portal = {
   supabase: null,
   user: null,
   profile: null,
+  role: "",
   ready: null
 };
 
@@ -47,13 +65,13 @@ function renderShell(activePage) {
   ];
 
   const loggedIn = Boolean(window.portal.user);
-  const isAdmin = window.portal.profile?.role === "admin";
+  const isStaff = isStaffRole(window.portal.role || window.portal.profile?.role);
 
   if (header) {
     const linksHtml = navItems
       .filter((item) => {
         if (item.authOnlyHide && loggedIn) return false;
-        if (item.adminOnly && !isAdmin) return false;
+        if (item.adminOnly && !isStaff) return false;
         return true;
       })
       .map((item) => {
@@ -103,12 +121,14 @@ window.initPortalPage = async function (activePage, options = {}) {
         .eq("id", window.portal.user.id)
         .maybeSingle();
       window.portal.profile = data ?? null;
+      window.portal.role = normalizePortalRole(data?.role);
     } else {
       window.portal.profile = null;
+      window.portal.role = "";
     }
   }
 
-  if (options.requireAdmin && window.portal.profile?.role !== "admin") {
+  if (options.requireAdmin && !isStaffRole(window.portal.role || window.portal.profile?.role)) {
     window.location.href = "./index.html";
     return;
   }
