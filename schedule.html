@@ -9,21 +9,13 @@
   <script src="./app.js"></script>
   <script src="./js/edit-schedule.js" defer></script>
   <style>
-    .schedule-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-
     .schedule-legend {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
       font-size: 0.78rem;
+      margin-bottom: 10px;
     }
 
     .legend-chip {
@@ -43,7 +35,7 @@
     }
 
     .legend-dot.tribe {
-      background: #d96b9b;
+      background: #8e5cc7;
     }
 
     .legend-dot.event {
@@ -123,12 +115,14 @@
       background: rgba(255, 255, 255, 0.5);
     }
 
-    .schedule-cell-tribe {
-      background: rgba(244, 182, 209, 0.28) !important;
+    /* Отдельный цвет для племенных дел */
+    .schedule-row-tribe .time-col {
+      background: #e9dcfb;
+      color: #3f2466;
     }
 
-    .schedule-row-tribe .time-col {
-      background: #f7d9e7;
+    .schedule-cell-tribe {
+      background: rgba(182, 146, 235, 0.24) !important;
     }
 
     .schedule-table thead th.schedule-day-today {
@@ -148,7 +142,7 @@
     }
 
     .schedule-table tbody td.schedule-cell-tribe.schedule-day-today {
-      background: rgba(235, 204, 232, 0.48) !important;
+      background: rgba(196, 168, 238, 0.36) !important;
       box-shadow:
         inset 2px 0 0 rgba(61, 142, 168, 0.55),
         inset -2px 0 0 rgba(61, 142, 168, 0.55);
@@ -187,8 +181,9 @@
     }
 
     .event-pill--tribe {
-      background: rgba(255, 232, 242, 0.96);
-      border-left-color: #c95789;
+      background: rgba(240, 230, 255, 0.96);
+      border-left-color: #8e5cc7;
+      color: #351d57;
       font-weight: 600;
     }
 
@@ -199,7 +194,7 @@
       letter-spacing: 0.03em;
       padding: 1px 4px;
       border-radius: 999px;
-      background: #c95789;
+      background: #8e5cc7;
       color: #fff;
       margin-bottom: 3px;
     }
@@ -230,8 +225,6 @@
   <footer id="site-footer"></footer>
   <script>
     const DAY_LABELS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-    let cachedRows = [];
-    let onlyTribeFilter = false;
 
     function getTodayIndexMon0() {
       const jsDay = new Date().getDay();
@@ -267,16 +260,12 @@
       const grid = document.getElementById("schedule-grid");
       if (!grid) return;
 
-      const todayIdx = getTodayIndexMon0();
-      const filteredRows = onlyTribeFilter
-        ? rows.filter((r) => Array.isArray(r.clan_cols) && r.clan_cols.length > 0)
-        : rows;
-
-      if (!filteredRows.length) {
-        grid.innerHTML = `<p class="muted">Нет слотов под выбранный фильтр.</p>`;
+      if (!rows.length) {
+        grid.innerHTML = `<p class="muted">Слоты расписания пока не заполнены.</p>`;
         return;
       }
 
+      const todayIdx = getTodayIndexMon0();
       const head = DAY_LABELS.map((d, idx) => {
         const isToday = idx === todayIdx;
         const cls = isToday ? "schedule-day-today" : "";
@@ -284,10 +273,10 @@
         return `<th class="${cls}">${d}${badge}</th>`;
       }).join("");
 
-      const body = filteredRows.map((row) => {
+      const body = rows.map((row) => {
         const cells = normalizeCells(row.cells);
         const clanSet = new Set(Array.isArray(row.clan_cols) ? row.clan_cols.map(Number) : []);
-        const isRowTribe = clanSet.size > 0;
+        const isTribeRow = clanSet.size > 0 || /племенн/i.test(String(row.time_label || ""));
 
         const tds = DAY_LABELS.map((_, idx) => {
           const items = cells[idx] || [];
@@ -306,7 +295,7 @@
 
         const formattedLabel = escapeHtml(formatTimeLabel(row.time_label || `Слот #${row.id}`)).replace(/\n/g, "<br/>");
         return `
-          <tr class="${isRowTribe ? "schedule-row-tribe" : ""}">
+          <tr class="${isTribeRow ? "schedule-row-tribe" : ""}">
             <th class="time-col">${formattedLabel}</th>
             ${tds}
           </tr>
@@ -314,15 +303,10 @@
       }).join("");
 
       grid.innerHTML = `
-        <div class="schedule-toolbar">
-          <div class="schedule-legend">
-            <span class="legend-chip"><span class="legend-dot event"></span>Обычные дела</span>
-            <span class="legend-chip"><span class="legend-dot tribe"></span>Племенные дни / ОБК</span>
-            <span class="legend-chip"><span class="legend-dot today"></span>Сегодня</span>
-          </div>
-          <button type="button" class="subtab-btn ${onlyTribeFilter ? "active" : ""}" id="toggle-tribe-filter-btn">
-            ${onlyTribeFilter ? "Показать всю неделю" : "Только племенные дела"}
-          </button>
+        <div class="schedule-legend">
+          <span class="legend-chip"><span class="legend-dot event"></span>Обычные дела</span>
+          <span class="legend-chip"><span class="legend-dot tribe"></span>Племенные дела</span>
+          <span class="legend-chip"><span class="legend-dot today"></span>Сегодня</span>
         </div>
         <div class="schedule-scroll">
           <table class="schedule-table">
@@ -336,11 +320,6 @@
           </table>
         </div>
       `;
-
-      document.getElementById("toggle-tribe-filter-btn")?.addEventListener("click", () => {
-        onlyTribeFilter = !onlyTribeFilter;
-        drawScheduleTable(cachedRows);
-      });
     }
 
     async function renderSchedule() {
@@ -359,9 +338,9 @@
         return;
       }
 
-      cachedRows = data || [];
-      drawScheduleTable(cachedRows);
-      status.textContent = cachedRows.length ? `Слотов в сетке: ${cachedRows.length}` : "Слоты расписания пока не заполнены.";
+      const rows = data || [];
+      drawScheduleTable(rows);
+      status.textContent = rows.length ? `Слотов в сетке: ${rows.length}` : "Слоты расписания пока не заполнены.";
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
