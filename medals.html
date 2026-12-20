@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
+  <script src="./js/edit-medals.js" defer></script>
   <style>
     .medals-head { text-align: center; margin: 6px 0 20px; }
     .medals-head h1 { margin: 0; letter-spacing: 0.04em; }
@@ -23,7 +24,7 @@
     .hero-medal-main { display: flex; gap: 16px; align-items: center; flex: 1 1 420px; }
     .hero-medal-body { flex: 1 1 280px; }
     .hero-medal-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
     .scale-bar {
       margin-top: 8px;
@@ -173,6 +174,7 @@
       <div class="hero-actions">
         <button type="button" class="btn" id="hero-report-btn">Отписать</button>
         <button type="button" class="subtab-btn" id="hero-request-btn" style="display:none;">Запросить</button>
+        <button type="button" class="subtab-btn" data-edit-medal="3256" style="display:none;">Править</button>
       </div>
     </section>
 
@@ -189,6 +191,8 @@
     <section class="medal-sections" id="medals-grid">
       <div class="mini-card muted">Загрузка медалей...</div>
     </section>
+
+    <section id="medal-editor-panel" style="display:none;"></section>
   </main>
 
   <div class="portal-modal" id="report-modal" aria-hidden="true">
@@ -259,15 +263,28 @@
       ["non_degree", "Нестепенные"]
     ];
 
-    let sb = null;
-    let user = null;
-    let medals = [];
-    let progressMap = new Map();
-    let ownedMap = new Map();
-    let rulesByMedal = new Map();
-    let activeGroup = "all";
-    let activeMedalCode = null;
-    let loadError = "";
+    const state = {
+      sb: null,
+      user: null,
+      medals: [],
+      progressMap: new Map(),
+      ownedMap: new Map(),
+      rulesByMedal: new Map(),
+      activeGroup: "all",
+      activeMedalCode: null,
+      loadError: "",
+      isReloading: false
+    };
+
+    function safeEscapeHtml(value) {
+      if (typeof escapeHtml === "function") return escapeHtml(value);
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function degreePoints(degree) {
       const d = String(degree || "").trim().toUpperCase();
@@ -306,6 +323,7 @@
 
     function showFeedback(text) {
       const el = document.getElementById("medals-feedback");
+      if (!el) return;
       if (!text) {
         el.style.display = "none";
         el.textContent = "";
@@ -319,11 +337,15 @@
       document.querySelectorAll(".portal-modal").forEach((m) => m.classList.remove("open"));
     }
 
+    function syncEditorUi() {
+      window.syncMedalsEditorButtons?.();
+    }
+
     function renderHero() {
-      const hero = medals.find((m) => String(m.code) === HERO_CODE);
+      const hero = state.medals.find((m) => String(m.code) === HERO_CODE);
       let points = 0;
-      ownedMap.forEach((degs) => degs.forEach((d) => { points += degreePoints(d); }));
-      const heroProg = Math.max(points, Number(progressMap.get(HERO_CODE) || 0));
+      state.ownedMap.forEach((degs) => degs.forEach((d) => { points += degreePoints(d); }));
+      const heroProg = Math.max(points, Number(state.progressMap.get(HERO_CODE) || 0));
       const pct = Math.min(100, Math.round((heroProg / HERO_GOAL) * 100));
 
       if (hero?.title) document.getElementById("hero-title").textContent = hero.title;
@@ -333,17 +355,17 @@
 
       const heroReqBtn = document.getElementById("hero-request-btn");
       const canReqHero = hero
-        ? canRequestMedal(hero, heroProg, ownedMap.get(HERO_CODE) || [])
+        ? canRequestMedal(hero, heroProg, state.ownedMap.get(HERO_CODE) || [])
         : heroProg >= HERO_GOAL;
       heroReqBtn.style.display = canReqHero ? "" : "none";
     }
 
     function renderMedalCard(m) {
       const code = String(m.code);
-      const progVal = Number(progressMap.get(code) || 0);
-      const ownedDegrees = ownedMap.get(code) || [];
+      const progVal = Number(state.progressMap.get(code) || 0);
+      const ownedDegrees = state.ownedMap.get(code) || [];
       const owned = normalizeDegrees(ownedDegrees);
-      const rules = rulesByMedal.get(code) || [];
+      const rules = state.rulesByMedal.get(code) || [];
       const canSelfReport = Boolean(m.self_reportable || rules.some((r) => r.is_self_report));
       const canRequest = canRequestMedal(m, progVal, ownedDegrees);
       const imgSrc = m.image_path || `./medals/${code}.png`;
@@ -369,25 +391,26 @@
                <span class="${hasDeg(t2, "II", 2) ? "done" : ""}">2 степень</span>
                <span class="${hasDeg(t1, "I", 1) ? "done" : ""}">1 степень</span>
              </div>
-             <span class="scale-counter">${escapeHtml(counterText)}</span>
+             <span class="scale-counter">${safeEscapeHtml(counterText)}</span>
            </div>`
         : `<div class="scale-meta-row">
              <span>${ownedDegrees.length ? "Выдана" : "Нестепенная"}</span>
-             <span class="scale-counter">${escapeHtml(counterText)}</span>
+             <span class="scale-counter">${safeEscapeHtml(counterText)}</span>
            </div>`;
 
       const reportBtn = canSelfReport
-        ? `<button type="button" class="btn btn-sm" data-open-report="${escapeHtml(code)}">Отписать</button>`
+        ? `<button type="button" class="btn btn-sm" data-open-report="${safeEscapeHtml(code)}">Отписать</button>`
         : "";
       const requestBtn = canRequest
-        ? `<button type="button" class="subtab-btn btn-sm" data-open-request="${escapeHtml(code)}">Запросить</button>`
+        ? `<button type="button" class="subtab-btn btn-sm" data-open-request="${safeEscapeHtml(code)}">Запросить</button>`
         : "";
+      const editBtn = `<button type="button" class="subtab-btn btn-sm" data-edit-medal="${safeEscapeHtml(code)}" style="display:none;">Править</button>`;
 
       return `
-        <article class="mini-card medal-card-clean">
+        <article class="mini-card medal-card-clean" data-medal-code="${safeEscapeHtml(code)}">
           <div>
-            <img class="medal-card-img" src="${escapeHtml(imgSrc)}" alt="" onerror="this.src='./medals/3265.png'" />
-            <div class="medal-card-title">${escapeHtml(m.title)}</div>
+            <img class="medal-card-img" src="${safeEscapeHtml(imgSrc)}" alt="" onerror="this.src='./medals/3265.png'" />
+            <div class="medal-card-title">${safeEscapeHtml(m.title)}</div>
           </div>
 
           <div>
@@ -398,6 +421,7 @@
           <div class="medal-card-footer">
             ${reportBtn}
             ${requestBtn}
+            ${editBtn}
           </div>
         </article>
       `;
@@ -405,28 +429,30 @@
 
     function renderGrid() {
       const grid = document.getElementById("medals-grid");
-      const baseList = medals.filter((m) => {
+      const baseList = state.medals.filter((m) => {
         if (String(m.code) === HERO_CODE) return false;
         if (m.group_key === "event_medals" || m.group_key === "archive_medals") return false;
-        return activeGroup === "all" || m.group_key === activeGroup;
+        return state.activeGroup === "all" || m.group_key === state.activeGroup;
       });
 
       if (!baseList.length) {
-        const msg = loadError
-          ? `Не удалось загрузить медали: ${escapeHtml(loadError)}`
+        const msg = state.loadError
+          ? `Не удалось загрузить медали: ${safeEscapeHtml(state.loadError)}`
           : "В этой группе пока нет медалей.";
         grid.innerHTML = `<div class="mini-card muted">${msg}</div>`;
+        syncEditorUi();
         return;
       }
 
-      if (activeGroup !== "all") {
-        const label = GROUP_ORDER.find(([k]) => k === activeGroup)?.[1] || "Медали";
+      if (state.activeGroup !== "all") {
+        const label = GROUP_ORDER.find(([k]) => k === state.activeGroup)?.[1] || "Медали";
         grid.innerHTML = `
           <section>
-            <h2 class="medal-section-title">${escapeHtml(label)}</h2>
+            <h2 class="medal-section-title">${safeEscapeHtml(label)}</h2>
             <div class="medal-grid">${baseList.map(renderMedalCard).join("")}</div>
           </section>
         `;
+        syncEditorUi();
         return;
       }
 
@@ -438,7 +464,7 @@
         if (!items.length) continue;
         sections.push(`
           <section>
-            <h2 class="medal-section-title">${escapeHtml(label)}</h2>
+            <h2 class="medal-section-title">${safeEscapeHtml(label)}</h2>
             <div class="medal-grid">${items.map(renderMedalCard).join("")}</div>
           </section>
         `);
@@ -455,11 +481,12 @@
       }
 
       grid.innerHTML = sections.join("") || `<div class="medal-grid">${baseList.map(renderMedalCard).join("")}</div>`;
+      syncEditorUi();
     }
 
     function openReportModal(code) {
-      activeMedalCode = String(code);
-      const m = medals.find((x) => String(x.code) === activeMedalCode);
+      state.activeMedalCode = String(code);
+      const m = state.medals.find((x) => String(x.code) === state.activeMedalCode);
 
       closeAllModals();
       document.getElementById("report-modal-title").textContent = m?.title || "Медаль";
@@ -467,7 +494,7 @@
       document.getElementById("report-delta").value = "0";
       document.getElementById("report-summary").value = "";
 
-      const rules = rulesByMedal.get(activeMedalCode) || [];
+      const rules = state.rulesByMedal.get(state.activeMedalCode) || [];
       const rulesBox = document.getElementById("report-rules-box");
       if (!rules.length) {
         rulesBox.innerHTML = '<div class="muted">Для этой медали правила не заданы — укажите прирост и описание вручную.</div>';
@@ -477,8 +504,8 @@
           const unit = r.unit || "шт.";
           return `
             <label class="rule-row">
-              <input type="checkbox" class="medal-rule-chk" data-rule-id="${escapeHtml(r.id)}" data-points="${pts}" />
-              <span><strong>${escapeHtml(r.label)}</strong> <span class="muted">(${pts} / ${escapeHtml(unit)})</span></span>
+              <input type="checkbox" class="medal-rule-chk" data-rule-id="${safeEscapeHtml(r.id)}" data-points="${pts}" />
+              <span><strong>${safeEscapeHtml(r.label)}</strong> <span class="muted">(${pts} / ${safeEscapeHtml(unit)})</span></span>
             </label>
           `;
         }).join("");
@@ -496,72 +523,53 @@
     }
 
     function openRequestModal(code) {
-      activeMedalCode = String(code);
-      const m = medals.find((x) => String(x.code) === activeMedalCode);
+      state.activeMedalCode = String(code);
+      const m = state.medals.find((x) => String(x.code) === state.activeMedalCode);
 
       closeAllModals();
       document.getElementById("request-modal-title").textContent = m?.title || "Медаль";
       document.getElementById("request-kind").value = "medal";
-      document.getElementById("request-target").value = activeMedalCode;
+      document.getElementById("request-target").value = state.activeMedalCode;
       document.getElementById("request-details").value = "";
 
       document.getElementById("request-modal").classList.add("open");
     }
 
     async function refreshUserStats() {
-      if (!sb || !user) return;
+      if (!state.sb || !state.user) return;
       const [userMedalsRes, progressRes] = await Promise.all([
-        sb.from("user_medals").select("medal_code,degree").eq("user_id", user.id),
-        sb.from("medal_progress").select("medal_code,progress").eq("user_id", user.id)
+        state.sb.from("user_medals").select("medal_code,degree").eq("user_id", state.user.id),
+        state.sb.from("medal_progress").select("medal_code,progress").eq("user_id", state.user.id)
       ]);
-      ownedMap = new Map();
+      state.ownedMap = new Map();
       (userMedalsRes.data || []).forEach((row) => {
         const key = String(row.medal_code);
-        const arr = ownedMap.get(key) || [];
+        const arr = state.ownedMap.get(key) || [];
         if (row.degree) arr.push(row.degree);
-        ownedMap.set(key, arr);
+        state.ownedMap.set(key, arr);
       });
-      progressMap = new Map((progressRes.data || []).map((r) => [String(r.medal_code), Number(r.progress || 0)]));
+      state.progressMap = new Map(
+        (progressRes.data || []).map((r) => [String(r.medal_code), Number(r.progress || 0)])
+      );
     }
 
-    async function insertActivityLog(kind, summary, meta) {
-      let { error } = await sb.from("activity_logs").insert({
-        user_id: user.id,
-        kind,
-        summary,
-        meta
-      });
-      if (error && /meta/i.test(error.message)) {
-        ({ error } = await sb.from("activity_logs").insert({
-          user_id: user.id,
-          kind,
-          summary
-        }));
-      }
-      return error;
-    }
+    async function loadCatalog(notifyEditor = true) {
+      if (!state.sb || state.isReloading) return;
+      state.isReloading = true;
+      state.loadError = "";
 
-    document.addEventListener("DOMContentLoaded", async () => {
       try {
-        await initPortalPage("medals");
-        sb = window.portal?.supabase;
-        user = window.portal?.user;
-
-        if (!sb) {
-          throw new Error("Не найден клиент Supabase в app.js.");
-        }
-
         const [medalsRes, rulesRes] = await Promise.all([
-          sb.from("medals").select("*").order("code").limit(300),
-          sb.from("medal_requirement_rules").select("*").limit(1000)
+          state.sb.from("medals").select("*").order("code").limit(300),
+          state.sb.from("medal_requirement_rules").select("*").limit(1000)
         ]);
 
         if (medalsRes.error) {
           throw new Error(`medals: ${medalsRes.error.message}`);
         }
-        medals = medalsRes.data || [];
+        state.medals = medalsRes.data || [];
 
-        rulesByMedal = new Map();
+        state.rulesByMedal = new Map();
         if (rulesRes.error) {
           console.warn("medal_requirement_rules:", rulesRes.error.message);
           showFeedback(`Правила отписи временно недоступны (${rulesRes.error.message}). Ручной ввод в модалке работает.`);
@@ -570,31 +578,61 @@
             .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
             .forEach((r) => {
               const key = String(r.medal_code);
-              const arr = rulesByMedal.get(key) || [];
+              const arr = state.rulesByMedal.get(key) || [];
               arr.push(r);
-              rulesByMedal.set(key, arr);
+              state.rulesByMedal.set(key, arr);
             });
         }
 
         await refreshUserStats();
-
-        if (!user && !rulesRes.error) {
-          showFeedback("Вы просматриваете каталог как гость. Войдите, чтобы отмечать требования и отправлять запросы.");
-        }
-      } catch (err) {
-        console.error(err);
-        loadError = err?.message || String(err);
-        showFeedback(`Ошибка загрузки: ${loadError}`);
-      } finally {
         renderHero();
         renderGrid();
+        if (notifyEditor) {
+          await window.initMedalsEditor?.(state.medals, state.rulesByMedal);
+        } else {
+          syncEditorUi();
+        }
+      } finally {
+        state.isReloading = false;
       }
+    }
+
+    async function insertActivityLog(kind, summary, meta) {
+      let { error } = await state.sb.from("activity_logs").insert({
+        user_id: state.user.id,
+        kind,
+        summary,
+        meta
+      });
+      if (error && /meta/i.test(error.message)) {
+        ({ error } = await state.sb.from("activity_logs").insert({
+          user_id: state.user.id,
+          kind,
+          summary
+        }));
+      }
+      return error;
+    }
+
+    function bindEvents() {
+      document.addEventListener("portal:medals-updated", async () => {
+        if (!state.sb) return;
+        try {
+          await loadCatalog(false);
+          showFeedback("Каталог медалей обновлён.");
+        } catch (err) {
+          showFeedback(`Ошибка обновления: ${err?.message || err}`);
+        }
+      });
+
+      document.addEventListener("portal:edit-mode-change", syncEditorUi);
 
       document.getElementById("group-filter-tabs").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-group]");
         if (!btn) return;
-        activeGroup = btn.dataset.group;
-        document.querySelectorAll("#group-filter-tabs .subtab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        state.activeGroup = btn.dataset.group;
+        document.querySelectorAll("#group-filter-tabs .subtab-btn")
+          .forEach((b) => b.classList.toggle("active", b === btn));
         renderGrid();
       });
 
@@ -620,32 +658,32 @@
       });
 
       document.getElementById("report-submit-btn").addEventListener("click", async () => {
-        if (!user) return alert("Сначала войдите в аккаунт.");
+        if (!state.user) return alert("Сначала войдите в аккаунт.");
         const selectedRules = [...document.querySelectorAll(".medal-rule-chk:checked")].map((el) => el.dataset.ruleId);
         const delta = Number(document.getElementById("report-delta").value || 0);
         const kind = document.getElementById("report-kind").value;
         const rawSummary = document.getElementById("report-summary").value.trim();
         const ruleNote = selectedRules.length ? ` [правила: ${selectedRules.join(", ")}]` : "";
-        const summary = `[#${activeMedalCode}] ${rawSummary}${ruleNote} (+${delta})`.trim();
-        const meta = { medal_code: activeMedalCode, delta, selected_rule_ids: selectedRules, requested_kind: kind };
+        const summary = `[#${state.activeMedalCode}] ${rawSummary}${ruleNote} (+${delta})`.trim();
+        const meta = { medal_code: state.activeMedalCode, delta, selected_rule_ids: selectedRules, requested_kind: kind };
 
         const error = await insertActivityLog(kind, summary, meta);
         if (error) return alert(`Ошибка отписи: ${error.message}`);
         closeAllModals();
-        showFeedback(`Отпись по медали #${activeMedalCode} отправлена на проверку.`);
+        showFeedback(`Отпись по медали #${state.activeMedalCode} отправлена на проверку.`);
         await refreshUserStats();
         renderHero();
         renderGrid();
       });
 
       document.getElementById("request-submit-btn").addEventListener("click", async () => {
-        if (!user) return alert("Сначала войдите в аккаунт.");
+        if (!state.user) return alert("Сначала войдите в аккаунт.");
         const kind = document.getElementById("request-kind").value;
-        const targetId = document.getElementById("request-target").value.trim() || activeMedalCode;
+        const targetId = document.getElementById("request-target").value.trim() || state.activeMedalCode;
         const details = document.getElementById("request-details").value.trim();
 
-        const { error } = await sb.from("requests").insert({
-          user_id: user.id,
+        const { error } = await state.sb.from("requests").insert({
+          user_id: state.user.id,
           kind,
           target_id: targetId,
           details
@@ -654,6 +692,33 @@
         closeAllModals();
         showFeedback(`Запрос на выдачу (${targetId}) отправлен.`);
       });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      bindEvents();
+      try {
+        if (typeof initPortalPage === "function") {
+          await initPortalPage("medals");
+        }
+        state.sb = window.portal?.supabase || null;
+        state.user = window.portal?.user || null;
+
+        if (!state.sb) {
+          throw new Error("Не найден клиент Supabase в app.js.");
+        }
+
+        await loadCatalog(true);
+
+        if (!state.user) {
+          showFeedback("Вы просматриваете каталог как гость. Войдите, чтобы отмечать требования и отправлять запросы.");
+        }
+      } catch (err) {
+        console.error(err);
+        state.loadError = err?.message || String(err);
+        showFeedback(`Ошибка загрузки: ${state.loadError}`);
+        renderHero();
+        renderGrid();
+      }
     });
   </script>
 </body>
