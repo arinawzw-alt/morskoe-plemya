@@ -4,55 +4,597 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Магазин</title>
-  <link rel="stylesheet" href="./style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js"></script>
+  <style>
+    :root {
+      --bg: #fdf2f6;
+      --card: #fff8fa;
+      --ink: #3c2630;
+      --muted: #7a5c68;
+      --accent: #d96b94;
+      --accent-dark: #b44c73;
+      --border: #f0d4df;
+      --wood: #b88856;
+      --wood-dark: #7d5631;
+      --ok: #2f7d5b;
+      --wait: #a8701a;
+      --bad: #a8384b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { font-weight: 700; color: var(--accent-dark); font-size: 1.1rem; }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav a {
+      text-decoration: none;
+      color: var(--ink);
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg);
+      font-size: 0.92rem;
+    }
+    .nav a.active, .nav a:hover { background: var(--accent); color: #fff; }
+
+    .container { max-width: 1060px; margin: 24px auto; padding: 0 16px 48px; }
+
+    .wallet-banner {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 24px;
+      box-shadow: 0 8px 24px rgba(180, 76, 115, 0.08);
+    }
+    .wallet-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .balance-box { display: flex; align-items: center; gap: 14px; }
+    .balance-box img { width: 44px; height: 44px; object-fit: contain; }
+    .balance-label { font-size: 0.85rem; color: var(--muted); }
+    .balance-value { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-ghost {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .history {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+    .history-title { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+    .history-list { display: grid; gap: 8px; max-height: 210px; overflow: auto; }
+    .history-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    .delta-plus { color: var(--ok); font-weight: 700; }
+    .delta-minus { color: var(--bad); font-weight: 700; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; background: var(--bg); }
+    .badge.pending { color: var(--wait); }
+    .badge.approved { color: var(--ok); }
+    .badge.rejected { color: var(--bad); }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 26px;
+    }
+    .hub-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .hub-card:hover, .hub-card.open {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .hub-card img { height: 112px; object-fit: contain; margin-bottom: 10px; }
+    .hub-card h2 { margin: 0 0 4px; font-size: 1.2rem; }
+    .hub-card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+    .drawer {
+      margin-top: 22px;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      display: none;
+    }
+    .drawer.open { display: block; }
+
+    .season-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .season-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .season-pill.active-pill { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .season-block { margin-bottom: 22px; }
+    .season-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .season-header .tag {
+      font-size: 0.78rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #e6f5ee;
+      color: var(--ok);
+    }
+    .season-block.locked .tag { background: #f2edf0; color: var(--muted); }
+    .season-block.locked .items-grid { opacity: 0.62; }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .item-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .item-title { font-weight: 700; }
+    .item-meta { font-size: 0.84rem; color: var(--muted); }
+    .price-row { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+    .price-row img { width: 18px; height: 18px; }
+    .buy-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .buy-actions .btn { padding: 7px 11px; font-size: 0.84rem; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 22, 32, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow: auto;
+      background: #fff;
+      border-radius: 20px;
+      padding: 22px;
+      border: 2px solid var(--border);
+    }
+    .sphere-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .sphere-tab {
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .sphere-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .rules-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+    .rules-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .form-grid { display: grid; gap: 10px; }
+    .form-grid label { display: grid; gap: 4px; font-size: 0.88rem; font-weight: 600; }
+    .form-grid input, .form-grid select, .form-grid textarea {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font: inherit;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+      padding: 28px 16px 40px;
+    }
+  </style>
 </head>
 <body>
-  <header id="site-header"></header>
-  <main>
-    <div class="card">
-      <div class="top-bar-actions">
-        <h2 style="margin:0;">Магазин племени</h2>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          <span class="pearl-pill">🫧 <span id="shop-pearls">0</span> жемчуга</span>
-          <a class="subtab-btn" href="./profile.html?kind=pearls#report-forms">Самостоятельная отпись</a>
+  <header class="topbar">
+    <div class="brand">Морское племя</div>
+    <nav class="nav">
+      <a href="index.html">Главная</a>
+      <a href="profile.html">Профиль</a>
+      <a href="players.html">Игроки</a>
+      <a href="medals.html">Медали</a>
+      <a href="shop.html" class="active">Магазин</a>
+      <a href="schedule.html">Расписание</a>
+      <a href="admin.html">Админка</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="wallet-banner">
+      <div class="wallet-top">
+        <div class="balance-box">
+          <img src="assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
+          <div>
+            <div class="balance-label">Ваш баланс жемчужин</div>
+            <div class="balance-value" id="balanceValue">0</div>
+          </div>
         </div>
+        <button class="btn" id="openTopupBtn">+ Пополнить</button>
       </div>
-      <div id="shop-list" class="cards-grid">
-        <div class="mini-card muted">Загрузка...</div>
+
+      <div class="history">
+        <div class="history-title">История начислений и списаний</div>
+        <div class="history-list" id="historyList"></div>
       </div>
-    </div>
+    </section>
+
+    <section class="hub-grid">
+      <div class="hub-card" data-drawer="costumes">
+        <img src="assets/костюмы.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
+        <h2>Открыть сундучок с костюмами</h2>
+        <p>Сезонные костюмы с выбором срока выдачи</p>
+      </div>
+      <div class="hub-card" data-drawer="boards">
+        <img src="assets/дощечка.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
+        <h2>Украсить дощечку</h2>
+        <p>Сезонные статусы и оформление плашек</p>
+      </div>
+    </section>
+
+    <section class="drawer" id="drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <h3 id="drawerTitle" style="margin:0;">Каталог</h3>
+        <button class="btn btn-ghost" id="closeDrawerBtn">Свернуть</button>
+      </div>
+      <div class="season-bar" id="seasonBar"></div>
+      <div id="catalogContainer"></div>
+    </section>
   </main>
-  <footer id="site-footer"></footer>
+
+  <div class="modal-backdrop" id="topupModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">Заявка на пополнение жемчужин</h3>
+        <button class="btn btn-ghost" id="closeTopupBtn">Закрыть</button>
+      </div>
+
+      <div class="sphere-tabs" id="sphereTabs"></div>
+      <div class="rules-box" id="sphereRules"></div>
+
+      <form class="form-grid" id="topupForm">
+        <label>
+          Сфера активности
+          <select name="sphere" id="sphereSelect"></select>
+        </label>
+        <label>
+          Ориентир жемчужин (запрашиваемая сумма)
+          <input type="number" name="amount" min="1" value="1" required />
+        </label>
+        <label>
+          Ссылка на отпись / работу / пост
+          <input type="url" name="proof_url" placeholder="https://catwar.su/..." />
+        </label>
+        <label>
+          Комментарий для модератора (что именно выполнено)
+          <textarea name="note" rows="3" placeholder="Например: 4 патруля + 2 паутинника, ID 1711517"></textarea>
+        </label>
+        <button class="btn" type="submit">Отправить заявку на проверку</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    Сайт создан Лавиной · при поддержке Океана и Малого круга · дизайн разрабатывал Карп · верил в нас Вереск
+  </footer>
+
   <script>
-    document.addEventListener("DOMContentLoaded", async () => {
-      await initPortalPage("shop");
-      const sb = window.portal.supabase;
-      const pearls = Number(window.portal.profile?.pearls ?? 0);
-      document.getElementById("shop-pearls").textContent = String(pearls);
+    // Замените на активный сезон из БД/настроек админки: 'spring' | 'summer' | 'autumn' | 'winter'
+    const ACTIVE_SEASON = 'spring';
 
-      const box = document.getElementById("shop-list");
-      if (!sb) return;
+    const SEASONS = [
+      { id: 'spring', label: 'Весна' },
+      { id: 'summer', label: 'Лето' },
+      { id: 'autumn', label: 'Осень' },
+      { id: 'winter', label: 'Зима' }
+    ];
 
-      const { data: items } = await sb.from("shop_items").select("*").limit(100);
-      if (!items?.length) {
-        box.innerHTML = '<div class="mini-card muted">Товаров пока нет — добавьте их в таблицу shop_items.</div>';
+    const SPHERES = {
+      teams: {
+        label: 'Команды и острова',
+        rules: [
+          '1 жемчужина: 4 посещения (охоты, охраны, дозоры, секторы, караулы, патрули, ресосборы, обходы, утиные походы) или 2 паутинника.',
+          '1 жемчужина: 2 проведения (командные уроки, игры для котят 1ч, легенды, лекции, раунды Острова Веселья).',
+          '1 жемчужина: 4 поздравления с днём рождения. Сферы между собой не суммируются.'
+        ]
+      },
+      resources: {
+        label: 'Сдача ресурсов',
+        rules: [
+          'Пополнение фонда: ресурсы по таблице, баффы на навыки (x1) и рост (x1).',
+          'Жемчуг за редкие баффы умножается на 3 по правилам раздела.'
+        ]
+      },
+      combat: {
+        label: 'Боевая сфера',
+        rules: [
+          'Посещение: 1 тренировка или активный бег.',
+          'Проведение: 2 активного бега / 3 тренировки / 4 турнира; участие: от 2 до 6 (турнир) или от 2 до 10 (межплеменной).'
+        ]
+      },
+      art: {
+        label: 'Творчество',
+        rules: [
+          'Костюмы (1–4), фоны (1–4), блоги (1–3), предметы (1), клоны (1) — точная сумма проверяется модератором.'
+        ]
+      }
+    };
+
+    const CATALOG = {
+      costumes: [
+        { id: 'c1', season: 'spring', title: 'Весенний венок', code: 'ID 8101', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
+        { id: 'c2', season: 'summer', title: 'Морской бриз', code: 'ID 8102', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
+        { id: 'c3', season: 'autumn', title: 'Янтарный лист', code: 'ID 8103', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
+        { id: 'c4', season: 'winter', title: 'Звёздочка', code: 'ID 8163', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] }
+      ],
+      boards: [
+        { id: 'b1', season: 'spring', title: 'Цветение рифа', desc: 'Смена стиля плашки навсегда', price: 35 },
+        { id: 'b2', season: 'summer', title: 'Солнечный отлив', desc: 'Смена стиля плашки навсегда', price: 35 },
+        { id: 'b3', season: 'autumn', title: 'Созревающие апельсины', desc: 'Смена стиля плашки навсегда', price: 35 },
+        { id: 'b4', season: 'winter', title: 'Ледяная дощечка', desc: 'Смена стиля плашки навсегда', price: 35 }
+      ]
+    };
+
+    let state = {
+      balance: 42,
+      history: [
+        { id: 1, title: 'Патрули и паутинники', delta: +5, status: 'approved', date: 'сегодня' },
+        { id: 2, title: 'Заявка на покупку: Весенний венок (1 нед.)', delta: -10, status: 'pending', date: 'сегодня' }
+      ],
+      activeDrawer: null,
+      selectedSeasonFilter: 'all',
+      activeSphere: 'teams'
+    };
+
+    const statusLabel = { approved: 'одобрено', pending: 'на проверке', rejected: 'отклонено' };
+
+    function renderWallet() {
+      document.getElementById('balanceValue').textContent = state.balance;
+      const list = document.getElementById('historyList');
+      list.innerHTML = state.history.map(h => `
+        <div class="history-item">
+          <div><strong>${h.title}</strong> <span style="color:var(--muted)">· ${h.date}</span></div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="${h.delta >= 0 ? 'delta-plus' : 'delta-minus'}">${h.delta >= 0 ? '+' : ''}${h.delta}</span>
+            <span class="badge ${h.status}">${statusLabel[h.status] || h.status}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSeasonBar() {
+      const bar = document.getElementById('seasonBar');
+      bar.innerHTML = `
+        <button class="season-pill ${state.selectedSeasonFilter === 'all' ? 'active-pill' : ''}" data-season="all">Все 4 сезона</button>
+        ${SEASONS.map(s => `
+          <button class="season-pill ${state.selectedSeasonFilter === s.id ? 'active-pill' : ''}" data-season="${s.id}">
+            ${s.label}${s.id === ACTIVE_SEASON ? ' ★' : ''}
+          </button>
+        `).join('')}
+      `;
+      bar.querySelectorAll('.season-pill').forEach(btn => {
+        btn.onclick = () => {
+          state.selectedSeasonFilter = btn.dataset.season;
+          renderDrawer();
+        };
+      });
+    }
+
+    function renderDrawer() {
+      const drawer = document.getElementById('drawer');
+      if (!state.activeDrawer) {
+        drawer.classList.remove('open');
         return;
       }
+      drawer.classList.add('open');
+      document.getElementById('drawerTitle').textContent =
+        state.activeDrawer === 'costumes' ? 'Сундучок с костюмами' : 'Украсить дощечку';
 
-      box.innerHTML = items.map((item) => {
-        const target = encodeURIComponent(item.title || "");
+      renderSeasonBar();
+
+      const seasonsToShow = state.selectedSeasonFilter === 'all'
+        ? SEASONS
+        : SEASONS.filter(s => s.id === state.selectedSeasonFilter);
+
+      const items = CATALOG[state.activeDrawer] || [];
+      const container = document.getElementById('catalogContainer');
+
+      container.innerHTML = seasonsToShow.map(season => {
+        const isCurrent = season.id === ACTIVE_SEASON;
+        const seasonItems = items.filter(i => i.season === season.id);
         return `
-          <div class="mini-card">
-            <strong>${escapeHtml(item.title)}</strong>
-            <div class="badge" style="margin-top:6px;">🫧 ${Number(item.price_pearls ?? 0)}</div>
-            <div class="muted" style="margin-top:6px;">${escapeHtml(item.description || "")}</div>
-            <a class="btn" style="margin-top:10px;" href="./profile.html?kind=shop&target=${target}#report-forms">Запросить</a>
+          <div class="season-block ${isCurrent ? '' : 'locked'}">
+            <div class="season-header">
+              <span>${season.label}</span>
+              <span class="tag">${isCurrent ? 'Текущий сезон — покупка доступна' : 'Не текущий сезон'}</span>
+            </div>
+            <div class="items-grid">
+              ${seasonItems.map(item => {
+                const buttons = item.options
+                  ? item.options.map(opt => `
+                      <button class="btn" ${!isCurrent ? 'disabled' : ''} onclick="requestPurchase('${item.title} (${opt.label})', ${opt.price})">
+                        ${opt.label} · ${opt.price}
+                      </button>
+                    `).join('')
+                  : `<button class="btn" ${!isCurrent ? 'disabled' : ''} onclick="requestPurchase('${item.title}', ${item.price})">Запросить · ${item.price}</button>`;
+
+                return `
+                  <div class="item-card">
+                    <div>
+                      <div class="item-title">${item.title}</div>
+                      <div class="item-meta">${item.code || item.desc || ''}</div>
+                    </div>
+                    <div>
+                      <div class="price-row" style="margin-bottom:8px;">
+                        <img src="assets/жемчуг.png" alt="" onerror="this.style.display='none'" />
+                        <span>${item.options ? item.options.map(o => o.price).join(' / ') : item.price}</span>
+                      </div>
+                      <div class="buy-actions">${buttons}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
         `;
-      }).join("");
+      }).join('');
+    }
+
+    window.requestPurchase = function(title, price) {
+      // В продакшене здесь должен быть INSERT в очередь заявок на покупки (Supabase)
+      state.history.unshift({
+        id: Date.now(),
+        title: `Заявка на покупку: ${title}`,
+        delta: -price,
+        status: 'pending',
+        date: 'только что'
+      });
+      renderWallet();
+      alert(`Заявка на «${title}» отправлена в очередь модераторов/админов.`);
+    };
+
+    // Hub cards
+    document.querySelectorAll('.hub-card').forEach(card => {
+      card.onclick = () => {
+        const key = card.dataset.drawer;
+        state.activeDrawer = state.activeDrawer === key ? null : key;
+        document.querySelectorAll('.hub-card').forEach(c => c.classList.toggle('open', c.dataset.drawer === state.activeDrawer));
+        renderDrawer();
+      };
     });
+    document.getElementById('closeDrawerBtn').onclick = () => {
+      state.activeDrawer = null;
+      document.querySelectorAll('.hub-card').forEach(c => c.classList.remove('open'));
+      renderDrawer();
+    };
+
+    // Topup modal
+    const modal = document.getElementById('topupModal');
+    function renderSphereUI() {
+      const tabs = document.getElementById('sphereTabs');
+      const select = document.getElementById('sphereSelect');
+      tabs.innerHTML = Object.entries(SPHERES).map(([k, v]) => `
+        <button type="button" class="sphere-tab ${state.activeSphere === k ? 'active' : ''}" data-s="${k}">${v.label}</button>
+      `).join('');
+      select.innerHTML = Object.entries(SPHERES).map(([k, v]) => `
+        <option value="${k}" ${state.activeSphere === k ? 'selected' : ''}>${v.label}</option>
+      `).join('');
+
+      const cur = SPHERES[state.activeSphere];
+      document.getElementById('sphereRules').innerHTML = `
+        <strong>${cur.label}</strong>
+        <ul>${cur.rules.map(r => `<li>${r}</li>`).join('')}</ul>
+      `;
+
+      tabs.querySelectorAll('.sphere-tab').forEach(b => {
+        b.onclick = () => { state.activeSphere = b.dataset.s; renderSphereUI(); };
+      });
+      select.onchange = () => { state.activeSphere = select.value; renderSphereUI(); };
+    }
+
+    document.getElementById('openTopupBtn').onclick = () => { renderSphereUI(); modal.classList.add('open'); };
+    document.getElementById('closeTopupBtn').onclick = () => modal.classList.remove('open');
+    modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+
+    document.getElementById('topupForm').onsubmit = e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const amount = Number(fd.get('amount') || 1);
+      const sphereLabel = SPHERES[fd.get('sphere')]?.label || 'Пополнение';
+      state.history.unshift({
+        id: Date.now(),
+        title: `Пополнение (${sphereLabel})`,
+        delta: +amount,
+        status: 'pending',
+        date: 'только что'
+      });
+      renderWallet();
+      modal.classList.remove('open');
+      e.target.reset();
+      alert('Заявка на пополнение отправлена на проверку.');
+    };
+
+    renderWallet();
   </script>
 </body>
 </html>
