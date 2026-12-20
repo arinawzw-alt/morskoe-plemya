@@ -424,23 +424,29 @@
           sb.from("medal_requirement_rules").select("*").limit(1000)
         ]);
 
-        if (medalsRes.error) throw new Error(`medals: ${medalsRes.error.message}`);
-        if (rulesRes.error) throw new Error(`medal_requirement_rules: ${rulesRes.error.message}`);
-
+        if (medalsRes.error) {
+          throw new Error(`medals: ${medalsRes.error.message}`);
+        }
         medals = medalsRes.data || [];
+
         rulesByMedal = new Map();
-        (rulesRes.data || [])
-          .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
-          .forEach((r) => {
-            const key = String(r.medal_code);
-            const arr = rulesByMedal.get(key) || [];
-            arr.push(r);
-            rulesByMedal.set(key, arr);
-          });
+        if (rulesRes.error) {
+          console.warn("medal_requirement_rules:", rulesRes.error.message);
+          showFeedback(`Правила отписи временно недоступны (${rulesRes.error.message}). Ручной ввод в модалке работает.`);
+        } else {
+          (rulesRes.data || [])
+            .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+            .forEach((r) => {
+              const key = String(r.medal_code);
+              const arr = rulesByMedal.get(key) || [];
+              arr.push(r);
+              rulesByMedal.set(key, arr);
+            });
+        }
 
         await refreshUserStats();
 
-        if (!user) {
+        if (!user && !rulesRes.error) {
           showFeedback("Вы просматриваете каталог как гость. Войдите, чтобы отмечать требования и отправлять запросы.");
         }
       } catch (err) {
