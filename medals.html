@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Медали</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <div class="top-bar-actions">
+        <h2 style="margin:0;">Каталог медалей</h2>
+        <a class="btn" href="./profile.html?kind=medal#report-forms">Перейти к отписи</a>
+      </div>
+      <div class="card" style="box-shadow:none; background:#fffafd;">
+        <h3>Блок 1 · За активность и ресурсы</h3>
+        <div id="medals-block-activity" class="shelf-grid"></div>
+      </div>
+      <div class="card" style="box-shadow:none; background:#fffafd;">
+        <h3>Блок 2 · За события и сюжет</h3>
+        <div id="medals-block-events" class="shelf-grid"></div>
+      </div>
+      <div class="card" style="box-shadow:none; background:#fffafd;">
+        <h3>Блок 3 · Памятные и особые</h3>
+        <div id="medals-block-special" class="shelf-grid"></div>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("medals");
+      const sb = window.portal.supabase;
+      if (!sb) return;
+
+      const { data: medals } = await sb.from("medals").select("*").limit(100);
+      const bAct = document.getElementById("medals-block-activity");
+      const bEv = document.getElementById("medals-block-events");
+      const bSp = document.getElementById("medals-block-special");
+      bAct.innerHTML = bEv.innerHTML = bSp.innerHTML = "";
+
+      (medals || []).forEach((m, idx) => {
+        const html = `<div class="mini-card" style="display:flex;gap:10px;align-items:center;"><img class="medal-preview" src="${escapeHtml(m.image_path || "./medals/3265.png")}" alt="" onerror="this.style.opacity=0.35" /><div><strong>#${escapeHtml(m.code)} ${escapeHtml(m.title)}</strong><div class="muted">${escapeHtml(m.description || "")}</div></div></div>`;
+        if (m.category === "events" || idx % 3 === 1) bEv.innerHTML += html;
+        else if (m.category === "special" || idx % 3 === 2) bSp.innerHTML += html;
+        else bAct.innerHTML += html;
+      });
+      if (!bAct.innerHTML) bAct.innerHTML = '<div class="mini-card muted">Добавьте медали в таблицу medals.</div>';
+    });
+  </script>
+</body>
+</html>
