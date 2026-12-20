@@ -66,7 +66,7 @@
             <input id="metric-value" type="number" step="0.5" value="1" />
           </div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
           <button type="button" class="btn" id="metric-add-btn">Прибавить (+)</button>
           <button type="button" class="subtab-btn" id="metric-sub-btn">Убавить (−)</button>
           <button type="button" class="subtab-btn" id="metric-set-btn">Задать точно (=)</button>
@@ -99,10 +99,7 @@
       let profilesCache = [];
 
       async function loadProfilesForMetrics() {
-        const { data } = await sb
-          .from("profiles")
-          .select("id,nickname,catwar_id")
-          .order("nickname");
+        const { data } = await sb.from("profiles").select("id,nickname,catwar_id").order("nickname");
         profilesCache = data || [];
         const sel = document.getElementById("metric-player");
         sel.innerHTML = profilesCache.map((p) => {
@@ -175,30 +172,44 @@
       document.getElementById("metric-set-btn").addEventListener("click", () => applyMetric("set"));
 
       async function loadQueues() {
-        const [{ data: logs }, { data: reqs }] = await Promise.all([
+        const [{ data: progLogs }, { data: pearlLogs }, { data: reqs }] = await Promise.all([
+          sb.from("medal_progress_logs").select("*").eq("status", "pending").order("created_at"),
           sb.from("activity_logs").select("*").eq("status", "pending").order("created_at"),
           sb.from("requests").select("*").eq("status", "pending").order("created_at")
         ]);
 
-        document.getElementById("sub-logs").innerHTML = (logs || []).length
-          ? logs.map((r) => `
-              <div class="mini-card" style="margin-bottom:10px;">
-                <strong>[${escapeHtml(r.kind)}]</strong> ${escapeHtml(r.summary)} (🫧 ${Number(r.pearls_delta || 0)})
-                <div style="margin-top:8px;display:flex;gap:8px;">
-                  <button class="btn" onclick="reviewItem('activity_logs', ${r.id}, 'approved')">Одобрить</button>
-                  <button class="subtab-btn" onclick="reviewItem('activity_logs', ${r.id}, 'rejected')">Отклонить</button>
-                </div>
-              </div>
-            `).join("")
-          : '<p class="muted">Нет отписей на проверке.</p>';
+        const progHtml = (progLogs || []).map((r) => `
+          <div class="mini-card" style="margin-bottom:10px;">
+            <span class="badge">Прогресс медали #${escapeHtml(r.medal_code)}</span>
+            <div style="margin-top:4px;">+${Number(r.delta)} (${escapeHtml(r.metric_key)}) — ${escapeHtml(r.summary || "")}</div>
+            ${r.proof_url ? `<div class="muted"><a href="${escapeHtml(r.proof_url)}" target="_blank" rel="noopener">Доказательство</a></div>` : ""}
+            <div style="margin-top:8px;display:flex;gap:8px;">
+              <button type="button" class="btn" onclick="reviewProgressLog(${r.id}, 'approve')">Одобрить</button>
+              <button type="button" class="subtab-btn" onclick="reviewProgressLog(${r.id}, 'reject')">Отклонить</button>
+            </div>
+          </div>
+        `).join("");
+
+        const pearlHtml = (pearlLogs || []).map((r) => `
+          <div class="mini-card" style="margin-bottom:10px;">
+            <span class="badge">Жемчуг · ${escapeHtml(r.kind)}</span>
+            <div style="margin-top:4px;">${escapeHtml(r.summary || "")} (🫧 ${Number(r.pearls_delta || 0)})</div>
+            <div style="margin-top:8px;display:flex;gap:8px;">
+              <button type="button" class="btn" onclick="reviewPearlLog(${r.id}, 'approve')">Одобрить</button>
+              <button type="button" class="subtab-btn" onclick="reviewPearlLog(${r.id}, 'reject')">Отклонить</button>
+            </div>
+          </div>
+        `).join("");
+
+        document.getElementById("sub-logs").innerHTML = (progHtml + pearlHtml) || '<p class="muted">Нет отписей на проверке.</p>';
 
         document.getElementById("sub-requests").innerHTML = (reqs || []).length
           ? reqs.map((r) => `
               <div class="mini-card" style="margin-bottom:10px;">
                 <strong>[${escapeHtml(r.kind)}]</strong> ${escapeHtml(r.target_id)} — ${escapeHtml(r.details || "")}
                 <div style="margin-top:8px;display:flex;gap:8px;">
-                  <button class="btn" onclick="reviewItem('requests', ${r.id}, 'approved')">Выдать</button>
-                  <button class="subtab-btn" onclick="reviewItem('requests', ${r.id}, 'rejected')">Отклонить</button>
+                  <button type="button" class="btn" onclick="reviewItem('requests', ${r.id}, 'approved')">Выдать</button>
+                  <button type="button" class="subtab-btn" onclick="reviewItem('requests', ${r.id}, 'rejected')">Отклонить</button>
                 </div>
               </div>
             `).join("")
@@ -207,12 +218,7 @@
 
       async function loadAvatars() {
         const box = document.getElementById("sub-avatars");
-        const { data: rows, error } = await sb
-          .from("avatar_requests")
-          .select("*")
-          .eq("status", "pending")
-          .order("created_at");
-
+        const { data: rows, error } = await sb.from("avatar_requests").select("*").eq("status", "pending").order("created_at");
         if (error) {
           box.innerHTML = `<p class="muted">Ошибка: ${escapeHtml(error.message)}</p>`;
           return;
@@ -223,10 +229,7 @@
         }
 
         const userIds = [...new Set(rows.map((r) => r.user_id))];
-        const { data: profs } = await sb
-          .from("profiles")
-          .select("id,nickname,catwar_id")
-          .in("id", userIds);
+        const { data: profs } = await sb.from("profiles").select("id,nickname,catwar_id").in("id", userIds);
         const profileMap = new Map((profs || []).map((p) => [p.id, p]));
 
         const cards = await Promise.all(rows.map(async (r) => {
@@ -256,6 +259,28 @@
         box.innerHTML = cards.join("");
       }
 
+      window.reviewProgressLog = async function (id, action) {
+        const rpc = action === "approve" ? "approve_medal_progress_log" : "reject_medal_progress_log";
+        const { error } = await sb.rpc(rpc, { p_log_id: id });
+        if (error) return alert(`Ошибка: ${error.message}`);
+        await loadQueues();
+      };
+
+      window.reviewPearlLog = async function (id, action) {
+        if (action === "approve") {
+          const { error } = await sb.rpc("approve_activity_log", { p_log_id: id });
+          if (error) return alert(`Ошибка: ${error.message}`);
+        } else {
+          const { error } = await sb.from("activity_logs").update({
+            status: "rejected",
+            reviewed_by: user.id,
+            reviewed_at: new Date().toISOString()
+          }).eq("id", id);
+          if (error) return alert(`Ошибка: ${error.message}`);
+        }
+        await loadQueues();
+      };
+
       window.reviewItem = async function (table, id, status) {
         await sb.from(table).update({ status, reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq("id", id);
         await loadQueues();
@@ -264,31 +289,20 @@
       window.approveAvatar = async function (id, pendingPath) {
         const { data: blob, error: dlErr } = await sb.storage.from("avatar-pending").download(pendingPath);
         if (dlErr || !blob) return alert(`Ошибка скачивания: ${dlErr?.message || "файл не найден"}`);
-
         const userId = pendingPath.split("/")[0];
         const ext = (pendingPath.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
         const targetPath = `${userId}.${ext}`;
-
-        const { error: upErr } = await sb.storage.from("avatars").upload(targetPath, blob, {
-          upsert: true,
-          contentType: blob.type || "image/png"
-        });
+        const { error: upErr } = await sb.storage.from("avatars").upload(targetPath, blob, { upsert: true, contentType: blob.type || "image/png" });
         if (upErr) return alert(`Ошибка публикации: ${upErr.message}`);
-
         const { error: rpcErr } = await sb.rpc("approve_avatar_request", { req_id: id });
         if (rpcErr) return alert(`Ошибка подтверждения: ${rpcErr.message}`);
-
         await sb.storage.from("avatar-pending").remove([pendingPath]);
         await loadAvatars();
       };
 
       window.rejectAvatar = async function (id, pendingPath) {
         await sb.storage.from("avatar-pending").remove([pendingPath]);
-        await sb.from("avatar_requests").update({
-          status: "rejected",
-          reviewed_by: user.id,
-          reviewed_at: new Date().toISOString()
-        }).eq("id", id);
+        await sb.from("avatar_requests").update({ status: "rejected", reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq("id", id);
         await loadAvatars();
       };
 
@@ -299,4 +313,3 @@
   </script>
 </body>
 </html>
-
