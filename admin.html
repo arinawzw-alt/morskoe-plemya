@@ -76,8 +76,20 @@
       justify-content: space-between;
       margin-bottom: 14px;
     }
+    .shop-table-wrap { overflow: auto; }
+    .shop-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .shop-table th, .shop-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
 
-    /* Магазин в админке: единый стиль с витриной */
+    /* Магазин в админке */
     .shop-wallet-banner {
       background: #fff8fa;
       border: 2px solid #f0d4df;
@@ -182,8 +194,8 @@
     }
     .shop-boards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
     }
     .shop-costume-slot {
       text-align: center;
@@ -220,12 +232,23 @@
     }
     .shop-cat-preview .cat-base { z-index: 1; }
     .shop-cat-preview .cat-layer { z-index: 2; }
-    .shop-board-img {
+    .shop-plaque-preview {
       width: 100%;
-      max-height: 96px;
-      object-fit: contain;
-      border-radius: 8px;
-      margin-bottom: 8px;
+      aspect-ratio: 904 / 247;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #f0d4df;
+      background: #f8e8ef;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 8px;
+    }
+    .shop-plaque-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
     .shop-slot-actions {
       display: flex;
@@ -248,6 +271,7 @@
         <button type="button" class="subtab-btn" data-subtab="sub-metrics">Запросник модератора</button>
         <button type="button" class="subtab-btn" data-subtab="sub-medals" id="tab-medals-btn" style="display:none;">Каталог медалей</button>
         <button type="button" class="subtab-btn" data-subtab="sub-shop" id="tab-shop-btn" style="display:none;">Магазин</button>
+        <button type="button" class="subtab-btn" data-subtab="sub-schedule" id="tab-schedule-btn" style="display:none;">Расписание</button>
       </div>
 
       <div id="sub-logs"></div>
@@ -447,7 +471,7 @@
             <div class="shop-panel-card">
               <strong>Управление каталогом</strong>
               <div class="muted" style="margin-top:6px;">
-                В костюмах каждого сезона всегда минимум 3 ячейки в ряд. Кнопка «+ Ещё ячейка» добавляет слоты.
+                В костюмах каждого сезона всегда минимум 3 ячейки в ряд. Плашки дощечек рендерятся в пропорции 904×247.
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
                 <select id="shop-filter-season" style="max-width:160px;">
@@ -486,7 +510,7 @@
           <div class="shop-hub-card" data-shop-section-tab="boards">
             <img src="./assets/доскамагаз.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
             <div><strong>Украсить дощечку</strong></div>
-            <div class="muted">Сезонные плашки и статусы</div>
+            <div class="muted">Плашки 904×247 · сезонные статусы</div>
           </div>
         </div>
 
@@ -497,7 +521,7 @@
               <label for="shop-section">Раздел</label>
               <select id="shop-section">
                 <option value="costumes">Костюмы (сундучок)</option>
-                <option value="boards">Доски / плашки</option>
+                <option value="boards">Доски / плашки (904×247)</option>
               </select>
             </div>
             <div>
@@ -525,11 +549,11 @@
               <input id="shop-desc" type="text" placeholder="ID 8163 / Смена стиля навсегда" />
             </div>
             <div>
-              <label for="shop-image">Слой костюма 100×150 / картинка (image_url)</label>
+              <label for="shop-image" id="shop-image-label">Слой костюма 100×150 / плашка 904×247 (image_url)</label>
               <input id="shop-image" type="text" placeholder="./assets/зимадоска.png" />
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">
                 <input id="shop-file-input" type="file" accept="image/png,image/webp,image/jpeg" style="display:none;" />
-                <button type="button" class="subtab-btn" id="shop-upload-btn">Загрузить с устройства</button>
+                <button type="button" class="subtab-btn" id="shop-upload-btn">Загрузить изображение</button>
                 <span class="muted" id="shop-upload-status" style="font-size:0.8rem;"></span>
               </div>
             </div>
@@ -557,12 +581,47 @@
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
             <button type="button" class="btn" id="shop-save-item-btn">Сохранить позицию</button>
+            <button type="button" class="subtab-btn" id="shop-form-delete-btn" style="display:none;">Удалить</button>
             <button type="button" class="subtab-btn" id="shop-cancel-item-btn">Отмена</button>
           </div>
         </div>
 
         <div id="shop-catalog-view"></div>
         <p id="shop-admin-status" class="muted" style="margin-top:10px;"></p>
+      </div>
+
+      <div id="sub-schedule" style="display:none;">
+        <div class="shop-toolbar">
+          <div>
+            <strong>Редактор расписания недели</strong>
+            <div class="muted">По одному событию на строку в каждом дне. Пустая строка = нет активности.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="subtab-btn" id="sched-seed-btn">Загрузить шаблон недели</button>
+            <button type="button" class="subtab-btn" id="sched-add-row-btn">+ Добавить слот</button>
+            <button type="button" class="btn" id="sched-save-all-btn">Сохранить расписание</button>
+          </div>
+        </div>
+        <div class="shop-table-wrap">
+          <table class="shop-table">
+            <thead>
+              <tr>
+                <th>Время</th>
+                <th>Пн</th>
+                <th>Вт</th>
+                <th>Ср</th>
+                <th>Чт</th>
+                <th>Пт</th>
+                <th>Сб</th>
+                <th>Вс</th>
+                <th>Плем.</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="sched-editor-body"></tbody>
+          </table>
+        </div>
+        <p id="sched-admin-status" class="muted" style="margin-top:10px;"></p>
       </div>
     </div>
   </main>
@@ -580,6 +639,23 @@
     const SHOP_CAT_BASE = "./assets/альб.png";
     const SHOP_BUCKET = "shop-assets";
     const MIN_COSTUME_SLOTS = 3;
+
+    const DEFAULT_SCHEDULE_ROWS = [
+      { sort_order: 1, time_label: "7:20", start_min: 440, end_min: 659, clan_cols: [], cells: [["Гнёзда"],["Гнёзда"],["Гнёзда"],["Гнёзда"],["Гнёзда"],["Гнёзда"],["Гнёзда"]] },
+      { sort_order: 2, time_label: "11:00", start_min: 660, end_min: 709, clan_cols: [], cells: [[],[],[],[],[],["Беатрис"],["Беатрис"]] },
+      { sort_order: 3, time_label: "11:50", start_min: 710, end_min: 779, clan_cols: [], cells: [["Веточник"],["Веточник"],["Веточник"],["Веточник"],["Веточник"],["Веточник"],["Веточник"]] },
+      { sort_order: 4, time_label: "13:00", start_min: 780, end_min: 839, clan_cols: [], cells: [["Уроки по запросу","Игры"],["Уроки по запросу","Лекция"],["Уроки по запросу","Игры"],["Уроки по запросу","Лекция"],["Уроки по запросу","Игры"],["Охота"],["Уроки по запросу"]] },
+      { sort_order: 5, time_label: "14:00", start_min: 840, end_min: 899, clan_cols: [], cells: [["Охота"],["Мышник"],["Легенды"],["Утиный поход"],["Обход ДВ"],["Активный бой"],["Мышник"]] },
+      { sort_order: 6, time_label: "15:00", start_min: 900, end_min: 974, clan_cols: [], cells: [["Паутинник"],["Паутинник"],["Паутинник"],["Паутинник"],["Паутинник"],["Паутинник"],["Паутинник"]] },
+      { sort_order: 7, time_label: "16:15", start_min: 975, end_min: 1009, clan_cols: [], cells: [["Травник"],["Травник"],["Травник"],["Травник"],["Травник"],["Травник"],["Травник"]] },
+      { sort_order: 8, time_label: "16:50", start_min: 1010, end_min: 1029, clan_cols: [], cells: [["Мховник"],["Мховник"],["Мховник"],["Мховник"],["Мховник"],["Мховник"],["Мховник"]] },
+      { sort_order: 9, time_label: "17:10", start_min: 1030, end_min: 1049, clan_cols: [], cells: [["Сектора"],["Сектора"],["Сектора"],["Сектора"],["Сектора"],["Сектора"],["Сектора"]] },
+      { sort_order: 10, time_label: "17:30–19:00", start_min: 1050, end_min: 1139, clan_cols: [0, 4], cells: [["Племенные дела"],["Посвящение в ученики"],["ОБК","Посвящение в молодые воины"],["Посвящение в ученики"],["Племенные дела"],["ОБК","Посвящение в молодые воины"],["Посвящение в ученики","Иные мероприятия"]] },
+      { sort_order: 11, time_label: "19:00", start_min: 1140, end_min: 1154, clan_cols: [], cells: [["Урок исследователей","Урок надежд"],["Урок собирателей","Урок стражей"],["Урок исследователей","Урок надежд"],["Урок собирателей","Урок стражей"],["Уроки всех команд"],["Рейды"],[]] },
+      { sort_order: 12, time_label: "19:15", start_min: 1155, end_min: 1199, clan_cols: [], cells: [[],[],[],[],[],[],["Поход к Волку"]] },
+      { sort_order: 13, time_label: "20:00", start_min: 1200, end_min: 1259, clan_cols: [], cells: [["Активный бой","Игры"],["Лекция"],["Активный бой","Игры"],["Лекция"],["Мышник"],["Догонялки"],["Легенды"]] },
+      { sort_order: 14, time_label: "21:00", start_min: 1260, end_min: 1439, clan_cols: [], cells: [["Охота"],["Нейтральный патруль"],["Охота"],["Нейтральный патруль"],["Утиный поход"],["Беатрис"],["Беатрис"]] }
+    ];
 
     function normalizeRole(role) {
       return String(role || "").trim().toLowerCase();
@@ -602,16 +678,18 @@
 
       const medalsTabBtn = document.getElementById("tab-medals-btn");
       const shopTabBtn = document.getElementById("tab-shop-btn");
+      const scheduleTabBtn = document.getElementById("tab-schedule-btn");
       if (canEditMedals) {
         medalsTabBtn.style.display = "";
         shopTabBtn.style.display = "";
+        scheduleTabBtn.style.display = "";
       }
 
-      const subIds = ["sub-logs", "sub-requests", "sub-avatars", "sub-metrics", "sub-medals", "sub-shop"];
+      const subIds = ["sub-logs", "sub-requests", "sub-avatars", "sub-metrics", "sub-medals", "sub-shop", "sub-schedule"];
       document.querySelectorAll(".subtab-btn[data-subtab]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const target = btn.dataset.subtab;
-          if ((target === "sub-medals" || target === "sub-shop") && !canEditMedals) return;
+          if ((target === "sub-medals" || target === "sub-shop" || target === "sub-schedule") && !canEditMedals) return;
           document.querySelectorAll(".subtab-btn[data-subtab]").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           subIds.forEach((id) => {
@@ -619,6 +697,7 @@
           });
           if (target === "sub-medals") await loadMedalsCatalog();
           if (target === "sub-shop") await loadShopAdmin();
+          if (target === "sub-schedule") await loadScheduleAdmin();
         });
       });
 
@@ -634,6 +713,8 @@
       let editingShopItemId = null;
       let shopLedgerCache = [];
       const extraCostumeSlots = JSON.parse(localStorage.getItem("mp_shop_extra_slots") || "{}");
+
+      let scheduleEditorRows = [];
 
       function setMedalStatus(text) {
         document.getElementById("medal-admin-status").textContent = text || "";
@@ -924,6 +1005,9 @@
         const sec = document.getElementById("shop-section").value;
         document.getElementById("shop-board-price-wrap").style.display = sec === "boards" ? "" : "none";
         document.getElementById("shop-costume-opts-wrap").style.display = sec === "costumes" ? "" : "none";
+        document.getElementById("shop-image-label").textContent = sec === "boards"
+          ? "Плашка дощечки 904×247 (image_url)"
+          : "Слой костюма 100×150 (image_url)";
       }
 
       function addShopOptionRow(opt = { label: "1 неделя", price: 10 }) {
@@ -957,6 +1041,7 @@
         document.getElementById("shop-upload-status").textContent = "";
         document.getElementById("shop-price").value = item?.price ?? 35;
         document.getElementById("shop-active").checked = item ? Boolean(item.is_active) : true;
+        document.getElementById("shop-form-delete-btn").style.display = item ? "" : "none";
 
         const list = document.getElementById("shop-options-list");
         list.innerHTML = "";
@@ -1042,7 +1127,9 @@
           const boardCards = items.length
             ? items.map((it) => `
                 <div class="shop-board-slot">
-                  ${it.image_url ? `<img class="shop-board-img" src="${escapeHtml(it.image_url)}" alt="${escapeHtml(it.title)}" onerror="this.style.display='none'" />` : ""}
+                  <div class="shop-plaque-preview">
+                    ${it.image_url ? `<img src="${escapeHtml(it.image_url)}" alt="${escapeHtml(it.title)}" onerror="this.style.display='none'" />` : '<span class="muted">Плашка 904×247</span>'}
+                  </div>
                   <div><strong>${escapeHtml(it.title)}</strong></div>
                   <div class="muted" style="font-size:0.82rem;">${escapeHtml(it.code_or_desc || "")} · ${it.is_active ? "активен" : "скрыт"}</div>
                   <div style="font-weight:700;margin-top:4px;">🫧 ${Number(it.price ?? 0)}</div>
@@ -1065,6 +1152,17 @@
             </div>
           `;
         }).join("");
+      }
+
+      async function deleteShopItemById(id) {
+        if (!canEditMedals || !id) return;
+        if (!confirm("Удалить позицию из магазина?")) return;
+        const { error } = await sb.from("shop_items").delete().eq("id", id);
+        if (error) return setShopStatus(`Ошибка удаления: ${error.message}`);
+        editingShopItemId = null;
+        document.getElementById("shop-item-form").style.display = "none";
+        await loadShopAdmin();
+        setShopStatus("Позиция удалена.");
       }
 
       async function loadShopAdmin() {
@@ -1118,6 +1216,10 @@
         document.getElementById("shop-image").value = pub?.publicUrl || `./assets/${file.name}`;
         statusEl.textContent = "Загружено";
         e.target.value = "";
+      });
+
+      document.getElementById("shop-form-delete-btn").addEventListener("click", async () => {
+        if (editingShopItemId) await deleteShopItemById(editingShopItemId);
       });
 
       document.querySelectorAll("[data-shop-section-tab]").forEach((card) => {
@@ -1264,12 +1366,112 @@
         }
 
         const delId = e.target.closest("[data-shop-del]")?.dataset.shopDel;
-        if (delId && canEditMedals) {
-          if (!confirm("Удалить позицию из магазина?")) return;
-          const { error } = await sb.from("shop_items").delete().eq("id", delId);
-          if (error) return setShopStatus(`Ошибка удаления: ${error.message}`);
-          await loadShopAdmin();
+        if (delId) await deleteShopItemById(delId);
+      });
+
+      // --- РЕДАКТОР РАСПИСАНИЯ ---
+      function parseTimeRangeToMinutes(label) {
+        const m = String(label || "").match(/(\d{1,2}):(\d{2})/);
+        if (!m) return { startMin: 0, endMin: 1439 };
+        const startMin = Math.min(1439, Number(m[1]) * 60 + Number(m[2]));
+        return { startMin, endMin: Math.min(1439, startMin + 59) };
+      }
+
+      function renderScheduleEditor() {
+        const tbody = document.getElementById("sched-editor-body");
+        tbody.innerHTML = scheduleEditorRows.map((row, idx) => {
+          const cells = Array.from({ length: 7 }, (_, d) => (row.cells?.[d] || []).join("\n"));
+          const isClan = Array.isArray(row.clan_cols) && row.clan_cols.includes(0) && row.clan_cols.includes(4);
+          return `
+            <tr data-sched-idx="${idx}">
+              <td><input type="text" class="sched-time" value="${escapeHtml(row.time_label || "")}" style="width:96px;" /></td>
+              ${cells.map((txt) => `<td><textarea class="sched-cell" rows="2" style="min-width:110px;">${escapeHtml(txt)}</textarea></td>`).join("")}
+              <td style="text-align:center;"><input type="checkbox" class="sched-clan" ${isClan ? "checked" : ""} title="Подсветить Пн/Пт как племенные дела" /></td>
+              <td><button type="button" class="subtab-btn sched-del-row">Удалить</button></td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function collectScheduleFromDom() {
+        return [...document.querySelectorAll("#sched-editor-body tr")].map((tr, idx) => {
+          const timeLabel = tr.querySelector(".sched-time").value.trim() || "00:00";
+          const { startMin, endMin } = parseTimeRangeToMinutes(timeLabel);
+          const cells = [...tr.querySelectorAll(".sched-cell")].map((ta) =>
+            ta.value.split("\n").map((s) => s.trim()).filter(Boolean)
+          );
+          const isClan = tr.querySelector(".sched-clan").checked;
+          return {
+            sort_order: idx + 1,
+            time_label: timeLabel,
+            start_min: startMin,
+            end_min: endMin,
+            clan_cols: isClan ? [0, 4] : [],
+            cells
+          };
+        });
+      }
+
+      async function loadScheduleAdmin() {
+        const statusEl = document.getElementById("sched-admin-status");
+        statusEl.textContent = "Загрузка расписания...";
+        const { data, error } = await sb.from("schedule_slots").select("*").order("sort_order").order("id");
+        if (error) {
+          statusEl.textContent = `Ошибка: ${error.message}`;
+          scheduleEditorRows = DEFAULT_SCHEDULE_ROWS.map((r) => ({ ...r }));
+        } else if (Array.isArray(data) && data.length) {
+          scheduleEditorRows = data;
+        } else {
+          scheduleEditorRows = DEFAULT_SCHEDULE_ROWS.map((r) => ({ ...r }));
         }
+        renderScheduleEditor();
+        statusEl.textContent = "";
+      }
+
+      document.getElementById("sched-add-row-btn").addEventListener("click", () => {
+        scheduleEditorRows = collectScheduleFromDom();
+        scheduleEditorRows.push({
+          sort_order: scheduleEditorRows.length + 1,
+          time_label: "12:00",
+          start_min: 720,
+          end_min: 779,
+          clan_cols: [],
+          cells: [[],[],[],[],[],[],[]]
+        });
+        renderScheduleEditor();
+      });
+
+      document.getElementById("sched-seed-btn").addEventListener("click", () => {
+        if (!confirm("Подставить базовый шаблон недели в редактор?")) return;
+        scheduleEditorRows = DEFAULT_SCHEDULE_ROWS.map((r) => ({ ...r }));
+        renderScheduleEditor();
+      });
+
+      document.getElementById("sched-editor-body").addEventListener("click", (e) => {
+        const btn = e.target.closest(".sched-del-row");
+        if (!btn) return;
+        const idx = Number(btn.closest("tr")?.dataset.schedIdx);
+        scheduleEditorRows = collectScheduleFromDom().filter((_, i) => i !== idx);
+        renderScheduleEditor();
+      });
+
+      document.getElementById("sched-save-all-btn").addEventListener("click", async () => {
+        if (!canEditMedals) return;
+        const statusEl = document.getElementById("sched-admin-status");
+        const rows = collectScheduleFromDom();
+
+        const { error: delErr } = await sb.from("schedule_slots").delete().gte("id", 0);
+        if (delErr) {
+          statusEl.textContent = `Ошибка очистки: ${delErr.message}`;
+          return;
+        }
+        const { error: insErr } = await sb.from("schedule_slots").insert(rows);
+        if (insErr) {
+          statusEl.textContent = `Ошибка сохранения: ${insErr.message}`;
+          return;
+        }
+        await loadScheduleAdmin();
+        statusEl.textContent = "Расписание сохранено.";
       });
 
       // --- МЕТРИКИ И ОЧЕРЕДИ ---
