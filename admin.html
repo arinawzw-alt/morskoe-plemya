@@ -1,315 +1,132 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Морское племя — Админка</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Админка — Морское племя</title>
   <link rel="stylesheet" href="./style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js"></script>
 </head>
 <body>
-  <header id="site-header"></header>
-  <main>
-    <div class="card">
-      <h2>Панель администратора</h2>
-      <div class="subtabs">
-        <button type="button" class="subtab-btn active" data-subtab="sub-logs">Отписи (ресурсы / жемчуг)</button>
-        <button type="button" class="subtab-btn" data-subtab="sub-requests">Запросы на медали и покупки</button>
-        <button type="button" class="subtab-btn" data-subtab="sub-avatars">Аватарки</button>
-        <button type="button" class="subtab-btn" data-subtab="sub-metrics">Запросник модератора</button>
-      </div>
-      <div id="sub-logs"></div>
-      <div id="sub-requests" style="display:none;"></div>
-      <div id="sub-avatars" style="display:none;"></div>
-      <div id="sub-metrics" style="display:none;">
-        <div class="grid-3">
-          <div>
-            <label for="metric-player">Игрок</label>
-            <select id="metric-player"></select>
-          </div>
-          <div>
-            <label for="metric-preset">Показатель (команды / острова / требования)</label>
-            <select id="metric-preset">
-              <optgroup label="Команды">
-                <option value="team|collectors|Собиратели">Команда: Собиратели</option>
-                <option value="team|researchers|Исследователи">Команда: Исследователи</option>
-                <option value="team|guards|Стражи">Команда: Стражи</option>
-                <option value="team|hopes|Надежды">Команда: Надежды</option>
-              </optgroup>
-              <optgroup label="Острова">
-                <option value="island|fun|Остров Веселья">Остров: Веселья</option>
-                <option value="island|youth|Остров Юности">Остров: Юности</option>
-                <option value="island|order|Остров Порядка">Остров: Порядка</option>
-                <option value="island|combat|Боевой остров">Остров: Боевой остров</option>
-              </optgroup>
-              <optgroup label="Медали по требованиям">
-                <option value="requirement|childhood_lectures|Застрял в детстве: лекции">Застрял в детстве: лекции</option>
-                <option value="requirement|childhood_tales|Застрял в детстве: сказки">Застрял в детстве: сказки</option>
-                <option value="requirement|healer_events|Помощник целителя: мероприятия">Помощник целителя: мероприятия</option>
-                <option value="requirement|healer_mice|Помощник целителя: охоты на мышей">Помощник целителя: охоты на мышей</option>
-                <option value="requirement|deep_raids|Исследователь глубин: обходы/рейды">Исследователь глубин: обходы/рейды</option>
-                <option value="requirement|lore_tales|Знаток легенд: сказки">Знаток легенд: сказки</option>
-                <option value="requirement|coach_cubs|Тренерство: Юные когти (ч)">Тренерство: Юные когти (ч)</option>
-                <option value="requirement|coach_skinners|Тренерство: Шкуродёры (ч)">Тренерство: Шкуродёры (ч)</option>
-                <option value="requirement|coach_predators|Тренерство: Искусные хищники (ч)">Тренерство: Искусные хищники (ч)</option>
-                <option value="requirement|defender_pts|Защитник племени: баллы">Защитник племени: баллы</option>
-                <option value="requirement|lightning_wins|Молния: победы">Молния: победы</option>
-                <option value="requirement|fighter_pts|Лучший боец: баллы">Лучший боец: баллы</option>
-                <option value="requirement|fun_pts|Делу время: баллы">Делу время: баллы</option>
-                <option value="requirement|guard_pts|На страже порядка: баллы">На страже порядка: баллы</option>
-              </optgroup>
-            </select>
-          </div>
-          <div>
-            <label for="metric-value">Значение / дельта</label>
-            <input id="metric-value" type="number" step="0.5" value="1" />
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-          <button type="button" class="btn" id="metric-add-btn">Прибавить (+)</button>
-          <button type="button" class="subtab-btn" id="metric-sub-btn">Убавить (−)</button>
-          <button type="button" class="subtab-btn" id="metric-set-btn">Задать точно (=)</button>
-        </div>
-        <p id="metric-status" class="muted"></p>
-        <div id="metric-player-table" class="shelf-grid"></div>
-      </div>
+  <header class="topbar">
+    <a class="brand" href="./index.html">Морское племя</a>
+    <nav class="nav">
+      <a href="./index.html">Главная</a>
+      <a href="./profile.html">Профиль</a>
+      <a href="./players.html">Игроки</a>
+      <a href="./medals.html">Медали</a>
+      <a href="./shop.html">Магазин</a>
+      <a href="./schedule.html">Расписание</a>
+      <a href="./admin.html" class="active">Админка</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="filters">
+      <button type="button" class="btn-outline active" data-tab="logs">Одобрение отписей (ресурсы/требования/жемчуг)</button>
+      <button type="button" class="btn-outline" data-tab="requests">Запросы на выдачу медалей / покупки</button>
     </div>
+
+    <section id="tab-logs" class="hero-card">
+      <h2 style="margin:0 0 12px;">Отписи на проверку</h2>
+      <div id="logs-queue"></div>
+    </section>
+
+    <section id="tab-requests" class="hero-card" style="display:none;">
+      <h2 style="margin:0 0 12px;">Выдача медалей и покупки</h2>
+      <div id="requests-queue"></div>
+    </section>
   </main>
-  <footer id="site-footer"></footer>
-  <script>
-    document.addEventListener("DOMContentLoaded", async () => {
-      await initPortalPage("admin", { requireAdmin: true });
-      const sb = window.portal.supabase;
-      const user = window.portal.user;
-      if (!sb || !user) return;
 
-      const subIds = ["sub-logs", "sub-requests", "sub-avatars", "sub-metrics"];
-      document.querySelectorAll(".subtab-btn[data-subtab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".subtab-btn[data-subtab]").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          const target = btn.dataset.subtab;
-          subIds.forEach((id) => {
-            document.getElementById(id).style.display = id === target ? "block" : "none";
-          });
-        });
-      });
+  <footer class="footer">
+    Сайт создан Лавиной · При поддержке Океана и Малого круга · Дизайн разрабатывал Карп · Верил в нас Вереск
+  </footer>
 
-      let profilesCache = [];
+  <script type="module">
+    import { sb, initPortalPage, escapeHtml } from "./app.js";
+    await initPortalPage?.();
 
-      async function loadProfilesForMetrics() {
-        const { data } = await sb.from("profiles").select("id,nickname,catwar_id").order("nickname");
-        profilesCache = data || [];
-        const sel = document.getElementById("metric-player");
-        sel.innerHTML = profilesCache.map((p) => {
-          const cw = p.catwar_id ? ` (${p.catwar_id})` : "";
-          return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nickname || "Без ника")}${escapeHtml(cw)}</option>`;
-        }).join("");
-        await loadPlayerMetrics();
-      }
-
-      async function loadPlayerMetrics() {
-        const userId = document.getElementById("metric-player").value;
-        const box = document.getElementById("metric-player-table");
-        if (!userId) return;
-
-        const { data, error } = await sb
-          .from("moderator_medal_metrics")
-          .select("scope,scope_key,metric_label,value,updated_at")
-          .eq("user_id", userId)
-          .order("scope")
-          .order("metric_label");
-
-        if (error) {
-          box.innerHTML = `<div class="mini-card muted">Ошибка: ${escapeHtml(error.message)}</div>`;
-          return;
-        }
-        if (!data?.length) {
-          box.innerHTML = '<div class="mini-card muted">По этому игроку пока нет записей модератора.</div>';
-          return;
-        }
-
-        box.innerHTML = data.map((row) => `
-          <div class="mini-card">
-            <span class="badge">${escapeHtml(row.scope)}</span>
-            <div style="margin-top:6px;"><strong>${escapeHtml(row.metric_label)}</strong></div>
-            <div style="margin-top:4px;font-size:1.1rem;font-weight:700;">${Number(row.value)}</div>
-          </div>
-        `).join("");
-      }
-
-      async function applyMetric(mode) {
-        const userId = document.getElementById("metric-player").value;
-        const [scope, scopeKey, label] = document.getElementById("metric-preset").value.split("|");
-        const raw = Number(document.getElementById("metric-value").value);
-        const statusEl = document.getElementById("metric-status");
-
-        if (!userId || Number.isNaN(raw)) {
-          statusEl.textContent = "Проверьте игрока и число.";
-          return;
-        }
-
-        const delta = mode === "sub" ? -Math.abs(raw) : raw;
-        const rpcMode = mode === "set" ? "set" : "add";
-
-        const { error } = await sb.rpc("upsert_moderator_metric", {
-          p_user_id: userId,
-          p_scope: scope,
-          p_scope_key: scopeKey,
-          p_metric_label: label,
-          p_delta: delta,
-          p_mode: rpcMode
-        });
-
-        statusEl.textContent = error ? `Ошибка: ${error.message}` : "Сохранено.";
-        await loadPlayerMetrics();
-      }
-
-      document.getElementById("metric-player").addEventListener("change", loadPlayerMetrics);
-      document.getElementById("metric-add-btn").addEventListener("click", () => applyMetric("add"));
-      document.getElementById("metric-sub-btn").addEventListener("click", () => applyMetric("sub"));
-      document.getElementById("metric-set-btn").addEventListener("click", () => applyMetric("set"));
-
-      async function loadQueues() {
-        const [{ data: progLogs }, { data: pearlLogs }, { data: reqs }] = await Promise.all([
-          sb.from("medal_progress_logs").select("*").eq("status", "pending").order("created_at"),
-          sb.from("activity_logs").select("*").eq("status", "pending").order("created_at"),
-          sb.from("requests").select("*").eq("status", "pending").order("created_at")
-        ]);
-
-        const progHtml = (progLogs || []).map((r) => `
-          <div class="mini-card" style="margin-bottom:10px;">
-            <span class="badge">Прогресс медали #${escapeHtml(r.medal_code)}</span>
-            <div style="margin-top:4px;">+${Number(r.delta)} (${escapeHtml(r.metric_key)}) — ${escapeHtml(r.summary || "")}</div>
-            ${r.proof_url ? `<div class="muted"><a href="${escapeHtml(r.proof_url)}" target="_blank" rel="noopener">Доказательство</a></div>` : ""}
-            <div style="margin-top:8px;display:flex;gap:8px;">
-              <button type="button" class="btn" onclick="reviewProgressLog(${r.id}, 'approve')">Одобрить</button>
-              <button type="button" class="subtab-btn" onclick="reviewProgressLog(${r.id}, 'reject')">Отклонить</button>
-            </div>
-          </div>
-        `).join("");
-
-        const pearlHtml = (pearlLogs || []).map((r) => `
-          <div class="mini-card" style="margin-bottom:10px;">
-            <span class="badge">Жемчуг · ${escapeHtml(r.kind)}</span>
-            <div style="margin-top:4px;">${escapeHtml(r.summary || "")} (🫧 ${Number(r.pearls_delta || 0)})</div>
-            <div style="margin-top:8px;display:flex;gap:8px;">
-              <button type="button" class="btn" onclick="reviewPearlLog(${r.id}, 'approve')">Одобрить</button>
-              <button type="button" class="subtab-btn" onclick="reviewPearlLog(${r.id}, 'reject')">Отклонить</button>
-            </div>
-          </div>
-        `).join("");
-
-        document.getElementById("sub-logs").innerHTML = (progHtml + pearlHtml) || '<p class="muted">Нет отписей на проверке.</p>';
-
-        document.getElementById("sub-requests").innerHTML = (reqs || []).length
-          ? reqs.map((r) => `
-              <div class="mini-card" style="margin-bottom:10px;">
-                <strong>[${escapeHtml(r.kind)}]</strong> ${escapeHtml(r.target_id)} — ${escapeHtml(r.details || "")}
-                <div style="margin-top:8px;display:flex;gap:8px;">
-                  <button type="button" class="btn" onclick="reviewItem('requests', ${r.id}, 'approved')">Выдать</button>
-                  <button type="button" class="subtab-btn" onclick="reviewItem('requests', ${r.id}, 'rejected')">Отклонить</button>
-                </div>
-              </div>
-            `).join("")
-          : '<p class="muted">Нет активных запросов.</p>';
-      }
-
-      async function loadAvatars() {
-        const box = document.getElementById("sub-avatars");
-        const { data: rows, error } = await sb.from("avatar_requests").select("*").eq("status", "pending").order("created_at");
-        if (error) {
-          box.innerHTML = `<p class="muted">Ошибка: ${escapeHtml(error.message)}</p>`;
-          return;
-        }
-        if (!rows?.length) {
-          box.innerHTML = '<p class="muted">Нет аватарок на проверке.</p>';
-          return;
-        }
-
-        const userIds = [...new Set(rows.map((r) => r.user_id))];
-        const { data: profs } = await sb.from("profiles").select("id,nickname,catwar_id").in("id", userIds);
-        const profileMap = new Map((profs || []).map((p) => [p.id, p]));
-
-        const cards = await Promise.all(rows.map(async (r) => {
-          const prof = profileMap.get(r.user_id);
-          const name = prof?.nickname || r.user_id;
-          const cw = prof?.catwar_id ? ` · ID ${prof.catwar_id}` : "";
-          const { data: signed } = await sb.storage.from("avatar-pending").createSignedUrl(r.pending_path, 300);
-          const imgHtml = signed?.signedUrl
-            ? `<img src="${escapeHtml(signed.signedUrl)}" alt="На проверке" class="avatar-100x150" />`
-            : '<div class="avatar-100x150 muted">Нет превью</div>';
-
-          return `
-            <div class="mini-card" style="display:flex;gap:14px;align-items:center;margin-bottom:10px;">
-              ${imgHtml}
-              <div>
-                <div><strong>Заявка #${r.id}</strong> · игрок <strong>${escapeHtml(name)}</strong>${escapeHtml(cw)}</div>
-                <div class="muted">${escapeHtml(r.pending_path)}</div>
-                <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" class="btn" onclick="approveAvatar(${r.id}, '${escapeHtml(r.pending_path)}')">Принять</button>
-                  <button type="button" class="subtab-btn" onclick="rejectAvatar(${r.id}, '${escapeHtml(r.pending_path)}')">Отклонить</button>
-                </div>
-              </div>
-            </div>
-          `;
-        }));
-
-        box.innerHTML = cards.join("");
-      }
-
-      window.reviewProgressLog = async function (id, action) {
-        const rpc = action === "approve" ? "approve_medal_progress_log" : "reject_medal_progress_log";
-        const { error } = await sb.rpc(rpc, { p_log_id: id });
-        if (error) return alert(`Ошибка: ${error.message}`);
-        await loadQueues();
-      };
-
-      window.reviewPearlLog = async function (id, action) {
-        if (action === "approve") {
-          const { error } = await sb.rpc("approve_activity_log", { p_log_id: id });
-          if (error) return alert(`Ошибка: ${error.message}`);
-        } else {
-          const { error } = await sb.from("activity_logs").update({
-            status: "rejected",
-            reviewed_by: user.id,
-            reviewed_at: new Date().toISOString()
-          }).eq("id", id);
-          if (error) return alert(`Ошибка: ${error.message}`);
-        }
-        await loadQueues();
-      };
-
-      window.reviewItem = async function (table, id, status) {
-        await sb.from(table).update({ status, reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq("id", id);
-        await loadQueues();
-      };
-
-      window.approveAvatar = async function (id, pendingPath) {
-        const { data: blob, error: dlErr } = await sb.storage.from("avatar-pending").download(pendingPath);
-        if (dlErr || !blob) return alert(`Ошибка скачивания: ${dlErr?.message || "файл не найден"}`);
-        const userId = pendingPath.split("/")[0];
-        const ext = (pendingPath.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-        const targetPath = `${userId}.${ext}`;
-        const { error: upErr } = await sb.storage.from("avatars").upload(targetPath, blob, { upsert: true, contentType: blob.type || "image/png" });
-        if (upErr) return alert(`Ошибка публикации: ${upErr.message}`);
-        const { error: rpcErr } = await sb.rpc("approve_avatar_request", { req_id: id });
-        if (rpcErr) return alert(`Ошибка подтверждения: ${rpcErr.message}`);
-        await sb.storage.from("avatar-pending").remove([pendingPath]);
-        await loadAvatars();
-      };
-
-      window.rejectAvatar = async function (id, pendingPath) {
-        await sb.storage.from("avatar-pending").remove([pendingPath]);
-        await sb.from("avatar_requests").update({ status: "rejected", reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq("id", id);
-        await loadAvatars();
-      };
-
-      await loadProfilesForMetrics();
-      await loadQueues();
-      await loadAvatars();
+    const rulesByMedal = new Map();
+    const { data: rules } = await sb.from("medal_requirement_rules").select("*").order("sort_order");
+    (rules || []).forEach((r) => {
+      const arr = rulesByMedal.get(r.medal_code) || [];
+      arr.push(r);
+      rulesByMedal.set(r.medal_code, arr);
     });
+
+    async function loadQueues() {
+      const [{ data: progLogs }, { data: shopReqs }] = await Promise.all([
+        sb.from("medal_progress_logs").select("*").eq("status", "pending").order("created_at", { ascending: false }),
+        sb.from("shop_requests").select("*").eq("status", "pending").order("created_at", { ascending: false })
+      ]);
+
+      document.getElementById("logs-queue").innerHTML = (progLogs || []).map((r) => {
+        const medalRules = rulesByMedal.get(r.medal_code) || [];
+        const selected = new Set(r.selected_rule_ids || []);
+        const checksHtml = medalRules.map((rule) => `
+          <label class="check-item">
+            <input type="checkbox" class="admin-rule-chk" data-log-id="${r.id}" value="${escapeHtml(rule.id)}" ${selected.has(rule.id) ? "checked" : ""} />
+            <span>${escapeHtml(rule.label)} (${Number(rule.points)})</span>
+          </label>
+        `).join("");
+
+        return `
+          <div class="mini-card" style="padding:14px;margin-bottom:10px;">
+            <strong>Прогресс медали #${escapeHtml(r.medal_code)}</strong>
+            <div class="muted">Заявлено: +${Number(r.delta)} · ${escapeHtml(r.summary || "")}</div>
+            ${checksHtml ? `<div style="margin-top:8px;">${checksHtml}</div>` : ""}
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <label class="muted">Итог: <input id="admin-delta-${r.id}" type="number" step="0.5" value="${Number(r.delta)}" style="width:90px;" /></label>
+              <button type="button" class="btn-sea" onclick="approveProgressWithRules(${r.id})">Одобрить с отмеченными</button>
+              <button type="button" class="btn-outline" onclick="rejectProgress(${r.id})">Отклонить</button>
+            </div>
+          </div>`;
+      }).join("") || '<div class="muted">Очередь отписей пуста.</div>';
+
+      document.getElementById("requests-queue").innerHTML = (shopReqs || []).map((req) => `
+        <div class="mini-card" style="padding:14px;margin-bottom:10px;">
+          <strong>Запрос #${req.id}</strong> · товар/медаль: ${escapeHtml(req.item_id || req.medal_code || "")}
+          <div style="margin-top:8px;display:flex;gap:8px;">
+            <button type="button" class="btn-sea" onclick="resolveRequest(${req.id}, 'approved')">Одобрить</button>
+            <button type="button" class="btn-outline" onclick="resolveRequest(${req.id}, 'rejected')">Отклонить</button>
+          </div>
+        </div>
+      `).join("") || '<div class="muted">Запросов на выдачу/покупки нет.</div>';
+    }
+
+    window.approveProgressWithRules = async function (logId) {
+      const ruleIds = [...document.querySelectorAll(`.admin-rule-chk[data-log-id="${logId}"]:checked`)].map((el) => el.value);
+      const finalDelta = Number(document.getElementById(`admin-delta-${logId}`)?.value);
+      const { error } = await sb.rpc("approve_medal_progress_log", {
+        p_log_id: logId,
+        p_approved_rule_ids: ruleIds,
+        p_final_delta: Number.isNaN(finalDelta) ? null : finalDelta
+      });
+      if (error) return alert(`Ошибка: ${error.message}`);
+      await loadQueues();
+    };
+
+    window.rejectProgress = async function (logId) {
+      const { error } = await sb.from("medal_progress_logs").update({ status: "rejected" }).eq("id", logId);
+      if (error) return alert(`Ошибка: ${error.message}`);
+      await loadQueues();
+    };
+
+    window.resolveRequest = async function (reqId, status) {
+      const { error } = await sb.from("shop_requests").update({ status }).eq("id", reqId);
+      if (error) return alert(`Ошибка: ${error.message}`);
+      await loadQueues();
+    };
+
+    document.querySelectorAll(".filters button[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".filters button[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+        document.getElementById("tab-logs").style.display = tab === "logs" ? "block" : "none";
+        document.getElementById("tab-requests").style.display = tab === "requests" ? "block" : "none";
+      });
+    });
+
+    await loadQueues();
   </script>
 </body>
 </html>
