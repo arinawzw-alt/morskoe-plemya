@@ -27,7 +27,7 @@
         <div style="flex:1; min-width:240px;">
           <div><strong>Имя:</strong> <span id="p-name">Гость</span></div>
           <div style="margin-top:6px;"><strong>ID CatWar:</strong> <span id="p-cwid">—</span></div>
-          <div style="margin-top:6px;"><strong>VK:</strong> <span id="p-vk">не указан</span></div>
+          <div style="margin-top:6px;"><span id="p-vk">VK не указан</span></div>
           <div style="margin-top:6px;"><strong>Жемчуг:</strong> <span id="p-pearls">0</span></div>
 
           <div style="margin-top:12px;">
@@ -68,19 +68,19 @@
         </div>
       </div>
 
-      <div class="status-banners-title">Нажми на название статуса, чтобы узнать о нём!</div>
+      <div class="status-banners-title">Статусы — в разработке (нажми на название, чтобы узнать подробнее)</div>
       <div class="status-banners">
         <div class="status-box">
           <div class="wood-plank" aria-hidden="true">🦀 🐚</div>
-          <button type="button" class="status-link" data-status-info="Остров Юности — начальные статусы и путь молодого участника племени.">Остров Юности</button>
+          <button type="button" class="status-link" data-status-info="Остров Юности (в разработке) — начальные статусы и путь молодого участника племени.">Остров Юности</button>
         </div>
         <div class="status-box">
           <div class="wood-plank" aria-hidden="true">🐋 🦅 🦈 🦦</div>
-          <button type="button" class="status-link" data-status-info="Команды — специализации и роли внутри Морского племени.">Команды</button>
+          <button type="button" class="status-link" data-status-info="Команды (в разработке) — специализации и роли внутри Морского племени.">Команды</button>
         </div>
         <div class="status-box">
           <div class="wood-plank" aria-hidden="true">👁️ 🪶 ⭐ 🦋 🐾</div>
-          <button type="button" class="status-link" data-status-info="Острова — особые звания, заслуги и достижения.">Острова</button>
+          <button type="button" class="status-link" data-status-info="Острова (в разработке) — особые звания, заслуги и достижения.">Острова</button>
         </div>
       </div>
       <p id="status-info-box" class="notice" style="display:none; margin-top:12px;"></p>
@@ -90,36 +90,6 @@
       <h3>Полка медалей</h3>
       <div id="profile-medals-shelf" class="shelf-grid">
         <div class="mini-card muted">Медали участника появятся здесь после выдачи.</div>
-      </div>
-    </div>
-
-    <div id="report-forms" class="grid-2 staff-only">
-      <div class="card">
-        <h3>Отпись (ресурсы / жемчуг)</h3>
-        <label for="log-kind">Тип</label>
-        <select id="log-kind">
-          <option value="resources">Ресурсы</option>
-          <option value="pearls">Жемчуг</option>
-        </select>
-        <label for="log-summary">Описание отписи</label>
-        <textarea id="log-summary" rows="3" placeholder="Что выполнено"></textarea>
-        <label for="log-pearls">Жемчуг (если начисляется)</label>
-        <input id="log-pearls" type="number" value="0" />
-        <button type="button" class="btn" id="send-log-btn">Отправить отпись</button>
-      </div>
-
-      <div class="card">
-        <h3>Запрос на медаль или покупку</h3>
-        <label for="req-kind">Тип запроса</label>
-        <select id="req-kind">
-          <option value="medal">Медаль</option>
-          <option value="shop">Покупка в магазине</option>
-        </select>
-        <label for="req-target">Код медали или товар</label>
-        <input id="req-target" type="text" placeholder="Например, 3265" />
-        <label for="req-details">Комментарий</label>
-        <textarea id="req-details" rows="3" placeholder="Детали заявки"></textarea>
-        <button type="button" class="btn" id="send-req-btn">Отправить запрос</button>
       </div>
     </div>
   </main>
@@ -167,10 +137,6 @@
         });
       });
 
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("kind")) document.getElementById("req-kind").value = params.get("kind");
-      if (params.get("target")) document.getElementById("req-target").value = params.get("target");
-
       if (p) {
         document.getElementById("p-name").textContent = p.nickname || user?.email || "Гость";
         document.getElementById("p-cwid").textContent = p.catwar_id || "—";
@@ -182,7 +148,7 @@
         const vk = normalizeVkUrl(p.vk_url);
         document.getElementById("p-vk").innerHTML = vk
           ? `<a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK</a>`
-          : "не указан";
+          : "VK не указан";
 
         if (p.avatar_url) {
           const sep = p.avatar_url.includes("?") ? "&" : "?";
@@ -246,29 +212,8 @@
         statusEl.textContent = dbErr ? `Ошибка заявки: ${dbErr.message}` : "Отправлено на модерацию.";
         input.value = "";
       });
-
-      document.getElementById("send-log-btn").addEventListener("click", async () => {
-        if (!user || !sb) return alert("Сначала войдите.");
-        const { error } = await sb.from("activity_logs").insert({
-          user_id: user.id,
-          kind: document.getElementById("log-kind").value,
-          summary: document.getElementById("log-summary").value.trim(),
-          pearls_delta: Number(document.getElementById("log-pearls").value) || 0
-        });
-        alert(error ? `Ошибка: ${error.message}` : "Отпись отправлена.");
-      });
-
-      document.getElementById("send-req-btn").addEventListener("click", async () => {
-        if (!user || !sb) return alert("Сначала войдите.");
-        const { error } = await sb.from("requests").insert({
-          user_id: user.id,
-          kind: document.getElementById("req-kind").value,
-          target_id: document.getElementById("req-target").value.trim(),
-          details: document.getElementById("req-details").value.trim()
-        });
-        alert(error ? `Ошибка: ${error.message}` : "Запрос отправлен.");
-      });
     });
   </script>
 </body>
 </html>
+```[cite: 5]
