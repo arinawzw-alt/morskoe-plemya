@@ -1,197 +1,235 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Морское племя — Медали</title>
-  <link rel="stylesheet" href="./style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js"></script>
-  <script src="./js/edit-medals.js" defer></script>
-  <style>
-    .medals-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 12px;
-      margin-top: 12px;
+(function () {
+  const MEDALS_TABLE = "medals";
+  const STAFF_SET =
+    window.STAFF_ROLES instanceof Set
+      ? window.STAFF_ROLES
+      : new Set([
+          "admin",
+          "создатель",
+          "хранитель моря",
+          "командир",
+          "глава",
+          "ответственный",
+          "модератор"
+        ]);
+
+  let currentMedals = [];
+  let editingId = null;
+
+  function canEditMedals() {
+    const role = String(
+      window.portal?.role || window.portal?.profile?.role || ""
+    )
+      .trim()
+      .toLowerCase();
+    const editOn =
+      typeof window.isEditMode === "function"
+        ? window.isEditMode()
+        : Boolean(window.portal?.editMode);
+    return STAFF_SET.has(role) && editOn;
+  }
+
+  function esc(v) {
+    if (typeof escapeHtml === "function") return escapeHtml(v);
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  async function loadMedalsData() {
+    const sb = window.portal?.supabase;
+    if (!sb || !canEditMedals()) return [];
+
+    const { data, error } = await sb
+      .from(MEDALS_TABLE)
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("id", { ascending: true });
+
+    if (error) {
+      const fallback = await sb.from(MEDALS_TABLE).select("*");
+      currentMedals = fallback.data || [];
+      return currentMedals;
+    }
+    currentMedals = data || [];
+    return currentMedals;
+  }
+
+  function renderEditorPanel() {
+    const host = document.getElementById("medal-editor-panel");
+    if (!host) return;
+
+    if (!canEditMedals()) {
+      host.innerHTML = "";
+      host.style.display = "none";
+      return;
     }
 
-    .medal-card {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      background: rgba(255, 255, 255, 0.78);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    host.style.display = "block";
+    const item =
+      editingId != null
+        ? currentMedals.find((m) => String(m.id) === String(editingId)) || null
+        : null;
 
-    .medal-head {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
+    const titleVal = item?.title || item?.name || "";
+    const descVal = item?.description || item?.rule || item?.rules || "";
+    const iconVal = item?.icon_url || item?.image_url || item?.icon || "";
+    const tier1Val = item?.tier1_req ?? item?.bronze_req ?? item?.req_1 ?? "";
+    const tier2Val = item?.tier2_req ?? item?.silver_req ?? item?.req_2 ?? "";
+    const tier3Val = item?.tier3_req ?? item?.gold_req ?? item?.req_3 ?? "";
+    const orderVal = item?.sort_order ?? currentMedals.length + 1;
 
-    .medal-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      object-fit: cover;
-      background: rgba(246, 231, 239, 0.9);
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-      display: grid;
-      place-items: center;
-      font-size: 1.2rem;
-    }
+    host.innerHTML = `
+      <div class="card" style="margin-top:14px;border:1px solid #c95789;background:rgba(255,248,252,0.92);">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <h3 style="margin:0;">${item ? `Редактирование медали #${esc(item.id)}` : "Новая медаль"}</h3>
+          <span class="muted" style="font-size:0.82rem;">Таблица: ${esc(MEDALS_TABLE)}</span>
+        </div>
 
-    .medal-tiers {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      font-size: 0.75rem;
-    }
+        <form id="medal-editor-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
+            Название
+            <input type="text" id="m-title" value="${esc(titleVal)}" required placeholder="Например, Хранитель глубин" />
+          </label>
+          <label style="display:flex;flex-direction:gap:4px;font-size:0.84rem;">
+            Порядок
+            <input type="number" id="m-order" value="${esc(orderVal)}" min="0" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;grid-column:1 / -1;">
+            Ссылка на иконку / картинку
+            <input type="text" id="m-icon" value="${esc(iconVal)}" placeholder="https://... или ./assets/medals/..." />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
+            Порог 1-й степени
+            <input type="text" id="m-tier1" value="${esc(tier1Val)}" placeholder="например, 10 отписей" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
+            Порог 2-й степени
+            <input type="text" id="m-tier2" value="${esc(tier2Val)}" placeholder="например, 30 отписей" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
+            Порог 3-й степени
+            <input type="text" id="m-tier3" value="${esc(tier3Val)}" placeholder="например, 70 отписей" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;grid-column:1 / -1;">
+            Описание и правила выдачи
+            <textarea id="m-desc" rows="3" placeholder="За что выдаётся медаль и какие требования нужно выполнить...">${esc(descVal)}</textarea>
+          </label>
 
-    .medal-tier {
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(232, 245, 250, 0.95);
-      border: 1px solid rgba(75, 137, 168, 0.3);
-    }
+          <div style="display:flex;flex-wrap:wrap;gap:8px;grid-column:1 / -1;align-items:center;">
+            <button type="submit" class="btn">${item ? "Сохранить изменения" : "Добавить медаль"}</button>
+            ${item ? `<button type="button" class="subtab-btn" id="m-cancel-edit">Отменить выбор</button>` : ""}
+            ${item ? `<button type="button" class="subtab-btn" id="m-delete-btn" style="border-color:#c95789;color:#9b2257;">Удалить медаль</button>` : ""}
+            <span class="muted" id="m-editor-status" style="font-size:0.84rem;"></span>
+          </div>
+        </form>
+      </div>
+    `;
 
-    .medal-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-top: auto;
-      padding-top: 6px;
-    }
-  </style>
-</head>
-<body>
-  <header id="site-header"></header>
-  <main>
-    <div class="card">
-      <h2>Медали Морского племени</h2>
-      <p class="muted" id="medals-status">Загрузка каталога медалей...</p>
-      <div id="medals-list" class="medals-grid"></div>
-    </div>
+    const form = document.getElementById("medal-editor-form");
+    const statusEl = document.getElementById("m-editor-status");
 
-    <div id="medal-editor-panel" style="display:none;"></div>
-  </main>
-  <footer id="site-footer"></footer>
-  <script>
-    const MEDAL_TABLES = ["medals", "medals_catalog", "medal_types"];
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sb = window.portal?.supabase;
+      if (!sb || !canEditMedals()) return;
 
-    function safeEsc(v) {
-      if (typeof escapeHtml === "function") return escapeHtml(v);
-      return String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
+      const title = document.getElementById("m-title").value.trim();
+      const sortOrder = Number(document.getElementById("m-order").value || 0);
+      const iconUrl = document.getElementById("m-icon").value.trim();
+      const tier1 = document.getElementById("m-tier1").value.trim();
+      const tier2 = document.getElementById("m-tier2").value.trim();
+      const tier3 = document.getElementById("m-tier3").value.trim();
+      const desc = document.getElementById("m-desc").value.trim();
 
-    async function waitSupabase(timeoutMs = 5000) {
-      const start = Date.now();
-      while (Date.now() - start < timeoutMs) {
-        if (window.portal?.supabase) return window.portal.supabase;
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      return window.portal?.supabase || null;
-    }
+      const sample = currentMedals[0] || {};
+      const payload = {};
 
-    function drawMedals(rows) {
-      const container = document.getElementById("medals-list");
-      if (!container) return;
+      if ("title" in sample || !("name" in sample)) payload.title = title;
+      if ("name" in sample) payload.name = title;
+      if ("sort_order" in sample || item) payload.sort_order = sortOrder;
+      if ("description" in sample || !("rule" in sample)) payload.description = desc;
+      if ("rule" in sample) payload.rule = desc;
+      if ("icon_url" in sample || !("image_url" in sample)) payload.icon_url = iconUrl || null;
+      if ("image_url" in sample) payload.image_url = iconUrl || null;
+      if ("tier1_req" in sample || !("bronze_req" in sample)) payload.tier1_req = tier1 || null;
+      if ("tier2_req" in sample || !("silver_req" in sample)) payload.tier2_req = tier2 || null;
+      if ("tier3_req" in sample || !("gold_req" in sample)) payload.tier3_req = tier3 || null;
 
-      if (!rows.length) {
-        container.innerHTML = `<p class="muted">Медали пока не добавлены.</p>`;
+      if (statusEl) statusEl.textContent = "Сохранение...";
+
+      const res = item
+        ? await sb.from(MEDALS_TABLE).update(payload).eq("id", item.id)
+        : await sb.from(MEDALS_TABLE).insert(payload);
+
+      if (res.error) {
+        if (statusEl) statusEl.textContent = `Ошибка: ${res.error.message}`;
         return;
       }
 
-      container.innerHTML = rows.map((m) => {
-        const title = m.title || m.name || `Медаль #${m.id}`;
-        const desc = m.description || m.rule || m.rules || "";
-        const iconUrl = m.icon_url || m.image_url || "";
-        const tiers = [
-          m.tier1_req ? `I: ${m.tier1_req}` : "",
-          m.tier2_req ? `II: ${m.tier2_req}` : "",
-          m.tier3_req ? `III: ${m.tier3_req}` : ""
-        ].filter(Boolean);
-
-        const iconHtml = iconUrl
-          ? `<img class="medal-icon" src="${safeEsc(iconUrl)}" alt="${safeEsc(title)}" onerror="this.style.display='none'" />`
-          : `<div class="medal-icon">🏅</div>`;
-
-        const tiersHtml = tiers.length
-          ? `<div class="medal-tiers">${tiers.map((t) => `<span class="medal-tier">${safeEsc(t)}</span>`).join("")}</div>`
-          : "";
-
-        return `
-          <article class="medal-card">
-            <div class="medal-head">
-              ${iconHtml}
-              <div>
-                <strong>${safeEsc(title)}</strong>
-              </div>
-            </div>
-            ${desc ? `<p style="margin:0;font-size:0.86rem;line-height:1.35;">${safeEsc(desc)}</p>` : ""}
-            ${tiersHtml}
-            <div class="medal-actions">
-              <button type="button" class="subtab-btn" data-medal-edit-id="${safeEsc(m.id)}" style="display:none;padding:4px 10px;font-size:0.78rem;">
-                Править
-              </button>
-            </div>
-          </article>
-        `;
-      }).join("");
-
-      document.dispatchEvent(new CustomEvent("portal:medals-updated"));
-    }
-
-    async function renderMedals(preloadedRows = null) {
-      const status = document.getElementById("medals-status");
-      if (Array.isArray(preloadedRows)) {
-        drawMedals(preloadedRows);
-        if (status) status.textContent = `Медалей в каталоге: ${preloadedRows.length}`;
-        return;
-      }
-
-      const sb = await waitSupabase(5000);
-      if (!sb) {
-        if (status) status.textContent = "Не удалось подключиться к базе.";
-        return;
-      }
-
-      for (const table of MEDAL_TABLES) {
-        const res = await sb.from(table).select("*");
-        if (!res.error) {
-          const rows = (res.data || []).slice().sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999) || (a.id ?? 0) - (b.id ?? 0));
-          drawMedals(rows);
-          if (status) status.textContent = rows.length ? `Медалей в каталоге: ${rows.length}` : "Медали пока не добавлены.";
-          return;
-        }
-      }
-
-      if (status) status.textContent = "Таблица медалей в Supabase не найдена или недоступна.";
-    }
-
-    document.addEventListener("DOMContentLoaded", async () => {
-      if (typeof initPortalPage === "function") {
-        try { await initPortalPage("medals"); } catch (e) { console.error(e); }
-      }
-      await renderMedals();
-      if (typeof window.initMedalsEditor === "function") {
-        await window.initMedalsEditor();
-      }
-      document.addEventListener("portal:medals-updated", (e) => {
-        if (Array.isArray(e.detail)) renderMedals(e.detail);
-        else renderMedals();
-      });
+      editingId = null;
+      await loadMedalsData();
+      document.dispatchEvent(new CustomEvent("portal:medals-updated", { detail: currentMedals }));
+      renderEditorPanel();
     });
-  </script>
-</body>
-</html>
+
+    document.getElementById("m-cancel-edit")?.addEventListener("click", () => {
+      editingId = null;
+      renderEditorPanel();
+    });
+
+    document.getElementById("m-delete-btn")?.addEventListener("click", async () => {
+      if (!item || !canEditMedals()) return;
+      const sb = window.portal?.supabase;
+      if (!sb) return;
+      const { error } = await sb.from(MEDALS_TABLE).delete().eq("id", item.id);
+      if (error) {
+        if (statusEl) statusEl.textContent = `Ошибка удаления: ${error.message}`;
+        return;
+      }
+      editingId = null;
+      await loadMedalsData();
+      document.dispatchEvent(new CustomEvent("portal:medals-updated", { detail: currentMedals }));
+      renderEditorPanel();
+    });
+  }
+
+  function decorateMedalCardsWithEditButtons() {
+    const canEdit = canEditMedals();
+    document.querySelectorAll("[data-medal-edit-id]").forEach((btn) => {
+      btn.style.display = canEdit ? "inline-flex" : "none";
+      btn.onclick = () => {
+        editingId = btn.getAttribute("data-medal-edit-id");
+        renderEditorPanel();
+        document
+          .getElementById("medal-editor-panel")
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
+    });
+  }
+
+  window.initMedalsEditor = async function initMedalsEditor() {
+    if (canEditMedals()) {
+      await loadMedalsData();
+    }
+    renderEditorPanel();
+    decorateMedalCardsWithEditButtons();
+  };
+
+  document.addEventListener("portal:edit-mode-change", async () => {
+    if (!canEditMedals()) {
+      editingId = null;
+    } else if (!currentMedals.length) {
+      await loadMedalsData();
+    }
+    renderEditorPanel();
+    decorateMedalCardsWithEditButtons();
+  });
+
+  document.addEventListener("portal:medals-updated", () => {
+    decorateMedalCardsWithEditButtons();
+  });
+})();
