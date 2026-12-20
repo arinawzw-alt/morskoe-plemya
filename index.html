@@ -7,30 +7,28 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg-top: #ffeef5;
-      --bg-mid: #f9d8e8;
-      --bg-bot: #e6c6df;
-      --card: rgba(255, 250, 253, 0.86);
-      --card-strong: #fff7fb;
-      --ink: #46253b;
-      --muted: #825673;
-      --accent: #d95d96;
-      --accent-2: #f29bc1;
-      --border: rgba(217, 93, 150, 0.24);
-      --shadow: 0 14px 36px rgba(156, 67, 114, 0.14);
+      --bg: #fff5f9;
+      --surface: #ffffff;
+      --surface-soft: #ffe8f2;
+      --accent: #e56b9f;
+      --accent-dark: #c44a7e;
+      --text: #3d2030;
+      --muted: #7c566a;
+      --border: #f5cce0;
+      --shadow: 0 10px 28px rgba(229, 107, 159, 0.14);
+      --radius: 18px;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #fff7fa 0%, #ffeef5 100%);
+      color: var(--text);
       min-height: 100vh;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      color: var(--ink);
-      background:
-        radial-gradient(circle at 15% 10%, rgba(255, 214, 234, 0.9), transparent 45%),
-        radial-gradient(circle at 85% 20%, rgba(244, 182, 216, 0.7), transparent 42%),
-        linear-gradient(170deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
       display: flex;
       flex-direction: column;
     }
@@ -39,15 +37,15 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      backdrop-filter: blur(12px);
-      background: rgba(255, 240, 247, 0.85);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
 
     .nav-wrap {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 12px 18px;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -57,321 +55,59 @@
 
     .brand {
       font-weight: 700;
-      font-size: 1.15rem;
-      letter-spacing: 0.02em;
-      color: var(--accent);
+      font-size: 1.1rem;
+      color: var(--accent-dark);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    nav {
+    #tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
 
     .tab-btn {
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink);
-      padding: 8px 12px;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
       border-radius: 999px;
-      cursor: pointer;
       font-size: 0.92rem;
-      transition: 0.2s ease;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
     }
 
     .tab-btn:hover {
-      background: rgba(242, 155, 193, 0.25);
+      background: var(--surface-soft);
+      border-color: var(--accent);
     }
 
     .tab-btn.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      background: var(--accent);
+      border-color: var(--accent);
       color: #fff;
-      box-shadow: 0 6px 16px rgba(217, 93, 150, 0.28);
     }
 
     main {
       flex: 1;
-      width: 100%;
       max-width: 1120px;
-      margin: 24px auto;
-      padding: 0 18px 32px;
-    }
-
-    .page { display: none; }
-    .page.active { display: block; }
-
-    .hero {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(255, 219, 236, 0.85));
-      border: 1px solid var(--border);
-      border-radius: 26px;
-      padding: 36px 28px;
-      text-align: center;
-      box-shadow: var(--shadow);
-      margin-bottom: 24px;
-    }
-
-    .hero h1 {
-      margin: 0 0 10px;
-      font-size: clamp(1.7rem, 3.5vw, 2.5rem);
-      color: #8f2d61;
-    }
-
-    .quote {
-      margin: 0 auto;
-      max-width: 680px;
-      font-style: italic;
-      color: var(--muted);
-      font-size: 1.05rem;
-      line-height: 1.6;
-    }
-
-    .art-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-    }
-
-    .art-slot {
-      min-height: 190px;
-      border-radius: 20px;
-      border: 2px dashed rgba(217, 93, 150, 0.42);
-      background: var(--card);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      text-align: center;
-      color: var(--muted);
-      box-shadow: var(--shadow);
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 22px;
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    input, select, textarea {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--card-strong);
-      color: var(--ink);
-      margin-bottom: 12px;
-      font: inherit;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
     }
 
-    button.primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      padding: 10px 18px;
-      font-weight: 600;
-      cursor: pointer;
+    .page {
+      display: none;
+      animation: fadeIn 0.2s ease;
     }
 
-    .warn {
-      background: #ffe3f0;
-      border-left: 4px solid var(--accent);
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      color: #7c2453;
-      margin-bottom: 14px;
+    .page.active {
+      display: block;
     }
 
-    .subtabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-
-    footer {
-      background: rgba(255, 232, 243, 0.92);
-      border-top: 1px solid var(--border);
-      padding: 22px 18px;
-      text-align: center;
-      color: var(--muted);
-    }
-
-    .ocean-save {
-      display: inline-block;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: #b82c72;
-      background: #ffe8f3;
-      border: 1px solid rgba(184, 44, 114, 0.35);
-      padding: 6px 16px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-
-    .credits {
-      font-size: 0.92rem;
-      line-height: 1.7;
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="nav-wrap">
-      <div class="brand">🐚 Морское племя</div>
-      <nav id="tabs">
-        <button class="tab-btn active" data-tab="home">Главная</button>
-        <button class="tab-btn" data-tab="auth">Вход / Регистрация</button>
-        <button class="tab-btn" data-tab="profile">Профиль</button>
-        <button class="tab-btn" data-tab="players">Игроки</button>
-        <button class="tab-btn" data-tab="medals">Медали</button>
-        <button class="tab-btn" data-tab="shop">Магазин</button>
-        <button class="tab-btn" data-tab="schedule">Расписание</button>
-        <button class="tab-btn" data-tab="admin">Админка</button>
-      </nav>
-    </div>
-  </header>
-
-  <main>
-    <section id="home" class="page active">
-      <div class="hero">
-        <h1>Морское племя</h1>
-        <p class="quote">«Океан помнит каждый шёпот прилива — там, где розовый рассвет касается пены, начинается наш дом.»</p>
-      </div>
-      <div class="art-grid">
-        <div class="art-slot"><strong>Слот под арт #1</strong><span>Ждёт иллюстрацию</span></div>
-        <div class="art-slot"><strong>Слот под арт #2</strong><span>Ждёт иллюстрацию</span></div>
-        <div class="art-slot"><strong>Слот под арт #3</strong><span>Ждёт иллюстрацию</span></div>
-        <div class="art-slot"><strong>Слот под арт #4</strong><span>Ждёт иллюстрацию</span></div>
-      </div>
-    </section>
-
-    <section id="auth" class="page">
-      <div class="card">
-        <h2>Регистрация и вход</h2>
-        <div class="warn">
-          Важно: пароль на этом сайте <strong>не должен совпадать</strong> с твоим паролем на CatWar.
-        </div>
-        <div class="grid-2">
-          <div>
-            <label>Почта</label>
-            <input type="email" id="authEmail" placeholder="name@example.com" />
-            <label>ID игрока</label>
-            <input type="text" id="authId" placeholder="Например: 1715172" />
-            <label>Пароль</label>
-            <input type="password" id="authPass" placeholder="Придумай новый пароль" />
-            <button class="primary" type="button" onclick="alert('Подключи SUPABASE_URL и ANON_KEY для входа')">Войти / Зарегистрироваться</button>
-          </div>
-          <div>
-            <p>После подключения Supabase здесь будет привязка аккаунта к профилю участника племени.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="profile" class="page">
-      <div class="card">
-        <h2>Профиль участника</h2>
-        <label>Ссылка на ВК</label>
-        <input type="url" id="vkLink" placeholder="https://vk.com/..." />
-        <label>О себе</label>
-        <textarea rows="3" placeholder="Коротко о персонаже..."></textarea>
-        <button class="primary" type="button">Сохранить профиль</button>
-      </div>
-    </section>
-
-    <section id="players" class="page">
-      <div class="card">
-        <h2>Список игроков</h2>
-        <p id="playersStatus">Данные подгрузятся из таблицы профилей Supabase.</p>
-      </div>
-    </section>
-
-    <section id="medals" class="page">
-      <div class="card">
-        <h2>Медали</h2>
-        <p>Файлы загружены в <code>./medals/</code>. Ниже пример отображения по пути из репозитория:</p>
-        <div class="grid-2" id="medalsGrid">
-          <div class="card">
-            <img src="./medals/3265.png" alt="Медаль 3265" style="max-width:96px;display:block;margin-bottom:8px;" onerror="this.style.display='none'" />
-            <div>./medals/3265.png</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="shop" class="page">
-      <div class="card">
-        <h2>Магазин</h2>
-        <p>Каталог товаров и заявок на покупку.</p>
-      </div>
-    </section>
-
-    <section id="schedule" class="page">
-      <div class="card">
-        <h2>Расписание</h2>
-        <p>События, сборы и отписи племени.</p>
-      </div>
-    </section>
-
-    <section id="admin" class="page">
-      <div class="card">
-        <h2>Панель модератора и администратора</h2>
-        <div class="subtabs">
-          <button class="tab-btn active" data-sub="logs">Отписи: ресурсы / жемчуг</button>
-          <button class="tab-btn" data-sub="requests">Запросы: медали / покупки</button>
-        </div>
-        <div id="sub-logs">
-          <p>Очередь одобрения отписей для выполнения требований по ресурсам и жемчугу.</p>
-        </div>
-        <div id="sub-requests" style="display:none;">
-          <p>Очередь запросов на выдачу медалей и покупки из магазина.</p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="ocean-save">ОКЕАН СПАСИ</div>
-    <div class="credits">
-ыыыыыыыыыыы
-    </div>
-  </footer>
-
-  <script>
     
-const SUPABASE_URL = "https://mtmrqfyibysvjqtbafxu.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_-SwmhJtJ8y1_1DSDPklBqA_E0RPjgbb";
-
-    document.querySelectorAll('#tabs .tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#tabs .tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-      });
-    });
-
-    document.querySelectorAll('.subtabs .tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.subtabs .tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const isLogs = btn.dataset
