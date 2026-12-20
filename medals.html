@@ -4,43 +4,49 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Медали — Морское племя</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">Морское племя</div>
+    <a class="brand" href="./index.html">Морское племя</a>
     <nav class="nav">
       <a href="./index.html">Главная</a>
-      <a href="./medals.html" class="active">Медали</a>
       <a href="./profile.html">Профиль</a>
+      <a href="./players.html">Игроки</a>
+      <a href="./medals.html" class="active">Медали</a>
       <a href="./shop.html">Магазин</a>
+      <a href="./schedule.html">Расписание</a>
       <a href="./admin.html">Админка</a>
     </nav>
   </header>
 
   <main class="container">
-    <section id="hero-medal" class="hero-medal-bar"></section>
+    <section id="hero-medal" class="hero-medal-bar">
+      <div class="muted">Загрузка главной медали племени…</div>
+    </section>
 
-    <div id="group-filters" class="filters" style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;">
-      <button class="btn-outline active" data-group="all">Все</button>
-      <button class="btn-outline" data-group="team_medals">Командные</button>
-      <button class="btn-outline" data-group="island_medals">Островные</button>
-      <button class="btn-outline" data-group="resource_medals">Ресурсы</button>
-      <button class="btn-outline" data-group="req_step_medals">Требования (степ.)</button>
-      <button class="btn-outline" data-group="non_degree">Нестепенные</button>
+    <div id="group-filters" class="filters">
+      <button class="btn-outline active" data-group="all" type="button">Все</button>
+      <button class="btn-outline" data-group="team_medals" type="button">Командные</button>
+      <button class="btn-outline" data-group="island_medals" type="button">Островные</button>
+      <button class="btn-outline" data-group="resource_medals" type="button">Ресурсы</button>
+      <button class="btn-outline" data-group="req_step_medals" type="button">Требования (степ.)</button>
+      <button class="btn-outline" data-group="non_degree" type="button">Нестепенные</button>
     </div>
 
-    <section id="medals-grid" class="medals-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;"></section>
+    <section id="medals-grid" class="medals-grid"></section>
   </main>
 
   <div id="report-modal" class="modal" style="display:none;">
     <div class="modal-card">
-      <h3 id="report-modal-title">Отписать активность</h3>
+      <h3 id="report-modal-title" style="margin-top:0;">Отписать активность</h3>
       <div id="report-rules-box"></div>
-      <div style="margin-top:10px;">
-        <label>Итоговый прирост: <input id="report-delta" type="number" step="0.5" /></label>
+      <div style="margin-top:12px;">
+        <label class="muted">Итоговый прирост:
+          <input id="report-delta" type="number" step="0.5" value="0" style="width:110px;margin-left:6px;" />
+        </label>
       </div>
-      <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;">
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
         <button id="report-submit" class="btn-sea" type="button">Отправить</button>
         <button id="report-close" class="btn-outline" type="button">Закрыть</button>
       </div>
@@ -52,9 +58,192 @@
   </footer>
 
   <script type="module">
-    // Здесь подключай свой Supabase-клиент (sb), initPortalPage и escapeHtml,
-    // затем вызывай загрузку medals, medal_progress и medal_requirement_rules.
-    // Функции renderMedalCard, renderRuleCheckboxes и getCheckedRules клади сюда же.
+    import { sb, initPortalPage, escapeHtml } from "./app.js";
+
+    const heroEl = document.getElementById("hero-medal");
+    const gridEl = document.getElementById("medals-grid");
+    const modalEl = document.getElementById("report-modal");
+    const rulesBoxEl = document.getElementById("report-rules-box");
+    const deltaInputEl = document.getElementById("report-delta");
+    const titleEl = document.getElementById("report-modal-title");
+
+    let medals = [];
+    let progressMap = new Map();
+    const rulesByMedal = new Map();
+    let activeGroup = "all";
+    let activeMedalCode = null;
+    let currentUserId = null;
+
+    function renderTicks(medal, value) {
+      if (medal.tier_3 && medal.tier_2 && medal.tier_1) {
+        return `
+          <div class="progress-ticks">
+            <span class="${value >= medal.tier_3 ? "done" : ""}">III: ${medal.tier_3} ${value >= medal.tier_3 ? "✓" : ""}</span>
+            <span class="${value >= medal.tier_2 ? "done" : ""}">II: ${medal.tier_2} ${value >= medal.tier_2 ? "✓" : ""}</span>
+            <span class="${value >= medal.tier_1 ? "done" : ""}">I: ${medal.tier_1} ${value >= medal.tier_1 ? "✓" : ""}</span>
+          </div>`;
+      }
+      if (medal.tier_1) {
+        return `
+          <div class="progress-ticks">
+            <span>0</span>
+            <span class="${value >= medal.tier_1 ? "done" : ""}">Цель: ${medal.tier_1}</span>
+          </div>`;
+      }
+      return "";
+    }
+
+    function renderMedalCard(medal, currentValue = 0) {
+      const maxVal = medal.tier_1 || medal.tier_2 || medal.tier_3 || 0;
+      const pct = maxVal > 0 ? Math.min(100, Math.round((currentValue / maxVal) * 100)) : 0;
+
+      const actionHtml = medal.self_reportable
+        ? `<button class="btn-sea" type="button" data-report="${escapeHtml(medal.code)}">Отписать активность</button>`
+        : `<span class="muted" style="font-size:12px;">Ответственные лица</span>
+           <button class="btn-outline" type="button" data-request="${escapeHtml(medal.code)}">Запросить выдачу</button>`;
+
+      return `
+        <article class="medal-card">
+          <div>
+            <div class="medal-head">
+              <div class="medal-icon-wrap">
+                <img src="${escapeHtml(medal.image_path || `./medals/${medal.code}.png`)}"
+                     onerror="this.src='./medals/placeholder.png'"
+                     width="44" height="44" alt="" style="object-fit:contain;" />
+              </div>
+              <div>
+                <div class="medal-code">#${escapeHtml(medal.code)}</div>
+                <div class="medal-title">${escapeHtml(medal.title)}</div>
+                ${maxVal ? `<div class="muted" style="font-size:13px;">${currentValue} / ${maxVal}</div>` : ""}
+              </div>
+            </div>
+            ${maxVal ? `
+              <div class="progress-wrap">
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${pct}%"></div>
+                </div>
+                ${renderTicks(medal, currentValue)}
+              </div>` : `<div class="medal-desc">${escapeHtml(medal.description || "")}</div>`}
+          </div>
+          <div class="medal-footer">${actionHtml}</div>
+        </article>`;
+    }
+
+    function renderRuleCheckboxes(containerEl, medalCode) {
+      const list = rulesByMedal.get(medalCode) || [];
+      if (!list.length) {
+        containerEl.innerHTML = '<div class="muted">Для этой медали чекбокс-правил нет — укажите прирост вручную.</div>';
+        return;
+      }
+      containerEl.innerHTML = list.map((r) => `
+        <label class="check-item">
+          <input type="checkbox" class="rule-chk" data-rule-id="${escapeHtml(r.id)}" data-points="${Number(r.points)}" />
+          <span><strong>${escapeHtml(r.label)}</strong> <span class="muted">(${Number(r.points)} / ${escapeHtml(r.unit)})</span></span>
+        </label>
+      `).join("");
+
+      containerEl.querySelectorAll(".rule-chk").forEach((chk) => {
+        chk.addEventListener("change", () => {
+          const sum = [...containerEl.querySelectorAll(".rule-chk:checked")]
+            .reduce((acc, el) => acc + Number(el.dataset.points || 0), 0);
+          deltaInputEl.value = sum;
+        });
+      });
+    }
+
+    function renderAll() {
+      const hero = medals.find((m) => m.code === "3256");
+      if (hero) {
+        const val = progressMap.get(hero.code) || 0;
+        const pct = Math.min(100, Math.round((val / 20) * 100));
+        heroEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;">
+            <div class="medal-head">
+              <div class="medal-icon-wrap">
+                <img src="${escapeHtml(hero.image_path || "./medals/3256.png")}"
+                     onerror="this.src='./medals/placeholder.png'"
+                     width="46" height="46" alt="" style="object-fit:contain;" />
+              </div>
+              <div>
+                <div class="medal-title">${escapeHtml(hero.title)}</div>
+                <div class="muted" style="font-size:13px;">${val} / 20 баллов · III ст. — 1 б., II ст. — 2 б., I ст. — 3 б.</div>
+              </div>
+            </div>
+            <button class="btn-outline" type="button" data-request="3256">Запросить выдачу</button>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }
+
+      const list = medals.filter((m) => m.code !== "3256" && (activeGroup === "all" || m.group_key === activeGroup));
+      gridEl.innerHTML = list.map((m) => renderMedalCard(m, progressMap.get(m.code) || 0)).join("");
+    }
+
+    const session = await initPortalPage?.();
+    currentUserId = session?.user?.id || null;
+
+    const [{ data: medalsData }, { data: rulesData }, progRes] = await Promise.all([
+      sb.from("medals").select("*").order("code"),
+      sb.from("medal_requirement_rules").select("*").order("sort_order"),
+      currentUserId
+        ? sb.from("medal_progress").select("medal_code,progress").eq("user_id", currentUserId)
+        : Promise.resolve({ data: [] })
+    ]);
+
+    medals = medalsData || [];
+    (rulesData || []).forEach((r) => {
+      const arr = rulesByMedal.get(r.medal_code) || [];
+      arr.push(r);
+      rulesByMedal.set(r.medal_code, arr);
+    });
+    (progRes.data || []).forEach((p) => progressMap.set(p.medal_code, Number(p.progress || 0)));
+
+    renderAll();
+
+    document.getElementById("group-filters").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-group]");
+      if (!btn) return;
+      activeGroup = btn.dataset.group;
+      document.querySelectorAll("#group-filters button").forEach((b) => b.classList.toggle("active", b === btn));
+      renderAll();
+    });
+
+    document.addEventListener("click", (e) => {
+      const repBtn = e.target.closest("button[data-report]");
+      if (repBtn) {
+        activeMedalCode = repBtn.dataset.report;
+        const m = medals.find((x) => x.code === activeMedalCode);
+        titleEl.textContent = `Отписать активность: #${activeMedalCode} ${m?.title || ""}`;
+        deltaInputEl.value = 0;
+        renderRuleCheckboxes(rulesBoxEl, activeMedalCode);
+        modalEl.style.display = "grid";
+      }
+      const reqBtn = e.target.closest("button[data-request]");
+      if (reqBtn) {
+        alert(`Запрос на выдачу медали #${reqBtn.dataset.request} отправляется через вкладку «Запросы на выдачу».`);
+      }
+    });
+
+    document.getElementById("report-close").addEventListener("click", () => {
+      modalEl.style.display = "none";
+    });
+
+    document.getElementById("report-submit").addEventListener("click", async () => {
+      if (!currentUserId || !activeMedalCode) return;
+      const selectedIds = [...rulesBoxEl.querySelectorAll(".rule-chk:checked")].map((el) => el.dataset.ruleId);
+      const delta = Number(deltaInputEl.value || 0);
+      const { error } = await sb.from("medal_progress_logs").insert({
+        user_id: currentUserId,
+        medal_code: activeMedalCode,
+        delta,
+        selected_rule_ids: selectedIds,
+        status: "pending"
+      });
+      if (error) return alert(`Ошибка: ${error.message}`);
+      modalEl.style.display = "none";
+      alert("Отпись отправлена на проверку (зелёный лист).");
+    });
   </script>
 </body>
 </html>
