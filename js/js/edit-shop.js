@@ -111,7 +111,11 @@
   async function refreshShopData() {
     const sb = window.portal?.supabase;
     if (!sb) return;
-    let res = await sb.from(SHOP_TABLE).select("*").order("sort_order", { ascending: true }).order("id", { ascending: true });
+    let res = await sb
+      .from(SHOP_TABLE)
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("id", { ascending: true });
     if (res.error) res = await sb.from(SHOP_TABLE).select("*");
     if (!res.error && Array.isArray(res.data)) items = res.data;
   }
@@ -153,9 +157,7 @@
     if (has("image_url") || !has("image_path")) payload.image_url = values.image || null;
     if (has("image_path")) payload.image_path = values.image || null;
 
-    if (has("stock") || isUpdate) {
-      if (has("stock")) payload.stock = values.stock;
-    }
+    if (has("stock") && isUpdate) payload.stock = values.stock;
     if (has("sort_order")) payload.sort_order = values.sortOrder;
 
     return payload;
@@ -191,7 +193,8 @@
     const archivedHtml = archivedChips.length
       ? archivedChips
           .map(
-            (a) => `<button type="button" class="subtab-btn btn-sm" data-pick-shop="${esc(a.id)}">#${esc(a.id)} ${esc(a.title || a.name || "")}</button>`
+            (a) =>
+              `<button type="button" class="subtab-btn btn-sm" data-pick-shop="${esc(a.id)}">#${esc(a.id)} ${esc(a.title || a.name || "")}</button>`
           )
           .join("")
       : `<span class="muted" style="font-size:0.82rem;">Архив пуст.</span>`;
@@ -217,7 +220,7 @@
           </label>
           <label>
             Сезон / категория
-            <input type="text" id="se-season" value="${esc(seasonVal)}" placeholder="например, зима_2026" />
+            <input type="text" id="se-season" value="${esc(seasonVal)}" placeholder="например, winter" />
           </label>
           <label>
             Остаток (пусто = безлимит)
@@ -234,7 +237,7 @@
               <div style="flex:1 1 240px;display:grid;gap:6px;">
                 <label style="margin:0;">
                   Ссылка на картинку
-                  <input type="text" id="se-img" value="${esc(imgVal)}" placeholder="./shop/item.png или https://..." />
+                  <input type="text" id="se-img" value="${esc(imgVal)}" placeholder="./assets/item.png или https://..." />
                 </label>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                   <input type="file" id="se-img-file" accept="image/*" style="max-width:280px;" />
