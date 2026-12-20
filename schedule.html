@@ -1,47 +1,43 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Расписание — Морское племя</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Расписание</title>
   <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="./index.html">Морское племя</a>
-    <nav class="nav">
-      <a href="./index.html">Главная</a>
-      <a href="./profile.html">Профиль</a>
-      <a href="./players.html">Игроки</a>
-      <a href="./medals.html">Медали</a>
-      <a href="./shop.html">Магазин</a>
-      <a href="./schedule.html" class="active">Расписание</a>
-      <a href="./admin.html">Админка</a>
-    </nav>
-  </header>
-
-  <main class="container">
-    <section class="hero-card">
-      <h1 style="margin:0 0 12px;">Расписание племени</h1>
-      <div id="schedule-list" style="display:grid;gap:10px;"></div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    Сайт создан Лавиной · При поддержке Океана и Малого круга · Дизайн разрабатывал Карп · Верил в нас Вереск
-  </footer>
-
-  <script type="module">
-    import { sb, initPortalPage, escapeHtml } from "./app.js";
-    await initPortalPage?.();
-    const { data } = await sb.from("schedule_events").select("*").order("starts_at");
-    document.getElementById("schedule-list").innerHTML = (data || []).map((ev) => `
-      <div class="mini-card" style="padding:14px;">
-        <strong>${escapeHtml(ev.title)}</strong>
-        <div class="muted" style="font-size:13px;">${escapeHtml(ev.starts_at || "")} · ${escapeHtml(ev.location || "")}</div>
-        <div style="margin-top:6px;">${escapeHtml(ev.description || "")}</div>
+  <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <h2>Расписание племени</h2>
+      <div id="schedule-list" class="cards-grid">
+        <div class="mini-card"><strong>Понедельник — пятница</strong><div class="muted">Сбор ресурсов и отписи</div></div>
+        <div class="mini-card"><strong>Суббота</strong><div class="muted">Племенной сбор и события</div></div>
+        <div class="mini-card"><strong>Воскресенье</strong><div class="muted">Подведение итогов и выдача наград</div></div>
       </div>
-    `).join("") || '<div class="muted">Событий пока нет.</div>';
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("schedule");
+      const sb = window.portal.supabase;
+      if (!sb) return;
+
+      const { data: rows } = await sb.from("schedule").select("*").limit(100);
+      if (rows?.length) {
+        document.getElementById("schedule-list").innerHTML = rows.map((ev) => `
+          <div class="mini-card">
+            <strong>${escapeHtml(ev.title)}</strong>
+            <div class="muted">${escapeHtml(ev.event_time)}</div>
+            <div style="margin-top:6px;">${escapeHtml(ev.notes || "")}</div>
+          </div>
+        `).join("");
+      }
+    });
   </script>
 </body>
 </html>
