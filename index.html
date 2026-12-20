@@ -41,7 +41,7 @@
     }
 
     .nav-wrap {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 12px 20px;
       display: flex;
@@ -53,7 +53,7 @@
 
     .brand {
       font-weight: 700;
-      font-size: 1.1rem;
+      font-size: 1.12rem;
       color: var(--accent-dark);
       text-decoration: none;
     }
@@ -71,7 +71,7 @@
       color: var(--text);
       padding: 8px 14px;
       border-radius: 999px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -89,7 +89,7 @@
 
     main {
       flex: 1;
-      max-width: 1120px;
+      max-width: 1140px;
       width: 100%;
       margin: 0 auto;
       padding: 28px 20px 48px;
@@ -120,7 +120,7 @@
     }
 
     .quote {
-      max-width: 740px;
+      max-width: 760px;
       margin: 0 auto;
       font-size: 1.08rem;
       line-height: 1.65;
@@ -146,6 +146,32 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 16px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .mini-card {
+      background: #fffafd;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .profile-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      margin-bottom: 18px;
+      font-size: 0.94rem;
     }
 
     label {
@@ -212,6 +238,16 @@
       color: #fff;
     }
 
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--accent-dark);
+    }
+
     .medal-preview {
       width: 56px;
       height: 56px;
@@ -226,6 +262,8 @@
       color: var(--muted);
       font-size: 0.92rem;
     }
+
+    a { color: var(--accent-dark); }
 
     footer {
       background: var(--surface);
@@ -248,6 +286,7 @@
     .credits {
       color: var(--muted);
       font-size: 0.9rem;
+      line-height: 1.6;
     }
   </style>
 </head>
@@ -312,6 +351,9 @@
     <section id="profile" class="page">
       <div class="card">
         <h2>Профиль участника</h2>
+        <div id="profile-summary" class="profile-meta">
+          <span><strong>Статус:</strong> не выполнен вход</span>
+        </div>
         <div class="grid-2">
           <div>
             <label for="profile-name">Имя / ник</label>
@@ -353,6 +395,17 @@
           <label for="req-details">Комментарий</label>
           <textarea id="req-details" rows="3" placeholder="Детали заявки"></textarea>
           <button type="button" class="btn" id="send-req-btn">Отправить запрос</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Мои отписи</h3>
+          <div id="my-logs" class="muted">Войдите, чтобы увидеть историю отписей.</div>
+        </div>
+        <div class="card">
+          <h3>Мои запросы</h3>
+          <div id="my-requests" class="muted">Войдите, чтобы увидеть историю запросов.</div>
         </div>
       </div>
     </section>
@@ -411,7 +464,10 @@
 
   <footer>
     <div class="ocean-save">ОКЕАН СПАСИ</div>
-    <div class="credits">ыыыыыыы</div>
+    <div class="credits">
+      <div>ыыыыыыы</div>
+      <div>Сайт создан Лавиной · Дизайн разрабатывал Карп · При поддержке Океана и Малого круга · Верил в нас Вереск</div>
+    </div>
   </footer>
 
   <script>
@@ -445,11 +501,43 @@
     }
 
     function escapeHtml(value) {
-      return String(value)
+      return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function normalizeVkUrl(raw) {
+      const cleaned = String(raw || "").trim().replace(/^https?:\/\/vk\.ru\//i, "https://vk.com/");
+      if (!cleaned) return "";
+      if (/^https?:\/\//i.test(cleaned)) return cleaned;
+      return "https://" + cleaned;
+    }
+
+    function renderProfileSummary() {
+      const box = document.getElementById("profile-summary");
+      if (!box) return;
+      if (!currentUser) {
+        box.innerHTML = '<span><strong>Статус:</strong> не выполнен вход</span>';
+        return;
+      }
+      const nick = escapeHtml(currentProfile?.nickname || currentUser.email);
+      const cwId = escapeHtml(currentProfile?.catwar_id || "—");
+      const role = escapeHtml(currentProfile?.role || "member");
+      const pearls = Number(currentProfile?.pearls ?? 0);
+      const vk = normalizeVkUrl(currentProfile?.vk_url);
+      const vkHtml = vk
+        ? `<a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">Открыть VK</a>`
+        : '<span class="muted">VK не указан</span>';
+
+      box.innerHTML = `
+        <span><strong>Игрок:</strong> ${nick}</span>
+        <span><strong>ID CatWar:</strong> ${cwId}</span>
+        <span><strong>Жемчуг:</strong> ${pearls}</span>
+        <span class="badge">${role}</span>
+        <span>${vkHtml}</span>
+      `;
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -503,41 +591,104 @@
         const vkInput = document.getElementById("profile-vk");
         if (nameInput && currentProfile) nameInput.value = currentProfile.nickname || "";
         if (vkInput && currentProfile) vkInput.value = currentProfile.vk_url || "";
+        await loadMySubmissions();
       } else {
         currentProfile = null;
+        document.getElementById("my-logs").innerHTML = '<span class="muted">Войдите, чтобы увидеть историю отписей.</span>';
+        document.getElementById("my-requests").innerHTML = '<span class="muted">Войдите, чтобы увидеть историю запросов.</span>';
       }
 
+      renderProfileSummary();
       await loadAdminQueues();
     }
 
     async function loadPublicData() {
       if (!supabaseClient) return;
 
-      const checks = [
-        { table: "profiles", el: "players-list", empty: "Пока нет записей игроков." },
-        { table: "medals", el: "medals-list", empty: "Каталог медалей в БД пуст." },
-        { table: "shop_items", el: "shop-list", empty: "Товары пока не добавлены." },
-        { table: "schedule", el: "schedule-list", empty: "Событий пока нет." }
-      ];
-
-      for (const item of checks) {
-        const el = document.getElementById(item.el);
-        if (!el) continue;
-        try {
-          const { data, error } = await supabaseClient.from(item.table).select("*").limit(50);
-          if (error) {
-            el.textContent = `Не удалось загрузить (${item.table}): ${error.message}`;
-          } else if (!data || data.length === 0) {
-            el.textContent = item.empty;
-          } else {
-            el.innerHTML = data
-              .map((row) => `<div>• ${escapeHtml(row.title || row.name || row.nickname || JSON.stringify(row))}</div>`)
-              .join("");
-          }
-        } catch (err) {
-          el.textContent = `Ошибка запроса к ${item.table}`;
-        }
+      const { data: profiles, error: pErr } = await supabaseClient.from("profiles").select("id,nickname,catwar_id,vk_url,role,pearls").limit(100);
+      const playersEl = document.getElementById("players-list");
+      if (pErr) {
+        playersEl.textContent = `Ошибка загрузки игроков: ${pErr.message}`;
+      } else if (!profiles?.length) {
+        playersEl.textContent = "Пока нет записей игроков.";
+      } else {
+        playersEl.innerHTML = `<div class="cards-grid">${profiles.map((p) => {
+          const vk = normalizeVkUrl(p.vk_url);
+          return `
+            <div class="mini-card">
+              <div><strong>${escapeHtml(p.nickname || "Без ника")}</strong> <span class="badge">${escapeHtml(p.role || "member")}</span></div>
+              <div class="muted" style="margin-top:6px;">ID CatWar: ${escapeHtml(p.catwar_id || "—")} · Жемчуг: ${Number(p.pearls ?? 0)}</div>
+              ${vk ? `<div style="margin-top:8px;"><a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK</a></div>` : ""}
+            </div>
+          `;
+        }).join("")}</div>`;
       }
+
+      const { data: medals, error: mErr } = await supabaseClient.from("medals").select("*").limit(100);
+      const medalsEl = document.getElementById("medals-list");
+      if (mErr) {
+        medalsEl.textContent = `Ошибка загрузки каталога: ${mErr.message}`;
+      } else if (medals?.length) {
+        medalsEl.innerHTML = `<div class="cards-grid">${medals.map((m) => `
+          <div class="mini-card" style="display:flex; gap:12px; align-items:center;">
+            <img class="medal-preview" src="${escapeHtml(m.image_path || "./medals/3265.png")}" alt="${escapeHtml(m.title)}" onerror="this.style.opacity=0.35" />
+            <div>
+              <div><strong>#${escapeHtml(m.code)} ${escapeHtml(m.title)}</strong></div>
+              <div class="muted">${escapeHtml(m.description || "")}</div>
+            </div>
+          </div>
+        `).join("")}</div>`;
+      } else {
+        medalsEl.textContent = "Дополнительные медали в БД пока не добавлены.";
+      }
+
+      const { data: shop, error: sErr } = await supabaseClient.from("shop_items").select("*").limit(100);
+      const shopEl = document.getElementById("shop-list");
+      if (sErr) {
+        shopEl.textContent = `Ошибка загрузки магазина: ${sErr.message}`;
+      } else if (!shop?.length) {
+        shopEl.textContent = "Товары пока не добавлены.";
+      } else {
+        shopEl.innerHTML = `<div class="cards-grid">${shop.map((item) => `
+          <div class="mini-card">
+            <div><strong>${escapeHtml(item.title)}</strong></div>
+            <div class="badge" style="margin-top:6px;">${Number(item.price_pearls ?? 0)} жемчужин</div>
+            <div class="muted" style="margin-top:8px;">${escapeHtml(item.description || "")}</div>
+          </div>
+        `).join("")}</div>`;
+      }
+
+      const { data: schedule, error: scErr } = await supabaseClient.from("schedule").select("*").limit(100);
+      const schedEl = document.getElementById("schedule-list");
+      if (scErr) {
+        schedEl.textContent = `Ошибка загрузки расписания: ${scErr.message}`;
+      } else if (!schedule?.length) {
+        schedEl.textContent = "Событий пока нет.";
+      } else {
+        schedEl.innerHTML = `<div class="cards-grid">${schedule.map((ev) => `
+          <div class="mini-card">
+            <div><strong>${escapeHtml(ev.title)}</strong></div>
+            <div class="muted" style="margin-top:4px;">${escapeHtml(ev.event_time)}</div>
+            <div style="margin-top:6px;">${escapeHtml(ev.notes || "")}</div>
+          </div>
+        `).join("")}</div>`;
+      }
+    }
+
+    async function loadMySubmissions() {
+      if (!supabaseClient || !currentUser) return;
+      const [{ data: logs }, { data: reqs }] = await Promise.all([
+        supabaseClient.from("activity_logs").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false }).limit(15),
+        supabaseClient.from("requests").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false }).limit(15)
+      ]);
+
+      document.getElementById("my-logs").innerHTML = (logs || []).length
+        ? logs.map((r) => `<div class="mini-card" style="margin-bottom:8px;"><strong>[${escapeHtml(r.kind)}]</strong> ${escapeHtml(r.summary)} · <span class="badge">${escapeHtml(r.status)}</span></div>`).join("")
+        : '<span class="muted">Отписей пока нет.</span>';
+
+      document.getElementById("my-requests").innerHTML = (reqs || []).length
+        ? reqs.map((r) => `<div class="mini-card" style="margin-bottom:8px;"><strong>[${escapeHtml(r.kind)}]</strong> ${escapeHtml(r.target_id)} · <span class="badge">${escapeHtml(r.status)}</span></div>`).join("")
+        : '<span class="muted">Запросов пока нет.</span>';
     }
 
     document.getElementById("auth-form")?.addEventListener("submit", async (e) => {
@@ -601,7 +752,8 @@
         return;
       }
       const nickname = document.getElementById("profile-name").value.trim();
-      const vk_url = document.getElementById("profile-vk").value.trim();
+      const vk_url = normalizeVkUrl(document.getElementById("profile-vk").value);
+      document.getElementById("profile-vk").value = vk_url;
 
       const { error } = await supabaseClient
         .from("profiles")
@@ -609,6 +761,7 @@
         .eq("id", currentUser.id);
 
       statusEl.textContent = error ? `Ошибка: ${error.message}` : "Профиль сохранён.";
+      await refreshSession();
       await loadPublicData();
     });
 
@@ -626,6 +779,8 @@
         pearls_delta
       });
       alert(error ? `Ошибка: ${error.message}` : "Отпись отправлена.");
+      await loadMySubmissions();
+      await loadAdminQueues();
     });
 
     document.getElementById("send-req-btn")?.addEventListener("click", async () => {
@@ -642,6 +797,8 @@
         details
       });
       alert(error ? `Ошибка: ${error.message}` : "Запрос отправлен.");
+      await loadMySubmissions();
+      await loadAdminQueues();
     });
 
     async function loadAdminQueues() {
@@ -662,7 +819,7 @@
 
       logsEl.innerHTML = (logs || []).length
         ? logs.map((row) => `
-            <div class="card" style="padding:14px;">
+            <div class="mini-card" style="margin-bottom:10px;">
               <div><strong>[${escapeHtml(row.kind)}]</strong> ${escapeHtml(row.summary)} (жемчуг: ${row.pearls_delta})</div>
               <div style="margin-top:8px; display:flex; gap:8px;">
                 <button type="button" class="btn" onclick="reviewItem('activity_logs', ${row.id}, 'approved')">Одобрить</button>
@@ -674,7 +831,7 @@
 
       reqEl.innerHTML = (reqs || []).length
         ? reqs.map((row) => `
-            <div class="card" style="padding:14px;">
+            <div class="mini-card" style="margin-bottom:10px;">
               <div><strong>[${escapeHtml(row.kind)}]</strong> ${escapeHtml(row.target_id)} — ${escapeHtml(row.details || "")}</div>
               <div style="margin-top:8px; display:flex; gap:8px;">
                 <button type="button" class="btn" onclick="reviewItem('requests', ${row.id}, 'approved')">Выдать / Подтвердить</button>
@@ -693,6 +850,7 @@
         .eq("id", id);
       if (error) alert(`Ошибка: ${error.message}`);
       await loadAdminQueues();
+      await loadMySubmissions();
     };
   </script>
 </body>
