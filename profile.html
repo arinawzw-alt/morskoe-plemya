@@ -30,6 +30,11 @@
           <div style="margin-top:6px;"><strong>VK:</strong> <span id="p-vk">не указан</span></div>
           <div style="margin-top:6px;"><strong>Жемчуг:</strong> <span id="p-pearls">0</span></div>
 
+          <div style="margin-top:12px;">
+            <strong>Цитата:</strong> <span id="p-quote-status" class="badge">не задана</span>
+            <blockquote id="p-quote-approved" class="quote" style="margin:6px 0 0;">Пока нет одобренной цитаты</blockquote>
+          </div>
+
           <div class="grid-3" style="margin-top:16px;">
             <div>
               <label for="profile-name">Имя / ник</label>
@@ -46,6 +51,20 @@
           </div>
           <button type="button" class="btn" id="save-profile-btn">Сохранить профиль</button>
           <p id="profile-status" class="muted"></p>
+
+          <div style="margin-top:14px;">
+            <label for="profile-quote-pending">Новая цитата (уйдёт на модерацию)</label>
+            <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Напишите цитату для карточки..."></textarea>
+            <button type="button" class="subtab-btn" id="send-quote-btn">Отправить цитату на модерацию</button>
+            <p id="quote-status-msg" class="muted"></p>
+          </div>
+
+          <div id="staff-plain-toggle-wrap" style="display:none; margin-top:14px;">
+            <label style="display:inline-flex; gap:8px; align-items:center; cursor:pointer;">
+              <input type="checkbox" id="plain-profile-toggle" style="width:auto; margin:0;" />
+              <span>Показать профиль как обычный игрок</span>
+            </label>
+          </div>
         </div>
       </div>
 
@@ -74,7 +93,7 @@
       </div>
     </div>
 
-    <div id="report-forms" class="grid-2">
+    <div id="report-forms" class="grid-2 staff-only">
       <div class="card">
         <h3>Отпись (ресурсы / жемчуг)</h3>
         <label for="log-kind">Тип</label>
@@ -106,11 +125,39 @@
   </main>
   <footer id="site-footer"></footer>
   <script>
+    const QUOTE_STATUS_LABELS = {
+      none: "не задана",
+      pending: "на модерации",
+      approved: "одобрена",
+      rejected: "отклонена"
+    };
+
+    function applyProfileViewMode(canStaff) {
+      const wrap = document.getElementById("staff-plain-toggle-wrap");
+      const toggle = document.getElementById("plain-profile-toggle");
+      const plain = canStaff && window.isProfilePlainMode();
+
+      if (wrap) wrap.style.display = canStaff ? "" : "none";
+      if (toggle) toggle.checked = plain;
+
+      document.querySelectorAll(".staff-only").forEach((el) => {
+        el.style.display = (!canStaff || plain) ? "none" : "";
+      });
+    }
+
     document.addEventListener("DOMContentLoaded", async () => {
       await initPortalPage("profile");
       const sb = window.portal.supabase;
       const user = window.portal.user;
       const p = window.portal.profile;
+      const canStaff = isStaffRole(window.portal.role || p?.role);
+
+      applyProfileViewMode(canStaff);
+
+      document.getElementById("plain-profile-toggle")?.addEventListener("change", (e) => {
+        window.setProfilePlainMode(e.target.checked);
+        applyProfileViewMode(canStaff);
+      });
 
       document.querySelectorAll(".status-link").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -141,6 +188,14 @@
           const sep = p.avatar_url.includes("?") ? "&" : "?";
           document.getElementById("profile-avatar").src = `${p.avatar_url}${sep}v=${Date.now()}`;
         }
+
+        const qStatus = p.quote_status || "none";
+        document.getElementById("p-quote-status").textContent = QUOTE_STATUS_LABELS[qStatus] || qStatus;
+        document.getElementById("p-quote-approved").textContent = p.quote_approved || "Пока нет одобренной цитаты";
+        if (qStatus === "pending" && p.quote_pending) {
+          document.getElementById("profile-quote-pending").value = p.quote_pending;
+          document.getElementById("quote-status-msg").textContent = "Заявка уже отправлена и ждёт проверки.";
+        }
       }
 
       document.getElementById("save-profile-btn").addEventListener("click", async () => {
@@ -151,6 +206,25 @@
         const { error } = await sb.from("profiles").update({ nickname, catwar_id, vk_url }).eq("id", user.id);
         document.getElementById("profile-status").textContent = error ? `Ошибка: ${error.message}` : "Профиль сохранён.";
         await initPortalPage("profile");
+      });
+
+      document.getElementById("send-quote-btn").addEventListener("click", async () => {
+        const msgEl = document.getElementById("quote-status-msg");
+        if (!user || !sb) return (msgEl.textContent = "Сначала войдите.");
+        const quote_pending = document.getElementById("profile-quote-pending").value.trim();
+        if (!quote_pending) return (msgEl.textContent = "Введите текст цитаты.");
+
+        const { error } = await sb
+          .from("profiles")
+          .update({ quote_pending, quote_status: "pending" })
+          .eq("id", user.id);
+
+        if (error) {
+          msgEl.textContent = `Ошибка: ${error.message}`;
+          return;
+        }
+        document.getElementById("p-quote-status").textContent = QUOTE_STATUS_LABELS.pending;
+        msgEl.textContent = "Цитата отправлена на модерацию.";
       });
 
       document.getElementById("send-avatar-btn").addEventListener("click", async () => {
