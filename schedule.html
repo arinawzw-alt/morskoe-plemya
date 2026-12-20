@@ -349,18 +349,19 @@
       "Воскресенье"
     ];
     const COMMENTS_STORAGE_KEY = "morskoe_schedule_comments_v1";
-    const STAFF_ROLES = new Set([
-      "admin",
-      "создатель",
-      "хранитель моря",
-      "командир",
-      "глава",
-      "ответственный",
-      "модератор"
-    ]);
 
     let cachedRows = [];
     let selectedDay = "all";
+
+    function safeEscapeHtml(str) {
+      if (typeof escapeHtml === "function") return escapeHtml(str);
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function getTodayIndexMon0() {
       const jsDay = new Date().getDay();
@@ -406,8 +407,19 @@
     }
 
     function isStaffMember() {
+      const sharedSet = window.STAFF_ROLES instanceof Set ? window.STAFF_ROLES : null;
       const role = String(window.portal?.role || window.portal?.profile?.role || "").trim().toLowerCase();
-      return STAFF_ROLES.has(role);
+      if (sharedSet) return sharedSet.has(role);
+      const fallbackSet = new Set([
+        "admin",
+        "создатель",
+        "хранитель моря",
+        "командир",
+        "глава",
+        "ответственный",
+        "модератор"
+      ]);
+      return fallbackSet.has(role);
     }
 
     function renderDayTabs() {
@@ -472,12 +484,12 @@
           ].filter(Boolean).join(" ");
 
           const content = items.length
-            ? items.map((txt) => `<span class="event-pill ${isTribeCol ? "event-pill--tribe" : ""}">${escapeHtml(txt)}</span>`).join("")
+            ? items.map((txt) => `<span class="event-pill ${isTribeCol ? "event-pill--tribe" : ""}">${safeEscapeHtml(txt)}</span>`).join("")
             : `<span class="empty-slot">—</span>`;
           return `<td class="${classes}">${content}</td>`;
         }).join("");
 
-        const formattedLabel = escapeHtml(formatTimeLabel(row.time_label || `Слот #${row.id}`)).replace(/\n/g, "<br/>");
+        const formattedLabel = safeEscapeHtml(formatTimeLabel(row.time_label || `Слот #${row.id}`)).replace(/\n/g, "<br/>");
         return `
           <tr class="${isTribeRow ? "schedule-row-tribe" : ""}">
             <th class="time-col">${formattedLabel}</th>
@@ -514,9 +526,9 @@
         const items = cells[dayIdx] || [];
         const clanSet = new Set(Array.isArray(row.clan_cols) ? row.clan_cols.map(Number) : []);
         const isTribe = clanSet.has(dayIdx) || /племенн/i.test(String(row.time_label || ""));
-        const label = escapeHtml(formatTimeLabel(row.time_label || `Слот #${row.id}`)).replace(/\n/g, "<br/>");
+        const label = safeEscapeHtml(formatTimeLabel(row.time_label || `Слот #${row.id}`)).replace(/\n/g, "<br/>");
         const itemsHtml = items.length
-          ? items.map((txt) => `<span class="event-pill ${isTribe ? "event-pill--tribe" : ""}">${escapeHtml(txt)}</span>`).join("")
+          ? items.map((txt) => `<span class="event-pill ${isTribe ? "event-pill--tribe" : ""}">${safeEscapeHtml(txt)}</span>`).join("")
           : `<span class="muted">—</span>`;
         return `
           <div class="day-slot-row ${isTribe ? "tribe" : ""}">
@@ -530,10 +542,10 @@
         ? dayComments.map((c, i) => `
             <div class="comment-item">
               <div class="comment-meta">
-                <span><strong>${escapeHtml(c.author || "Модератор")}</strong>${c.time ? ` · ${escapeHtml(c.time)}` : ""}</span>
+                <span><strong>${safeEscapeHtml(c.author || "Модератор")}</strong>${c.time ? ` · ${safeEscapeHtml(c.time)}` : ""}</span>
                 ${canManageComments ? `<button type="button" class="subtab-btn del-comment-btn" data-index="${i}" style="padding:2px 7px;font-size:0.72rem;">Удалить</button>` : ""}
               </div>
-              <div>${escapeHtml(c.text)}</div>
+              <div>${safeEscapeHtml(c.text)}</div>
             </div>
           `).join("")
         : `<p class="muted" style="font-size:0.84rem;">Пока нет комментариев и внеплановых дел на этот день.</p>`;
@@ -612,33 +624,64 @@
       }
     }
 
+    async function waitForSupabase(timeoutMs = 5000) {
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        if (window.portal?.supabase) return window.portal.supabase;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return window.portal?.supabase || null;
+    }
+
     async function renderSchedule() {
-      const sb = window.portal?.supabase;
       const status = document.getElementById("schedule-status");
-      if (!sb) return;
-
-      const { data, error } = await sb
-        .from("schedule_slots")
-        .select("id,sort_order,time_label,start_min,end_min,clan_cols,cells,updated_at")
-        .order("sort_order", { ascending: true })
-        .order("id", { ascending: true });
-
-      if (error) {
-        status.textContent = `Ошибка загрузки: ${error.message}`;
+      const sb = await waitForSupabase(5000);
+      if (!sb) {
+        if (status) status.textContent = "Не удалось подключиться к базе (проверь консоль F12).";
         return;
       }
 
-      cachedRows = data || [];
-      renderDayTabs();
-      drawSchedule();
-      status.textContent = cachedRows.length ? `Слотов в сетке: ${cachedRows.length}` : "Слоты расписания пока не заполнены.";
+      try {
+        const { data, error } = await sb
+          .from("schedule_slots")
+          .select("id,sort_order,time_label,start_min,end_min,clan_cols,cells,updated_at")
+          .order("sort_order", { ascending: true })
+          .order("id", { ascending: true });
+
+        if (error) {
+          if (status) status.textContent = `Ошибка загрузки: ${error.message}`;
+          return;
+        }
+
+        cachedRows = data || [];
+        renderDayTabs();
+        drawSchedule();
+        if (status) {
+          status.textContent = cachedRows.length
+            ? `Слотов в сетке: ${cachedRows.length}`
+            : "Слоты расписания пока не заполнены.";
+        }
+      } catch (err) {
+        if (status) status.textContent = `Ошибка при загрузке расписания: ${err?.message || err}`;
+      }
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
-      await initPortalPage("schedule");
+      renderDayTabs();
+      if (typeof initPortalPage === "function") {
+        try {
+          await initPortalPage("schedule");
+        } catch (err) {
+          console.error("initPortalPage error:", err);
+        }
+      }
       await renderSchedule();
       if (typeof window.initScheduleEditor === "function") {
-        await window.initScheduleEditor();
+        try {
+          await window.initScheduleEditor();
+        } catch (err) {
+          console.error("initScheduleEditor error:", err);
+        }
       }
       document.addEventListener("portal:schedule-updated", renderSchedule);
       document.addEventListener("portal:edit-mode-change", drawSchedule);
