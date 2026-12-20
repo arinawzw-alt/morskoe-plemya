@@ -19,9 +19,7 @@
       --radius: 18px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -58,9 +56,6 @@
       font-size: 1.1rem;
       color: var(--accent-dark);
       text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
     }
 
     #tabs {
@@ -79,7 +74,6 @@
       font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
     }
 
     .tab-btn:hover {
@@ -101,13 +95,508 @@
       padding: 28px 20px 48px;
     }
 
-    .page {
-      display: none;
-      animation: fadeIn 0.2s ease;
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
     }
 
-    .page.active {
+    .hero {
+      text-align: center;
+      padding: 36px 24px;
+      background: linear-gradient(135deg, #fff0f6 0%, #ffd9e9 100%);
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      color: var(--accent-dark);
+    }
+
+    .quote {
+      max-width: 740px;
+      margin: 0 auto;
+      font-size: 1.08rem;
+      line-height: 1.65;
+    }
+
+    .art-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .art-slot {
+      background: var(--surface);
+      border: 1px dashed var(--accent);
+      border-radius: var(--radius);
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    label {
       display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
     }
 
-    
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fffafd;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: var(--accent-dark); }
+
+    .notice {
+      background: #fff0f6;
+      border-left: 4px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+
+    .subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .subtab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .subtab-btn.active {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #fff;
+    }
+
+    .medal-preview {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      padding: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 24px 16px;
+    }
+
+    .ocean-save {
+      display: inline-block;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--accent-dark);
+      background: var(--surface-soft);
+      padding: 8px 18px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .credits {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <a class="brand" href="#home" data-open-tab="home">Морское племя</a>
+      <nav id="tabs" aria-label="Навигация по порталу">
+        <button type="button" class="tab-btn active" data-tab="home">Главная</button>
+        <button type="button" class="tab-btn" data-tab="auth">Вход / Регистрация</button>
+        <button type="button" class="tab-btn" data-tab="profile">Профиль</button>
+        <button type="button" class="tab-btn" data-tab="players">Игроки</button>
+        <button type="button" class="tab-btn" data-tab="medals">Медали</button>
+        <button type="button" class="tab-btn" data-tab="shop">Магазин</button>
+        <button type="button" class="tab-btn" data-tab="schedule">Расписание</button>
+        <button type="button" class="tab-btn" data-tab="admin">Админка</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="home" class="page active">
+      <div class="card hero">
+        <h1>Морское племя</h1>
+        <p class="quote">«Мы рождены там, где небо сливается с бескрайней водой, а шум прибоя заменяет нам колыбельную. В наших жилах течёт не просто кровь, а сама сила Океана.»</p>
+      </div>
+      <div class="art-grid">
+        <div class="art-slot"><strong>Слот под арт #1</strong><div class="muted">Ждёт иллюстрацию</div></div>
+        <div class="art-slot"><strong>Слот под арт #2</strong><div class="muted">Ждёт иллюстрацию</div></div>
+        <div class="art-slot"><strong>Слот под арт #3</strong><div class="muted">Ждёт иллюстрацию</div></div>
+        <div class="art-slot"><strong>Слот под арт #4</strong><div class="muted">Ждёт иллюстрацию</div></div>
+      </div>
+    </section>
+
+    <section id="auth" class="page">
+      <div class="card">
+        <h2>Вход и регистрация</h2>
+        <div class="notice">
+          Пароль на этом сайте <strong>не должен совпадать</strong> с паролем от вашего аккаунта на CatWar.
+        </div>
+        <form id="auth-form" class="grid-2">
+          <div>
+            <label for="auth-email">Почта (Email)</label>
+            <input id="auth-email" type="email" required placeholder="name@example.com" />
+            <label for="auth-cw-id">ID игрока на CatWar</label>
+            <input id="auth-cw-id" type="text" required placeholder="Например, 1715172" />
+          </div>
+          <div>
+            <label for="auth-password">Пароль для портала</label>
+            <input id="auth-password" type="password" required placeholder="Придумайте отдельный пароль" />
+            <div style="margin-top: 28px;">
+              <button type="submit" class="btn">Зарегистрироваться / Войти</button>
+            </div>
+          </div>
+        </form>
+        <p id="auth-status" class="muted"></p>
+      </div>
+    </section>
+
+    <section id="profile" class="page">
+      <div class="card">
+        <h2>Профиль участника</h2>
+        <div class="grid-2">
+          <div>
+            <label for="profile-name">Имя / ник</label>
+            <input id="profile-name" type="text" placeholder="Лавина" />
+          </div>
+          <div>
+            <label for="profile-vk">Ссылка на VK</label>
+            <input id="profile-vk" type="url" placeholder="https://vk.com/..." />
+          </div>
+        </div>
+        <button type="button" class="btn" id="save-profile-btn">Сохранить профиль</button>
+        <p id="profile-status" class="muted"></p>
+      </div>
+    </section>
+
+    <section id="players" class="page">
+      <div class="card">
+        <h2>Игроки племени</h2>
+        <div id="players-list" class="muted">Загрузка...</div>
+      </div>
+    </section>
+
+    <section id="medals" class="page">
+      <div class="card">
+        <h2>Каталог медалей</h2>
+        <div style="display:flex; gap:12px; align-items:center;">
+          <img class="medal-preview" src="./medals/3265.png" alt="Медаль 3265" onerror="this.style.opacity=0.35" />
+          <div>
+            <strong>Медаль #3265</strong>
+            <div class="muted">Пример из папки <code>./medals/</code></div>
+          </div>
+        </div>
+        <div id="medals-list" class="muted" style="margin-top:16px;">Загрузка каталога...</div>
+      </div>
+    </section>
+
+    <section id="shop" class="page">
+      <div class="card">
+        <h2>Магазин племени</h2>
+        <div id="shop-list" class="muted">Загрузка товаров...</div>
+      </div>
+    </section>
+
+    <section id="schedule" class="page">
+      <div class="card">
+        <h2>Расписание</h2>
+        <div id="schedule-list" class="muted">Загрузка расписания...</div>
+      </div>
+    </section>
+
+    <section id="admin" class="page">
+      <div class="card">
+        <h2>Панель модератора и администратора</h2>
+        <div class="subtabs">
+          <button type="button" class="subtab-btn active" data-subtab="sub-logs">Отписи (ресурсы / жемчуг)</button>
+          <button type="button" class="subtab-btn" data-subtab="sub-requests">Запросы на медали и покупки</button>
+        </div>
+        <div id="sub-logs">
+          <p class="muted">Одобрение отписей на выполнение требований по ресурсам и жемчугу.</p>
+        </div>
+        <div id="sub-requests" style="display:none;">
+          <p class="muted">Очередь запросов на выдачу медалей и покупки из магазина.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="ocean-save">ОКЕАН СПАСИ</div>
+    <div class="credits">ыыыыыыы</div>
+  </footer>
+
+  <script>
+    const SUPABASE_URL = "https://mtmrqfyibysvjqtbafxu.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_-SwmhJtJ8y1_1DSDPklBqA_E0RPjgbb";
+
+    let supabaseClient = null;
+    let currentUser = null;
+    let currentProfile = null;
+
+    try {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (err) {
+      console.warn("Supabase init warning:", err);
+    }
+
+    function openTab(tabId) {
+      const buttons = document.querySelectorAll("#tabs .tab-btn");
+      const pages = document.querySelectorAll(".page");
+      const targetPage = document.getElementById(tabId);
+      if (!targetPage) return;
+
+      buttons.forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabId));
+      pages.forEach((page) => page.classList.toggle("active", page.id === tabId));
+
+      if (history.replaceState) {
+        history.replaceState(null, "", "#" + tabId);
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll("#tabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => openTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll("[data-open-tab]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          openTab(el.dataset.openTab);
+        });
+      });
+
+      document.querySelectorAll(".subtab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".subtab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const targetId = btn.dataset.subtab;
+          document.getElementById("sub-logs").style.display = targetId === "sub-logs" ? "block" : "none";
+          document.getElementById("sub-requests").style.display = targetId === "sub-requests" ? "block" : "none";
+        });
+      });
+
+      const hashTab = window.location.hash.replace("#", "");
+      if (hashTab && document.getElementById(hashTab)) {
+        openTab(hashTab);
+      }
+
+      loadPublicData();
+      refreshSession();
+    });
+
+    async function refreshSession() {
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      currentUser = session?.user ?? null;
+
+      if (currentUser) {
+        const { data } = await supabaseClient
+          .from("profiles")
+          .select("*")
+          .eq("id", currentUser.id)
+          .single();
+        currentProfile = data ?? null;
+
+        const nameInput = document.getElementById("profile-name");
+        const vkInput = document.getElementById("profile-vk");
+        if (nameInput && currentProfile) nameInput.value = currentProfile.nickname || "";
+        if (vkInput && currentProfile) vkInput.value = currentProfile.vk_url || "";
+      } else {
+        currentProfile = null;
+      }
+
+      await loadAdminQueues();
+    }
+
+    async function loadPublicData() {
+      if (!supabaseClient) return;
+
+      const checks = [
+        { table: "profiles", el: "players-list", empty: "Пока нет записей игроков." },
+        { table: "medals", el: "medals-list", empty: "Каталог медалей в БД пуст." },
+        { table: "shop_items", el: "shop-list", empty: "Товары пока не добавлены." },
+        { table: "schedule", el: "schedule-list", empty: "Событий пока нет." }
+      ];
+
+      for (const item of checks) {
+        const el = document.getElementById(item.el);
+        if (!el) continue;
+        try {
+          const { data, error } = await supabaseClient.from(item.table).select("*").limit(50);
+          if (error) {
+            el.textContent = `Не удалось загрузить (${item.table}): ${error.message}`;
+          } else if (!data || data.length === 0) {
+            el.textContent = item.empty;
+          } else {
+            el.innerHTML = data
+              .map((row) => `<div>• ${escapeHtml(row.title || row.name || row.nickname || JSON.stringify(row))}</div>`)
+              .join("");
+          }
+        } catch (err) {
+          el.textContent = `Ошибка запроса к ${item.table}`;
+        }
+      }
+    }
+
+    document.getElementById("auth-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("auth-status");
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const cwId = document.getElementById("auth-cw-id").value.trim();
+
+      if (!supabaseClient) {
+        statusEl.textContent = "Клиент Supabase не инициализирован.";
+        return;
+      }
+
+      statusEl.textContent = "Отправка запроса...";
+      const { error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { catwar_id: cwId } }
+      });
+
+      statusEl.textContent = error
+        ? `Ошибка: ${error.message}`
+        : "Готово! Проверьте почту для подтверждения (если включено в Supabase).";
+    });
+
+    document.getElementById("save-profile-btn")?.addEventListener("click", async () => {
+      const statusEl = document.getElementById("profile-status");
+      if (!currentUser) {
+        statusEl.textContent = "Сначала войдите в аккаунт.";
+        return;
+      }
+      const nickname = document.getElementById("profile-name").value.trim();
+      const vk_url = document.getElementById("profile-vk").value.trim();
+
+      const { error } = await supabaseClient
+        .from("profiles")
+        .update({ nickname, vk_url })
+        .eq("id", currentUser.id);
+
+      statusEl.textContent = error ? `Ошибка: ${error.message}` : "Профиль сохранён.";
+      await loadPublicData();
+    });
+
+    async function loadAdminQueues() {
+      const logsEl = document.getElementById("sub-logs");
+      const reqEl = document.getElementById("sub-requests");
+      if (!logsEl || !reqEl || !supabaseClient) return;
+
+      if (!currentProfile || !["moderator", "admin"].includes(currentProfile.role)) {
+        logsEl.innerHTML = '<p class="muted">Доступно модераторам и администраторам.</p>';
+        reqEl.innerHTML = '<p class="muted">Доступно администраторам.</p>';
+        return;
+      }
+
+      const [{ data: logs }, { data: reqs }] = await Promise.all([
+        supabaseClient.from("activity_logs").select("*").eq("status", "pending").order("created_at"),
+        supabaseClient.from("requests").select("*").eq("status", "pending").order("created_at")
+      ]);
+
+      logsEl.innerHTML = (logs || []).length
+        ? logs.map((row) => `
+            <div class="card" style="padding:14px;">
+              <div><strong>[${escapeHtml(row.kind)}]</strong> ${escapeHtml(row.summary)} (жемчуг: ${row.pearls_delta})</div>
+              <div style="margin-top:8px; display:flex; gap:8px;">
+                <button type="button" class="btn" onclick="reviewItem('activity_logs', ${row.id}, 'approved')">Одобрить</button>
+                <button type="button" class="subtab-btn" onclick="reviewItem('activity_logs', ${row.id}, 'rejected')">Отклонить</button>
+              </div>
+            </div>
+          `).join("")
+        : '<p class="muted">Нет отписей на проверке.</p>';
+
+      reqEl.innerHTML = (reqs || []).length
+        ? reqs.map((row) => `
+            <div class="card" style="padding:14px;">
+              <div><strong>[${escapeHtml(row.kind)}]</strong> ${escapeHtml(row.target_id)} — ${escapeHtml(row.details || "")}</div>
+              <div style="margin-top:8px; display:flex; gap:8px;">
+                <button type="button" class="btn" onclick="reviewItem('requests', ${row.id}, 'approved')">Выдать / Подтвердить</button>
+                <button type="button" class="subtab-btn" onclick="reviewItem('requests', ${row.id}, 'rejected')">Отклонить</button>
+              </div>
+            </div>
+          `).join("")
+        : '<p class="muted">Нет активных запросов.</p>';
+    }
+
+    window.reviewItem = async function reviewItem(table, id, status) {
+      if (!currentUser || !supabaseClient) return;
+      const { error } = await supabaseClient
+        .from(table)
+        .update({ status, reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) alert(`Ошибка: ${error.message}`);
+      await loadAdminQueues();
+    };
+  </script>
+</body>
+</html>
