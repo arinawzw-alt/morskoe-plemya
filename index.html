@@ -237,9 +237,9 @@
       color: var(--accent-dark);
     }
 
-    .grid-2 {
+    .grid-2, .grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 16px;
     }
 
@@ -430,10 +430,14 @@
             <div style="margin-top:6px;"><strong>VK:</strong> <span id="p-vk">не указан</span></div>
             <div style="margin-top:6px;"><strong>Жемчуг:</strong> <span id="p-pearls">0</span></div>
 
-            <div class="grid-2" style="margin-top:16px;">
+            <div class="grid-3" style="margin-top:16px;">
               <div>
-                <label for="profile-name">Изменить имя / ник</label>
+                <label for="profile-name">Имя / ник</label>
                 <input id="profile-name" type="text" placeholder="Лавина" />
+              </div>
+              <div>
+                <label for="profile-cwid">ID CatWar</label>
+                <input id="profile-cwid" type="text" placeholder="1715172" />
               </div>
               <div>
                 <label for="profile-vk">Ссылка на VK</label>
@@ -595,7 +599,8 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function normalizeVkUrl(raw) {
@@ -632,12 +637,17 @@
 
       const vk = normalizeVkUrl(currentProfile?.vk_url);
       document.getElementById("p-vk").innerHTML = vk
-        ? `<a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">${escapeHtml(vk)}</a>`
+        ? `<a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK</a>`
         : "не указан";
 
       const avatarEl = document.getElementById("profile-avatar");
       if (avatarEl) {
-        avatarEl.src = currentProfile?.avatar_url || "./avatars/default.png";
+        if (currentProfile?.avatar_url) {
+          const sep = currentProfile.avatar_url.includes("?") ? "&" : "?";
+          avatarEl.src = `${currentProfile.avatar_url}${sep}v=${Date.now()}`;
+        } else {
+          avatarEl.src = "./avatars/default.png";
+        }
       }
     }
 
@@ -697,6 +707,7 @@
         currentProfile = data ?? null;
         if (currentProfile) {
           document.getElementById("profile-name").value = currentProfile.nickname || "";
+          document.getElementById("profile-cwid").value = currentProfile.catwar_id || "";
           document.getElementById("profile-vk").value = currentProfile.vk_url || "";
         }
       } else {
@@ -793,8 +804,12 @@
     document.getElementById("save-profile-btn")?.addEventListener("click", async () => {
       if (!currentUser) return;
       const nickname = document.getElementById("profile-name").value.trim();
+      const catwar_id = document.getElementById("profile-cwid").value.trim();
       const vk_url = normalizeVkUrl(document.getElementById("profile-vk").value);
-      const { error } = await supabaseClient.from("profiles").update({ nickname, vk_url }).eq("id", currentUser.id);
+      const { error } = await supabaseClient
+        .from("profiles")
+        .update({ nickname, catwar_id, vk_url })
+        .eq("id", currentUser.id);
       document.getElementById("profile-status").textContent = error ? `Ошибка: ${error.message}` : "Профиль сохранён.";
       await refreshSession();
       await loadPublicData();
@@ -899,20 +914,35 @@
         return;
       }
 
+      const userIds = [...new Set(rows.map((r) => r.user_id))];
+      const { data: profs } = await supabaseClient
+        .from("profiles")
+        .select("id,nickname,catwar_id")
+        .in("id", userIds);
+
+      const profileMap = new Map((profs || []).map((p) => [p.id, p]));
+
       const cards = await Promise.all(rows.map(async (r) => {
+        const prof = profileMap.get(r.user_id);
+        const playerName = prof?.nickname || r.user_id;
+        const cwSuffix = prof?.catwar_id ? ` · ID ${prof.catwar_id}` : "";
+
         const { data: signed } = await supabaseClient.storage
           .from("avatar-pending")
           .createSignedUrl(r.pending_path, 300);
+
         const imgHtml = signed?.signedUrl
           ? `<img src="${escapeHtml(signed.signedUrl)}" alt="На проверке" class="avatar-100x150" />`
           : '<div class="avatar-100x150 muted">Нет превью</div>';
+
         return `
           <div class="mini-card" style="display:flex;gap:14px;align-items:center;margin-bottom:10px;">
             ${imgHtml}
             <div>
-              <div><strong>Заявка #${r.id}</strong> · игрок <code>${escapeHtml(r.user_id)}</code></div>
+              <div><strong>Заявка #${r.id}</strong> · игрок <strong>${escapeHtml(playerName)}</strong>${escapeHtml(cwSuffix)}</div>
               <div class="muted">${escapeHtml(r.pending_path)}</div>
               <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn" onclick="approveAvatar(${r.id}, '${escapeHtml(r.pending_path)}')">Принять</button>
                 <button type="button" class="subtab-btn" onclick="rejectAvatar(${r.id}, '${escapeHtml(r.pending_path)}')">Отклонить</button>
               </div>
             </div>
@@ -922,6 +952,40 @@
 
       box.innerHTML = cards.join("");
     }
+
+    window.approveAvatar = async function (id, pendingPath) {
+      if (!currentUser || !supabaseClient) return;
+
+      const { data: blob, error: dlErr } = await supabaseClient.storage
+        .from("avatar-pending")
+        .download(pendingPath);
+      if (dlErr || !blob) {
+        alert(`Ошибка скачивания: ${dlErr?.message || "файл не найден"}`);
+        return;
+      }
+
+      const userId = pendingPath.split("/")[0];
+      const ext = (pendingPath.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+      const targetPath = `${userId}.${ext}`;
+
+      const { error: upErr } = await supabaseClient.storage
+        .from("avatars")
+        .upload(targetPath, blob, { upsert: true, contentType: blob.type || "image/png" });
+      if (upErr) {
+        alert(`Ошибка публикации: ${upErr.message}`);
+        return;
+      }
+
+      const { error: rpcErr } = await supabaseClient.rpc("approve_avatar_request", { req_id: id });
+      if (rpcErr) {
+        alert(`Ошибка подтверждения: ${rpcErr.message}`);
+        return;
+      }
+
+      await supabaseClient.storage.from("avatar-pending").remove([pendingPath]);
+      await refreshSession();
+      await loadPublicData();
+    };
 
     window.rejectAvatar = async function (id, pendingPath) {
       if (!currentUser || !supabaseClient) return;
