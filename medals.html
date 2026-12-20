@@ -13,9 +13,31 @@
   <main>
     <div class="card">
       <div class="top-bar-actions">
-        <h2 style="margin:0;">Каталог медалей</h2>
-        <a class="btn" href="./profile.html?kind=medal#report-forms">Перейти к отписи</a>
+        <h2 style="margin:0;">Медали племени</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a class="subtab-btn" href="./profile.html#report-forms">Отписать прогресс</a>
+          <a class="btn" href="./profile.html?kind=medal#report-forms">Запросить выдачу</a>
+        </div>
       </div>
+
+      <div class="card" style="box-shadow:none; background:#fffafd;">
+        <h3>[ Медаль за активное участие в жизни племени ]</h3>
+        <div class="muted" id="activity-medal-summary">Войдите, чтобы увидеть личный прогресс и баллы от модераторов.</div>
+        <div style="margin-top:10px; background:var(--surface-soft); border:1px solid var(--border); border-radius:999px; height:16px; overflow:hidden;">
+          <div id="activity-medal-bar" style="height:100%; width:0%; background:var(--accent); transition:width 0.25s ease;"></div>
+        </div>
+        <div class="muted" style="margin-top:8px;">
+          [ Выдаётся от должности «Молодой воин» ] · III ст. = 1 · II ст. = 2 · I ст. = 3
+        </div>
+      </div>
+
+      <div class="card" style="box-shadow:none; background:#fffafd;">
+        <h3>Баллы команд, островов и требований (от модераторов)</h3>
+        <div id="moderator-metrics-grid" class="shelf-grid">
+          <div class="mini-card muted">Загрузка...</div>
+        </div>
+      </div>
+
       <div class="card" style="box-shadow:none; background:#fffafd;">
         <h3>Блок 1 · За активность и ресурсы</h3>
         <div id="medals-block-activity" class="shelf-grid"></div>
@@ -32,23 +54,117 @@
   </main>
   <footer id="site-footer"></footer>
   <script>
+    function degreePoints(degree) {
+      const d = String(degree || "").trim().toUpperCase();
+      if (d === "I" || d === "1") return 3;
+      if (d === "II" || d === "2") return 2;
+      if (d === "III" || d === "3") return 1;
+      return 0;
+    }
+
     document.addEventListener("DOMContentLoaded", async () => {
       await initPortalPage("medals");
       const sb = window.portal.supabase;
+      const user = window.portal.user;
       if (!sb) return;
 
-      const { data: medals } = await sb.from("medals").select("*").limit(100);
+      const [{ data: medals }, userMedalsRes, progressRes, metricsRes] = await Promise.all([
+        sb.from("medals").select("*").limit(200),
+        user
+          ? sb.from("user_medals").select("medal_code,degree").eq("user_id", user.id)
+          : Promise.resolve({ data: [] }),
+        user
+          ? sb.from("medal_progress").select("medal_code,progress").eq("user_id", user.id)
+          : Promise.resolve({ data: [] }),
+        user
+          ? sb.from("moderator_medal_metrics").select("scope,scope_key,metric_label,value").eq("user_id", user.id).order("scope").order("metric_label")
+          : Promise.resolve({ data: [] })
+      ]);
+
+      const ownedMap = new Map();
+      let activityPoints = 0;
+      (userMedalsRes.data || []).forEach((row) => {
+        const list = ownedMap.get(row.medal_code) || [];
+        if (row.degree) list.push(row.degree);
+        ownedMap.set(row.medal_code, list);
+        activityPoints += degreePoints(row.degree);
+      });
+
+      const progressMap = new Map((progressRes.data || []).map((r) => [r.medal_code, Number(r.progress || 0)]));
+
+      const summaryEl = document.getElementById("activity-medal-summary");
+      const barEl = document.getElementById("activity-medal-bar");
+      if (user) {
+        const pct = Math.min(100, Math.round((activityPoints / 20) * 100));
+        summaryEl.textContent = `Прогресс: ${activityPoints} / 20 баллов`;
+        barEl.style.width = `${pct}%`;
+      }
+
+      const metricsBox = document.getElementById("moderator-metrics-grid");
+      const metrics = metricsRes.data || [];
+      if (!user) {
+        metricsBox.innerHTML = '<div class="mini-card muted">Войдите в аккаунт, чтобы увидеть баллы команд, островов и требований.</div>';
+      } else if (!metrics.length) {
+        metricsBox.innerHTML = '<div class="mini-card muted">Модераторы ещё не добавили баллы по командам, островам или требованиям.</div>';
+      } else {
+        const scopeLabel = { team: "Команда", island: "Остров", requirement: "Требования" };
+        metricsBox.innerHTML = metrics.map((m) => `
+          <div class="mini-card">
+            <span class="badge">${escapeHtml(scopeLabel[m.scope] || m.scope)}</span>
+            <div style="margin-top:6px;"><strong>${escapeHtml(m.metric_label)}</strong></div>
+            <div style="margin-top:4px;font-size:1.1rem;font-weight:700;">${Number(m.value)}</div>
+          </div>
+        `).join("");
+      }
+
       const bAct = document.getElementById("medals-block-activity");
       const bEv = document.getElementById("medals-block-events");
       const bSp = document.getElementById("medals-block-special");
       bAct.innerHTML = bEv.innerHTML = bSp.innerHTML = "";
 
       (medals || []).forEach((m, idx) => {
-        const html = `<div class="mini-card" style="display:flex;gap:10px;align-items:center;"><img class="medal-preview" src="${escapeHtml(m.image_path || "./medals/3265.png")}" alt="" onerror="this.style.opacity=0.35" /><div><strong>#${escapeHtml(m.code)} ${escapeHtml(m.title)}</strong><div class="muted">${escapeHtml(m.description || "")}</div></div></div>`;
+        const prog = progressMap.get(m.code);
+        const degrees = ownedMap.get(m.code) || [];
+        const hasMedal = ownedMap.has(m.code);
+        const target = encodeURIComponent(m.code || "");
+
+        const tiersText = (m.tier_3 || m.tier_2 || m.tier_1)
+          ? `<div class="muted" style="margin-top:4px;">Шкала: ${m.tier_3 ?? "—"} / ${m.tier_2 ?? "—"} / ${m.tier_1 ?? "—"}</div>`
+          : "";
+        const progText = (user && prog !== undefined)
+          ? `<div class="badge" style="margin-top:6px;">Прогресс: ${prog}</div>`
+          : "";
+        const ownedText = hasMedal
+          ? `<div class="badge" style="margin-top:6px;">Выдана${degrees.length ? ` (${escapeHtml(degrees.join(", "))})` : ""}</div>`
+          : "";
+        const modeBadge = m.self_reportable
+          ? `<span class="badge">Самостоятельная</span>`
+          : `<span class="badge">Модераторская</span>`;
+
+        const html = `
+          <div class="mini-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <img class="medal-preview" src="${escapeHtml(m.image_path || "./medals/3265.png")}" alt="" onerror="this.style.opacity=0.35" />
+              <div>
+                ${modeBadge}
+                <div style="margin-top:4px;"><strong>#${escapeHtml(m.code)} ${escapeHtml(m.title)}</strong></div>
+                <div class="muted">${escapeHtml(m.description || "")}</div>
+                ${tiersText}
+                ${progText}
+                ${ownedText}
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a class="subtab-btn" href="./profile.html?kind=medal&target=${target}#report-forms">Запросить</a>
+            </div>
+          </div>
+        `;
+
         if (m.category === "events" || idx % 3 === 1) bEv.innerHTML += html;
         else if (m.category === "special" || idx % 3 === 2) bSp.innerHTML += html;
         else bAct.innerHTML += html;
       });
+
       if (!bAct.innerHTML) bAct.innerHTML = '<div class="mini-card muted">Добавьте медали в таблицу medals.</div>';
     });
   </script>
