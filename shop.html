@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Магазин</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
   <style>
     :root {
       --bg: #fdf2f6;
@@ -138,8 +140,21 @@
       transform: translateY(-2px);
     }
     .hub-card img { height: 112px; object-fit: contain; margin-bottom: 10px; }
-    .hub-card h2 { margin: 0 0 4px; font-size: 1.2rem; }
-    .hub-card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .hub-caption { margin-top: 6px; letter-spacing: 0.04em; }
+    .hub-caption h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .hub-sub {
+      margin-top: 2px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .hub-card p { margin: 8px 0 0; color: var(--muted); font-size: 0.92rem; }
 
     .drawer {
       margin-top: 22px;
@@ -191,6 +206,15 @@
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 14px;
     }
+    .items-grid.costumes-grid {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+    @media (min-width: 720px) {
+      .items-grid.costumes-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
     .item-card {
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -200,12 +224,39 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
+      text-align: center;
     }
+
+    .costume-preview {
+      position: relative;
+      width: 100px;
+      height: 150px;
+      margin: 0 auto 10px;
+    }
+    .costume-preview img {
+      position: absolute;
+      inset: 0;
+      width: 100px;
+      height: 150px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .costume-preview .cat-base { z-index: 1; }
+    .costume-preview .costume-layer { z-index: 2; }
+
+    .board-preview {
+      width: 100%;
+      max-height: 110px;
+      object-fit: contain;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+
     .item-title { font-weight: 700; }
     .item-meta { font-size: 0.84rem; color: var(--muted); }
-    .price-row { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+    .price-row { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; margin: 8px 0; }
     .price-row img { width: 18px; height: 18px; }
-    .buy-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .buy-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
     .buy-actions .btn { padding: 7px 11px; font-size: 0.84rem; }
 
     /* Modal */
@@ -284,7 +335,7 @@
     <section class="wallet-banner">
       <div class="wallet-top">
         <div class="balance-box">
-          <img src="assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
+          <img src="./assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
           <div>
             <div class="balance-label">Ваш баланс жемчужин</div>
             <div class="balance-value" id="balanceValue">0</div>
@@ -301,13 +352,19 @@
 
     <section class="hub-grid">
       <div class="hub-card" data-drawer="costumes">
-        <img src="assets/костюмы.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
-        <h2>Открыть сундучок с костюмами</h2>
-        <p>Сезонные костюмы с выбором срока выдачи</p>
+        <img src="./assets/костюмагаз.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
+        <div class="hub-caption">
+          <h2>Открыть сундучок</h2>
+          <div class="hub-sub">С костюмами</div>
+        </div>
+        <p>Сезонные костюмы (100×150 поверх модельки кота) с выбором срока выдачи</p>
       </div>
       <div class="hub-card" data-drawer="boards">
-        <img src="assets/дощечка.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
-        <h2>Украсить дощечку</h2>
+        <img src="./assets/доскамагаз.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
+        <div class="hub-caption">
+          <h2>Украсить</h2>
+          <div class="hub-sub">Дощечку</div>
+        </div>
         <p>Сезонные статусы и оформление плашек</p>
       </div>
     </section>
@@ -359,8 +416,9 @@
   </footer>
 
   <script>
-    // Замените на активный сезон из БД/настроек админки: 'spring' | 'summer' | 'autumn' | 'winter'
-    const ACTIVE_SEASON = 'spring';
+    const CAT_BASE_IMG = './assets/альб.png';
+
+    let ACTIVE_SEASON = 'spring';
 
     const SEASONS = [
       { id: 'spring', label: 'Весна' },
@@ -400,19 +458,24 @@
       }
     };
 
-    const CATALOG = {
+    const FALLBACK_CATALOG = {
       costumes: [
-        { id: 'c1', season: 'spring', title: 'Весенний венок', code: 'ID 8101', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
-        { id: 'c2', season: 'summer', title: 'Морской бриз', code: 'ID 8102', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
-        { id: 'c3', season: 'autumn', title: 'Янтарный лист', code: 'ID 8103', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
-        { id: 'c4', season: 'winter', title: 'Звёздочка', code: 'ID 8163', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] }
+        { id: 'c1', season: 'spring', title: 'Весенний венок', code_or_desc: 'ID 8101', image_url: '', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
+        { id: 'c2', season: 'summer', title: 'Морской бриз', code_or_desc: 'ID 8102', image_url: '', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
+        { id: 'c3', season: 'autumn', title: 'Янтарный лист', code_or_desc: 'ID 8103', image_url: '', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
+        { id: 'c4', season: 'winter', title: 'Звёздочка', code_or_desc: 'ID 8163', image_url: '', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] }
       ],
       boards: [
-        { id: 'b1', season: 'spring', title: 'Цветение рифа', desc: 'Смена стиля плашки навсегда', price: 35 },
-        { id: 'b2', season: 'summer', title: 'Солнечный отлив', desc: 'Смена стиля плашки навсегда', price: 35 },
-        { id: 'b3', season: 'autumn', title: 'Созревающие апельсины', desc: 'Смена стиля плашки навсегда', price: 35 },
-        { id: 'b4', season: 'winter', title: 'Ледяная дощечка', desc: 'Смена стиля плашки навсегда', price: 35 }
+        { id: 'b1', season: 'spring', title: 'Цветение рифа', code_or_desc: 'Смена стиля плашки навсегда', image_url: '', price: 35 },
+        { id: 'b2', season: 'summer', title: 'Солнечный отлив', code_or_desc: 'Смена стиля плашки навсегда', image_url: '', price: 35 },
+        { id: 'b3', season: 'autumn', title: 'Созревающие апельсины', code_or_desc: 'Смена стиля плашки навсегда', image_url: '', price: 35 },
+        { id: 'b4', season: 'winter', title: 'Ледяная дощечка', code_or_desc: 'Смена стиля плашки навсегда', image_url: './assets/зимадоска.png', price: 35 }
       ]
+    };
+
+    let CATALOG = {
+      costumes: [...FALLBACK_CATALOG.costumes],
+      boards: [...FALLBACK_CATALOG.boards]
     };
 
     let state = {
@@ -428,12 +491,20 @@
 
     const statusLabel = { approved: 'одобрено', pending: 'на проверке', rejected: 'отклонено' };
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function renderWallet() {
       document.getElementById('balanceValue').textContent = state.balance;
       const list = document.getElementById('historyList');
       list.innerHTML = state.history.map(h => `
         <div class="history-item">
-          <div><strong>${h.title}</strong> <span style="color:var(--muted)">· ${h.date}</span></div>
+          <div><strong>${escapeHtml(h.title)}</strong> <span style="color:var(--muted)">· ${escapeHtml(h.date)}</span></div>
           <div style="display:flex;align-items:center;gap:8px;">
             <span class="${h.delta >= 0 ? 'delta-plus' : 'delta-minus'}">${h.delta >= 0 ? '+' : ''}${h.delta}</span>
             <span class="badge ${h.status}">${statusLabel[h.status] || h.status}</span>
@@ -467,8 +538,9 @@
         return;
       }
       drawer.classList.add('open');
+      const isCostume = state.activeDrawer === 'costumes';
       document.getElementById('drawerTitle').textContent =
-        state.activeDrawer === 'costumes' ? 'Сундучок с костюмами' : 'Украсить дощечку';
+        isCostume ? 'Сундучок с костюмами' : 'Украсить дощечку';
 
       renderSeasonBar();
 
@@ -482,46 +554,95 @@
       container.innerHTML = seasonsToShow.map(season => {
         const isCurrent = season.id === ACTIVE_SEASON;
         const seasonItems = items.filter(i => i.season === season.id);
+
+        const cardsHtml = seasonItems.length
+          ? seasonItems.map(item => {
+              const title = item.title || 'Позиция';
+              const meta = item.code_or_desc || item.code || item.desc || '';
+              const imgUrl = item.image_url || '';
+
+              const previewHtml = isCostume
+                ? `
+                  <div class="costume-preview">
+                    <img class="cat-base" src="${CAT_BASE_IMG}" alt="Кот" onerror="this.style.display='none'" />
+                    ${imgUrl ? `<img class="costume-layer" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(title)}" onerror="this.style.display='none'" />` : ''}
+                  </div>
+                `
+                : (imgUrl ? `<img class="board-preview" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(title)}" onerror="this.style.display='none'" />` : '');
+
+              const hasOptions = Array.isArray(item.options) && item.options.length > 0;
+              const buttons = hasOptions
+                ? item.options.map(opt => `
+                    <button class="btn" ${!isCurrent ? 'disabled' : ''} onclick="requestPurchase('${escapeHtml(title)} (${escapeHtml(opt.label)})', ${Number(opt.price) || 0})">
+                      ${escapeHtml(opt.label)} · ${Number(opt.price) || 0}
+                    </button>
+                  `).join('')
+                : `<button class="btn" ${!isCurrent ? 'disabled' : ''} onclick="requestPurchase('${escapeHtml(title)}', ${Number(item.price) || 0})">Запросить · ${Number(item.price) || 0}</button>`;
+
+              const priceLine = hasOptions
+                ? item.options.map(o => o.price).join(' / ')
+                : (item.price ?? 0);
+
+              return `
+                <div class="item-card">
+                  ${previewHtml}
+                  <div>
+                    <div class="item-title">${escapeHtml(title)}</div>
+                    <div class="item-meta">${escapeHtml(meta)}</div>
+                  </div>
+                  <div>
+                    <div class="price-row">
+                      <img src="./assets/жемчуг.png" alt="" onerror="this.style.display='none'" />
+                      <span>${escapeHtml(priceLine)}</span>
+                    </div>
+                    <div class="buy-actions">${buttons}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : `<div class="item-meta">В этом сезоне позиций пока нет.</div>`;
+
         return `
           <div class="season-block ${isCurrent ? '' : 'locked'}">
             <div class="season-header">
               <span>${season.label}</span>
               <span class="tag">${isCurrent ? 'Текущий сезон — покупка доступна' : 'Не текущий сезон'}</span>
             </div>
-            <div class="items-grid">
-              ${seasonItems.map(item => {
-                const buttons = item.options
-                  ? item.options.map(opt => `
-                      <button class="btn" ${!isCurrent ? 'disabled' : ''} onclick="requestPurchase('${item.title} (${opt.label})', ${opt.price})">
-                        ${opt.label} · ${opt.price}
-                      </button>
-                    `).join('')
-                  : `<button class="btn" ${!isCurrent ? 'disabled' : ''} onclick="requestPurchase('${item.title}', ${item.price})">Запросить · ${item.price}</button>`;
-
-                return `
-                  <div class="item-card">
-                    <div>
-                      <div class="item-title">${item.title}</div>
-                      <div class="item-meta">${item.code || item.desc || ''}</div>
-                    </div>
-                    <div>
-                      <div class="price-row" style="margin-bottom:8px;">
-                        <img src="assets/жемчуг.png" alt="" onerror="this.style.display='none'" />
-                        <span>${item.options ? item.options.map(o => o.price).join(' / ') : item.price}</span>
-                      </div>
-                      <div class="buy-actions">${buttons}</div>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+            <div class="items-grid ${isCostume ? 'costumes-grid' : ''}">
+              ${cardsHtml}
             </div>
           </div>
         `;
       }).join('');
     }
 
+    async function loadShopData() {
+      const sb = window.portal?.supabase || window.supabaseClient;
+      if (!sb) return;
+
+      try {
+        const [sRes, iRes] = await Promise.all([
+          sb.from('shop_settings').select('active_season').eq('id', 'default').maybeSingle(),
+          sb.from('shop_items').select('*').eq('is_active', true).order('sort_order').order('created_at')
+        ]);
+
+        if (sRes.data?.active_season) {
+          ACTIVE_SEASON = sRes.data.active_season;
+        }
+        if (Array.isArray(iRes.data) && iRes.data.length > 0) {
+          CATALOG.costumes = iRes.data.filter(i => i.section === 'costumes');
+          CATALOG.boards = iRes.data.filter(i => i.section === 'boards');
+        }
+      } catch (err) {
+        console.warn('Не удалось загрузить каталог из Supabase, используется резервный:', err);
+      }
+
+      if (state.activeDrawer) {
+        renderDrawer();
+      }
+    }
+
     window.requestPurchase = function(title, price) {
-      // В продакшене здесь должен быть INSERT в очередь заявок на покупки (Supabase)
       state.history.unshift({
         id: Date.now(),
         title: `Заявка на покупку: ${title}`,
@@ -533,7 +654,6 @@
       alert(`Заявка на «${title}» отправлена в очередь модераторов/админов.`);
     };
 
-    // Hub cards
     document.querySelectorAll('.hub-card').forEach(card => {
       card.onclick = () => {
         const key = card.dataset.drawer;
@@ -548,7 +668,6 @@
       renderDrawer();
     };
 
-    // Topup modal
     const modal = document.getElementById('topupModal');
     function renderSphereUI() {
       const tabs = document.getElementById('sphereTabs');
@@ -595,6 +714,7 @@
     };
 
     renderWallet();
+    loadShopData();
   </script>
 </body>
 </html>
