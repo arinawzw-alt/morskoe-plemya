@@ -1,74 +1,298 @@
 :root {
-  --sea-bg: #c8dcd8;
-  --parchment: #f6eedc;
-  --parchment-light: #fbf7ed;
-  --border-gold: #c9b58b;
-  --teal: #3f7c78;
-  --teal-dark: #2f5f5c;
-  --text-main: #2d2922;
-  --text-muted: #6c6457;
+  --mermaid-bg: radial-gradient(circle at 18% 12%, #dff6f7 0%, #cde7f2 42%, #d8d4f2 100%);
+  --pearl: rgba(255, 250, 253, 0.88);
+  --pearl-strong: #fff9fc;
+  --shell-border: #d9bfe4;
+  --gold-glow: #d8b578;
+  --ink: #2a2b3d;
+  --muted: #68667d;
+
+  --aqua: #2e8b94;
+  --aqua-deep: #1f6770;
+  --coral: #d97c93;
+  --lilac: #8d76b8;
+  --track-bg: #e7def2;
 }
 
-body {
-  background: var(--sea-bg);
-  color: var(--text-main);
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--mermaid-bg);
+  color: var(--ink);
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
 }
 
-.medal-card, .hero-medal-bar {
-  background: var(--parchment);
-  border: 1.5px solid var(--border-gold);
-  border-radius: 14px;
-  box-shadow: 0 4px 14px rgba(45, 41, 34, 0.08);
-  padding: 16px;
-}
-
-.progress-wrap { position: relative; margin: 10px 0 6px; }
-.progress-track {
-  height: 10px;
-  border-radius: 999px;
-  background: #dfd3b8;
-  overflow: hidden;
-}
-.progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #5da09a, var(--teal));
-  border-radius: 999px;
-  transition: width 0.25s ease;
-}
-.progress-ticks {
+/* Шапка и навигация */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-top: 4px;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 24px;
+  background: rgba(255, 250, 253, 0.84);
+  backdrop-filter: blur(10px);
+  border-bottom: 1.5px solid var(--shell-border);
 }
-.progress-ticks .done { color: var(--teal-dark); font-weight: 700; }
 
-.btn-sea {
-  background: var(--teal);
-  color: #fff;
-  border: none;
-  border-radius: 10px;
+.brand {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--aqua-deep);
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nav a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 999px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.nav a:hover,
+.nav a.active {
+  background: linear-gradient(135deg, #dff3f5, #efe5f8);
+  color: var(--aqua-deep);
+  box-shadow: inset 0 0 0 1px var(--shell-border);
+}
+
+/* Контейнер и карточки */
+.container {
+  max-width: 1060px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+.hero-card,
+.hero-medal-bar,
+.medal-card,
+.art-slot,
+.mini-card,
+.modal-card {
+  background: var(--pearl);
+  border: 1.5px solid var(--shell-border);
+  border-radius: 18px;
+  box-shadow:
+    0 10px 26px rgba(84, 72, 118, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.hero-card,
+.hero-medal-bar {
+  padding: 20px 22px;
+}
+
+/* Фильтры вкладки «Медали» */
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+
+.btn-sea,
+.btn-outline,
+.btn-logout {
+  border-radius: 12px;
   padding: 8px 14px;
   font-weight: 600;
   cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
-.btn-sea:hover { background: var(--teal-dark); }
+
+.btn-sea,
+.btn-logout {
+  background: linear-gradient(135deg, #43a3ad, var(--aqua-deep));
+  color: #fff;
+  border: none;
+  box-shadow: 0 4px 12px rgba(31, 103, 112, 0.22);
+}
+
+.btn-sea:hover,
+.btn-logout:hover {
+  transform: translateY(-1px);
+}
 
 .btn-outline {
-  background: var(--parchment-light);
-  color: var(--text-main);
-  border: 1px solid var(--border-gold);
-  border-radius: 10px;
-  padding: 8px 14px;
-  cursor: pointer;
+  background: var(--pearl-strong);
+  color: var(--ink);
+  border: 1.5px solid var(--shell-border);
+}
+
+.btn-outline.active,
+.btn-outline:hover {
+  background: linear-gradient(135deg, #f9e6ee, #e8f4f6);
+  border-color: var(--gold-glow);
+  color: var(--aqua-deep);
+}
+
+/* Сетка и карточки медалей */
+.medals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 16px;
+}
+
+.medal-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+}
+
+.medal-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.medal-icon-wrap {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #fff8fb, #e6f4f7);
+  border: 1px solid var(--gold-glow);
+  flex-shrink: 0;
+}
+
+.medal-code {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.medal-title {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.medal-desc {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 10px 0 4px;
+  line-height: 1.45;
+}
+
+/* Шкала степеней III / II / I */
+.progress-wrap {
+  margin: 12px 0 8px;
+}
+
+.progress-track {
+  position: relative;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--track-bg);
+  overflow: hidden;
+  border: 1px solid rgba(141, 118, 184, 0.25);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #74c4cc 0%, var(--lilac) 65%, var(--coral) 100%);
+  transition: width 0.25s ease;
+}
+
+.progress-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.progress-ticks .done {
+  color: var(--aqua-deep);
+  font-weight: 700;
+}
+
+.medal-footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--shell-border);
+}
+
+.muted {
+  color: var(--muted);
 }
 
 .check-item {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 4px 0;
+  padding: 5px 0;
   cursor: pointer;
+}
+
+/* Главная: слоты под арты */
+.art-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.art-slot {
+  padding: 24px 16px;
+  text-align: center;
+  border-style: dashed;
+  border-color: var(--gold-glow);
+}
+
+/* Модалка */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(42, 43, 61, 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.modal-card {
+  width: min(520px, 100%);
+  max-height: 88vh;
+  overflow: auto;
+  padding: 20px;
+}
+
+/* Подвал */
+.footer {
+  max-width: 1060px;
+  margin: 28px auto 24px;
+  padding: 14px 18px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--pearl);
+  border: 1.5px solid var(--shell-border);
+  border-radius: 14px;
 }
