@@ -208,10 +208,12 @@
     }
     .items-grid.costumes-grid {
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 32px 48px;
+      align-items: start;
     }
     @media (min-width: 720px) {
       .items-grid.costumes-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
@@ -226,12 +228,21 @@
       gap: 10px;
       text-align: center;
     }
+    .item-card.costume-card {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 8px 4px;
+      box-shadow: none;
+      justify-content: flex-start;
+      gap: 8px;
+    }
 
     .costume-preview {
       position: relative;
       width: 100px;
       height: 150px;
-      margin: 0 auto 10px;
+      margin: 0 auto 8px;
     }
     .costume-preview img {
       position: absolute;
@@ -584,7 +595,7 @@
                 : (item.price ?? 0);
 
               return `
-                <div class="item-card">
+                <div class="item-card ${isCostume ? 'costume-card' : ''}">
                   ${previewHtml}
                   <div>
                     <div class="item-title">${escapeHtml(title)}</div>
