@@ -6,6 +6,12 @@
   const SEASON_KEY = "morskoe_shop_active_season_v1";
   const CAT_BASE = "./assets/alb.png";
 
+  const SEASONS = [
+    { id: "winter", label: "Зима" },
+    { id: "spring", label: "Весна" },
+    { id: "summer", label: "Лето" }
+  ];
+
   const STAFF_ROLES = new Set([
     "admin",
     "administrator",
@@ -44,6 +50,44 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function normalizeSeason(raw) {
+    const s = String(raw || "").trim().toLowerCase();
+    if (s === "spring" || s === "весна") return "spring";
+    if (s === "summer" || s === "лето") return "summer";
+    if (s === "winter" || s === "зима") return "winter";
+    return "winter";
+  }
+
+  function getActiveSeason() {
+    const fromSelect = document.getElementById("activeSeasonSelect")?.value;
+    const saved = localStorage.getItem(SEASON_KEY);
+    return normalizeSeason(fromSelect || saved || "winter");
+  }
+
+  function getOrderedSeasons() {
+    const active = getActiveSeason();
+    const cur = SEASONS.find((s) => s.id === active) || SEASONS[0];
+    const rest = SEASONS.filter((s) => s.id !== cur.id);
+    return [cur, ...rest];
+  }
+
+  function seasonOptionsHtml(selectedId, includeAll = false) {
+    const ordered = getOrderedSeasons();
+    const active = getActiveSeason();
+    const head = includeAll
+      ? `<option value="all" ${selectedId === "all" ? "selected" : ""}>Все сезоны (активный сверху)</option>`
+      : "";
+    return (
+      head +
+      ordered
+        .map(
+          (s) =>
+            `<option value="${s.id}" ${selectedId === s.id ? "selected" : ""}>${s.label}${s.id === active ? " ★" : ""}</option>`
+        )
+        .join("")
+    );
   }
 
   function loadArchivedIds() {
@@ -139,7 +183,7 @@
     const sb = window.portal?.supabase;
     if (!sb || !file) return { error: new Error("Нет клиента Supabase или файла.") };
     const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-    const filePath = `${section || "costumes"}/${season || "winter"}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+    const filePath = `${section || "costumes"}/${normalizeSeason(season)}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
 
     let lastErr = null;
     for (const bucket of BUCKET_CANDIDATES) {
@@ -259,19 +303,27 @@
     const listEl = document.getElementById("se-quick-list");
     if (!listEl) return;
 
+    const activeSeason = getActiveSeason();
     const q = filterQuery.trim().toLowerCase();
-    const filtered = items.filter((it) => {
-      const sec = getItemSection(it);
-      const sea = String(it.season || it.category || "winter").toLowerCase();
-      if (filterSection !== "all" && sec !== filterSection) return false;
-      if (filterSeason !== "all" && sea !== filterSeason) return false;
-      if (!q) return true;
-      return (
-        String(it.id).toLowerCase().includes(q) ||
-        String(it.title || it.name || "").toLowerCase().includes(q) ||
-        String(it.code_or_desc || it.description || "").toLowerCase().includes(q)
-      );
-    });
+    const filtered = items
+      .filter((it) => {
+        const sec = getItemSection(it);
+        const sea = normalizeSeason(it.season || it.category || activeSeason);
+        if (filterSection !== "all" && sec !== filterSection) return false;
+        if (filterSeason !== "all" && sea !== filterSeason) return false;
+        if (!q) return true;
+        return (
+          String(it.id).toLowerCase().includes(q) ||
+          String(it.title || it.name || "").toLowerCase().includes(q) ||
+          String(it.code_or_desc || it.description || "").toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        const aCur = normalizeSeason(a.season || a.category) === activeSeason ? 0 : 1;
+        const bCur = normalizeSeason(b.season || b.category) === activeSeason ? 0 : 1;
+        if (aCur !== bCur) return aCur - bCur;
+        return Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0);
+      });
 
     if (!filtered.length) {
       listEl.innerHTML = `<div style="color:#7a5c68;font-size:0.85rem;">Позиции не найдены.</div>`;
@@ -283,7 +335,8 @@
         const active = !forceCreate && String(it.id) === String(editingId);
         const arch = isItemArchived(it);
         const secLabel = getItemSection(it) === "boards" ? "Доска" : "Костюм";
-        const seaLabel = String(it.season || "winter");
+        const sea = normalizeSeason(it.season || it.category || activeSeason);
+        const pin = sea === activeSeason ? " ★" : "";
         return `
           <button type="button" data-pick-shop="${esc(it.id)}" style="
             text-align:left;
@@ -303,7 +356,7 @@
               <strong>#${esc(it.id)}</strong> ${esc(it.title || it.name || "Без названия")}
             </span>
             <span style="font-size:0.75rem;color:#7a5c68;white-space:nowrap;">
-              ${secLabel} · ${esc(seaLabel)}${arch ? " · скрыт" : ""}
+              ${secLabel} · ${esc(sea)}${pin}${arch ? " · скрыт" : ""}
             </span>
           </button>
         `;
@@ -345,12 +398,14 @@
         ? items.find((x) => String(x.id) === String(editingId)) || null
         : null;
 
+    const activeSeason = getActiveSeason();
+    const activeSeasonLabel = SEASONS.find((s) => s.id === activeSeason)?.label || activeSeason;
     const archived = isItemArchived(item);
     const sectionVal = item ? getItemSection(item) : "costumes";
     const titleVal = item?.title ?? item?.name ?? "";
     const descVal = item?.code_or_desc ?? item?.description ?? "";
     const priceVal = item?.price ?? item?.cost ?? 35;
-    const seasonVal = String(item?.season ?? item?.category ?? item?.group_key ?? localStorage.getItem(SEASON_KEY) ?? "winter").toLowerCase();
+    const seasonVal = normalizeSeason(item?.season ?? item?.category ?? item?.group_key ?? activeSeason);
     const stockVal = item?.stock ?? "";
     const orderVal = item?.sort_order ?? items.length + 1;
     const imgVal = uploadedUrl || item?.image_url || item?.image_path || item?.image || "";
@@ -389,6 +444,9 @@
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <h3 style="margin:0;font-size:1.1rem;">${item ? `Редактор товара #${esc(item.id)}` : "Новый товар"}</h3>
             <button type="button" class="se-btn se-btn-sm" id="se-add-new">+ Добавить товар</button>
+            <span style="padding:3px 9px;border-radius:999px;background:#ffe8f0;border:1px solid #f0d4df;font-size:0.8rem;font-weight:700;">
+              ★ В закрепе сверху: ${esc(activeSeasonLabel)}
+            </span>
           </div>
           <span style="color:#7a5c68;font-size:0.82rem;">роль: ${esc(getUserRole() || "—")} · ${esc(SHOP_TABLE)}</span>
         </div>
@@ -404,13 +462,7 @@
                   <option value="costumes" ${filterSection === "costumes" ? "selected" : ""}>Костюмы</option>
                   <option value="boards" ${filterSection === "boards" ? "selected" : ""}>Дощечки</option>
                 </select>
-                <select id="se-filter-sea">
-                  <option value="all" ${filterSeason === "all" ? "selected" : ""}>Все сезоны</option>
-                  <option value="spring" ${filterSeason === "spring" ? "selected" : ""}>Весна</option>
-                  <option value="summer" ${filterSeason === "summer" ? "selected" : ""}>Лето</option>
-                  <option value="autumn" ${filterSeason === "autumn" ? "selected" : ""}>Осень</option>
-                  <option value="winter" ${filterSeason === "winter" ? "selected" : ""}>Зима</option>
-                </select>
+                <select id="se-filter-sea">${seasonOptionsHtml(filterSeason, true)}</select>
               </div>
             </div>
             <div id="se-quick-list" style="display:grid;gap:6px;max-height:360px;overflow:auto;"></div>
@@ -430,12 +482,7 @@
             </label>
             <label>
               Сезон
-              <select id="se-season">
-                <option value="spring" ${seasonVal === "spring" ? "selected" : ""}>Весна</option>
-                <option value="summer" ${seasonVal === "summer" ? "selected" : ""}>Лето</option>
-                <option value="autumn" ${seasonVal === "autumn" ? "selected" : ""}>Осень</option>
-                <option value="winter" ${seasonVal === "winter" ? "selected" : ""}>Зима</option>
-              </select>
+              <select id="se-season">${seasonOptionsHtml(seasonVal, false)}</select>
             </label>
             <label>
               ID костюма / описание
@@ -581,7 +628,7 @@
       const res = await uploadShopImage(
         file,
         sectionSelect?.value || "costumes",
-        document.getElementById("se-season")?.value || "winter"
+        document.getElementById("se-season")?.value || activeSeason
       );
       if (res.error) {
         if (uploadStatus) uploadStatus.textContent = `Ошибка: ${res.error.message}`;
@@ -599,7 +646,7 @@
       if (!sb || !canEditShop()) return;
 
       const section = sectionSelect?.value || "costumes";
-      const season = document.getElementById("se-season").value;
+      const season = normalizeSeason(document.getElementById("se-season").value);
       const stockRaw = document.getElementById("se-stock").value.trim();
       const isActive = Boolean(document.getElementById("se-active").checked);
 
@@ -715,7 +762,7 @@
 
   async function syncAll(force = false) {
     const active = canEditShop();
-    const key = `${active}|${getUserRole()}|${forceCreate ? "new" : (editingId ?? "")}|${items.length}`;
+    const key = `${active}|${getUserRole()}|${getActiveSeason()}|${forceCreate ? "new" : (editingId ?? "")}|${items.length}`;
     if (!force && key === lastStateKey) {
       syncButtons();
       return;
@@ -763,11 +810,13 @@
     document.addEventListener("change", async (e) => {
       if (e.target?.id === "activeSeasonSelect" && canEditShop()) {
         const sb = window.portal?.supabase;
-        const season = e.target.value;
+        const season = normalizeSeason(e.target.value);
         localStorage.setItem(SEASON_KEY, season);
         if (sb) {
           await sb.from(SETTINGS_TABLE).upsert({ id: "default", active_season: season, updated_at: new Date().toISOString() });
         }
+        lastStateKey = "";
+        renderPanel();
       }
     });
     setInterval(() => syncAll(false), 500);
