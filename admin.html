@@ -527,6 +527,11 @@
             <div>
               <label for="shop-image">Слой костюма 100×150 / картинка (image_url)</label>
               <input id="shop-image" type="text" placeholder="./assets/зимадоска.png" />
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+                <input id="shop-file-input" type="file" accept="image/png,image/webp,image/jpeg" style="display:none;" />
+                <button type="button" class="subtab-btn" id="shop-upload-btn">Загрузить с устройства</button>
+                <span class="muted" id="shop-upload-status" style="font-size:0.8rem;"></span>
+              </div>
             </div>
           </div>
 
@@ -573,6 +578,7 @@
       { id: "winter", label: "Зима" }
     ];
     const SHOP_CAT_BASE = "./assets/альб.png";
+    const SHOP_BUCKET = "shop-assets";
     const MIN_COSTUME_SLOTS = 3;
 
     function normalizeRole(role) {
@@ -863,7 +869,7 @@
         }
       });
 
-      // --- МАГАЗИН (единый стиль + лог жемчуга всего сайта + 3 слота костюмов по умолчанию) ---
+      // --- МАГАЗИН ---
       function fillShopPlayerSelect() {
         const sel = document.getElementById("shop-player-select");
         if (!sel) return;
@@ -948,6 +954,7 @@
         document.getElementById("shop-title").value = item?.title || "";
         document.getElementById("shop-desc").value = item?.code_or_desc || "";
         document.getElementById("shop-image").value = item?.image_url || (sec === "boards" ? "./assets/зимадоска.png" : "");
+        document.getElementById("shop-upload-status").textContent = "";
         document.getElementById("shop-price").value = item?.price ?? 35;
         document.getElementById("shop-active").checked = item ? Boolean(item.is_active) : true;
 
@@ -994,6 +1001,7 @@
                     <div class="muted" style="font-size:0.84rem;">Ячейка #${i + 1}</div>
                     <div class="shop-slot-actions">
                       <button type="button" class="subtab-btn" data-shop-add-slot="${escapeHtml(season.id)}" data-shop-sort="${i}">Заполнить</button>
+                      ${i >= MIN_COSTUME_SLOTS ? `<button type="button" class="subtab-btn" data-shop-remove-slot="${escapeHtml(season.id)}">Удалить</button>` : ""}
                     </div>
                   </div>
                 `);
@@ -1014,7 +1022,7 @@
                   <div class="shop-slot-actions">
                     <button type="button" class="subtab-btn" data-shop-edit="${escapeHtml(it.id)}">Править</button>
                     <button type="button" class="subtab-btn" data-shop-toggle="${escapeHtml(it.id)}">${it.is_active ? "Скрыть" : "Показать"}</button>
-                    ${canDeleteMedals ? `<button type="button" class="subtab-btn" data-shop-del="${escapeHtml(it.id)}">✕</button>` : ""}
+                    ${canEditMedals ? `<button type="button" class="subtab-btn" data-shop-del="${escapeHtml(it.id)}">Удалить</button>` : ""}
                   </div>
                 </div>
               `);
@@ -1041,7 +1049,7 @@
                   <div class="shop-slot-actions">
                     <button type="button" class="subtab-btn" data-shop-edit="${escapeHtml(it.id)}">Править</button>
                     <button type="button" class="subtab-btn" data-shop-toggle="${escapeHtml(it.id)}">${it.is_active ? "Скрыть" : "Показать"}</button>
-                    ${canDeleteMedals ? `<button type="button" class="subtab-btn" data-shop-del="${escapeHtml(it.id)}">✕</button>` : ""}
+                    ${canEditMedals ? `<button type="button" class="subtab-btn" data-shop-del="${escapeHtml(it.id)}">Удалить</button>` : ""}
                   </div>
                 </div>
               `).join("")
@@ -1079,6 +1087,38 @@
         renderShopLedger();
         setShopStatus(lRes.error ? `Лог не загрузился: ${lRes.error.message}` : "");
       }
+
+      document.getElementById("shop-upload-btn").addEventListener("click", () => {
+        document.getElementById("shop-file-input").click();
+      });
+
+      document.getElementById("shop-file-input").addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const statusEl = document.getElementById("shop-upload-status");
+        statusEl.textContent = "Загрузка...";
+
+        const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+        const sec = document.getElementById("shop-section").value || "costumes";
+        const sea = document.getElementById("shop-season").value || "winter";
+        const path = `${sec}/${sea}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+
+        const { error: upErr } = await sb.storage.from(SHOP_BUCKET).upload(path, file, {
+          upsert: true,
+          contentType: file.type || "image/png"
+        });
+
+        if (upErr) {
+          statusEl.textContent = `Ошибка: ${upErr.message}`;
+          e.target.value = "";
+          return;
+        }
+
+        const { data: pub } = sb.storage.from(SHOP_BUCKET).getPublicUrl(path);
+        document.getElementById("shop-image").value = pub?.publicUrl || `./assets/${file.name}`;
+        statusEl.textContent = "Загружено";
+        e.target.value = "";
+      });
 
       document.querySelectorAll("[data-shop-section-tab]").forEach((card) => {
         card.addEventListener("click", () => {
@@ -1189,6 +1229,14 @@
           return;
         }
 
+        const removeSeason = e.target.closest("[data-shop-remove-slot]")?.dataset.shopRemoveSlot;
+        if (removeSeason) {
+          extraCostumeSlots[removeSeason] = Math.max(0, Number(extraCostumeSlots[removeSeason] || 0) - 1);
+          localStorage.setItem("mp_shop_extra_slots", JSON.stringify(extraCostumeSlots));
+          renderShopCatalogView();
+          return;
+        }
+
         const addSlotBtn = e.target.closest("[data-shop-add-slot]");
         if (addSlotBtn) {
           openShopForm(null, shopActiveSectionTab, addSlotBtn.dataset.shopAddSlot, Number(addSlotBtn.dataset.shopSort || 0));
@@ -1216,7 +1264,7 @@
         }
 
         const delId = e.target.closest("[data-shop-del]")?.dataset.shopDel;
-        if (delId && canDeleteMedals) {
+        if (delId && canEditMedals) {
           if (!confirm("Удалить позицию из магазина?")) return;
           const { error } = await sb.from("shop_items").delete().eq("id", delId);
           if (error) return setShopStatus(`Ошибка удаления: ${error.message}`);
