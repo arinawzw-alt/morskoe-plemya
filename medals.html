@@ -143,11 +143,6 @@
             <span id="hero-points">0 / 20 баллов</span>
           </div>
           <div class="scale-bar"><div class="scale-fill" id="hero-bar" style="width:0%"></div></div>
-          <div class="scale-ticks">
-            <span id="hero-t3">3 степень (1)</span>
-            <span id="hero-t2">2 степень (5)</span>
-            <span id="hero-t1">1 степень (12)</span>
-          </div>
         </div>
       </div>
       <div class="hero-actions">
@@ -241,6 +236,7 @@
     let rulesByMedal = new Map();
     let activeGroup = "all";
     let activeMedalCode = null;
+    let loadError = "";
 
     function degreePoints(degree) {
       const d = String(degree || "").trim().toUpperCase();
@@ -272,9 +268,6 @@
       if (hero?.image_path) document.getElementById("hero-icon").src = hero.image_path;
       document.getElementById("hero-points").textContent = `${heroProg} / 20 баллов`;
       document.getElementById("hero-bar").style.width = `${pct}%`;
-      document.getElementById("hero-t3").classList.toggle("done", heroProg >= 1);
-      document.getElementById("hero-t2").classList.toggle("done", heroProg >= 5);
-      document.getElementById("hero-t1").classList.toggle("done", heroProg >= 12);
     }
 
     function renderGrid() {
@@ -286,7 +279,10 @@
       });
 
       if (!list.length) {
-        grid.innerHTML = '<div class="mini-card muted" style="grid-column:1/-1;">В этой группе пока нет медалей.</div>';
+        const msg = loadError
+          ? `Не удалось загрузить медали: ${escapeHtml(loadError)}`
+          : "В этой группе пока нет медалей.";
+        grid.innerHTML = `<div class="mini-card muted" style="grid-column:1/-1;">${msg}</div>`;
         return;
       }
 
@@ -411,43 +407,50 @@
         ownedMap.set(key, arr);
       });
       progressMap = new Map((progressRes.data || []).map((r) => [String(r.medal_code), Number(r.progress || 0)]));
-      renderHero();
-      renderGrid();
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
-      await initPortalPage("medals");
-      sb = window.portal?.supabase;
-      user = window.portal?.user;
+      try {
+        await initPortalPage("medals");
+        sb = window.portal?.supabase;
+        user = window.portal?.user;
 
-      if (!sb) {
-        showFeedback("Не найден клиент Supabase в app.js.");
+        if (!sb) {
+          throw new Error("Не найден клиент Supabase в app.js.");
+        }
+
+        const [medalsRes, rulesRes] = await Promise.all([
+          sb.from("medals").select("*").order("code").limit(300),
+          sb.from("medal_requirement_rules").select("*").limit(1000)
+        ]);
+
+        if (medalsRes.error) throw new Error(`medals: ${medalsRes.error.message}`);
+        if (rulesRes.error) throw new Error(`medal_requirement_rules: ${rulesRes.error.message}`);
+
+        medals = medalsRes.data || [];
+        rulesByMedal = new Map();
+        (rulesRes.data || [])
+          .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+          .forEach((r) => {
+            const key = String(r.medal_code);
+            const arr = rulesByMedal.get(key) || [];
+            arr.push(r);
+            rulesByMedal.set(key, arr);
+          });
+
+        await refreshUserStats();
+
+        if (!user) {
+          showFeedback("Вы просматриваете каталог как гость. Войдите, чтобы отмечать требования и отправлять запросы.");
+        }
+      } catch (err) {
+        console.error(err);
+        loadError = err?.message || String(err);
+        showFeedback(`Ошибка загрузки: ${loadError}`);
+      } finally {
         renderHero();
         renderGrid();
-        return;
       }
-
-      const [medalsRes, rulesRes] = await Promise.all([
-        sb.from("medals").select("*").order("code").limit(300),
-        sb.from("medal_requirement_rules").select("id,medal_code,label,points,unit,is_self_report,sort_order").order("sort_order").limit(1000)
-      ]);
-
-      medals = medalsRes.data || [];
-      rulesByMedal = new Map();
-      (rulesRes.data || []).forEach((r) => {
-        const key = String(r.medal_code);
-        const arr = rulesByMedal.get(key) || [];
-        arr.push(r);
-        rulesByMedal.set(key, arr);
-      });
-
-      await refreshUserStats();
-
-      if (medalsRes.error) showFeedback(`Ошибка загрузки медалей: ${medalsRes.error.message}`);
-      else if (!user) showFeedback("Вы просматриваете каталог как гость. Войдите, чтобы отмечать требования и отправлять запросы.");
-
-      renderHero();
-      renderGrid();
 
       document.getElementById("group-filter-tabs").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-group]");
@@ -505,6 +508,8 @@
         document.getElementById("medal-action-modal").classList.remove("open");
         showFeedback(`Отпись по медали #${activeMedalCode} отправлена на проверку.`);
         await refreshUserStats();
+        renderHero();
+        renderGrid();
       });
 
       document.getElementById("request-submit-btn").addEventListener("click", async () => {
