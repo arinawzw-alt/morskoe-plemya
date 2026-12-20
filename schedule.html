@@ -12,33 +12,33 @@
     .schedule-toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .schedule-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
-      font-size: 0.86rem;
+      font-size: 0.78rem;
     }
 
     .legend-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
+      gap: 5px;
+      padding: 3px 8px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.8);
     }
 
     .legend-dot {
-      width: 10px;
-      height: 10px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
     }
 
@@ -56,26 +56,30 @@
     }
 
     .schedule-scroll {
+      width: 100%;
       overflow-x: auto;
-      border-radius: 14px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.6);
+      background: rgba(255, 255, 255, 0.68);
     }
 
     .schedule-table {
       width: 100%;
-      min-width: 920px;
+      table-layout: fixed;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 0.9rem;
+      font-size: 0.73rem;
+      line-height: 1.18;
     }
 
     .schedule-table th,
     .schedule-table td {
-      padding: 9px 10px;
+      padding: 4px 4px;
       border-right: 1px solid rgba(120, 90, 105, 0.14);
       border-bottom: 1px solid rgba(120, 90, 105, 0.14);
       vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .schedule-table th:last-child,
@@ -96,17 +100,18 @@
       color: #3a1f2d;
       font-weight: 700;
       text-align: center;
+      padding: 6px 3px;
     }
 
     .schedule-table .time-col {
+      width: 104px;
       position: sticky;
       left: 0;
       z-index: 1;
       background: #fbf2f6;
       font-weight: 700;
-      white-space: nowrap;
       text-align: left;
-      min-width: 155px;
+      font-size: 0.72rem;
     }
 
     .schedule-table thead .time-col {
@@ -115,7 +120,7 @@
     }
 
     .schedule-table tbody tr:hover td {
-      background: rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.5);
     }
 
     .schedule-cell-tribe {
@@ -126,7 +131,6 @@
       background: #f7d9e7;
     }
 
-    /* Мягкая рамка по всей колонке сегодняшнего дня */
     .schedule-table thead th.schedule-day-today {
       background: #e4f3f8;
       color: #1f5569;
@@ -158,25 +162,24 @@
     }
 
     .today-pill {
-      display: inline-block;
-      margin-left: 6px;
-      padding: 1px 7px;
+      display: block;
+      margin: 2px auto 0;
+      width: fit-content;
+      padding: 1px 5px;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.62rem;
       font-weight: 600;
       background: rgba(61, 142, 168, 0.16);
       color: #1f5569;
-      vertical-align: middle;
     }
 
     .event-pill {
       display: block;
-      padding: 4px 8px;
-      margin-bottom: 5px;
-      border-radius: 8px;
+      padding: 3px 5px;
+      margin-bottom: 3px;
+      border-radius: 6px;
       background: rgba(232, 245, 250, 0.92);
-      border-left: 3px solid #4b89a8;
-      line-height: 1.25;
+      border-left: 2px solid #4b89a8;
     }
 
     .event-pill:last-child {
@@ -191,21 +194,27 @@
 
     .tribe-tag {
       display: inline-block;
-      font-size: 0.72rem;
+      font-size: 0.6rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 2px 6px;
+      letter-spacing: 0.03em;
+      padding: 1px 4px;
       border-radius: 999px;
       background: #c95789;
       color: #fff;
-      margin-bottom: 5px;
+      margin-bottom: 3px;
     }
 
     .empty-slot {
-      color: rgba(80, 65, 72, 0.45);
+      color: rgba(80, 65, 72, 0.42);
       display: block;
       text-align: center;
-      padding-top: 4px;
+      padding-top: 2px;
+    }
+
+    @media (max-width: 820px) {
+      .schedule-table {
+        min-width: 680px;
+      }
     }
   </style>
 </head>
@@ -215,7 +224,7 @@
     <div class="card">
       <h2>Расписание недели</h2>
       <p class="muted" id="schedule-status">Загрузка расписания...</p>
-      <div id="schedule-grid" style="margin-top:12px;"></div>
+      <div id="schedule-grid" style="margin-top:10px;"></div>
     </div>
   </main>
   <footer id="site-footer"></footer>
@@ -225,7 +234,7 @@
     let onlyTribeFilter = false;
 
     function getTodayIndexMon0() {
-      const jsDay = new Date().getDay(); // 0 = Вс, 1 = Пн...
+      const jsDay = new Date().getDay();
       return jsDay === 0 ? 6 : jsDay - 1;
     }
 
@@ -246,6 +255,12 @@
           return String(item ?? "");
         }).filter(Boolean);
       });
+    }
+
+    function formatTimeLabel(label) {
+      const raw = String(label || "").trim();
+      if (!raw) return "Слот";
+      return raw.replace(/^(\d{1,2}:\d{2}-\d{1,2}:\d{2})\s+/, "$1\n");
     }
 
     function drawScheduleTable(rows) {
@@ -282,17 +297,17 @@
             idx === todayIdx ? "schedule-day-today" : ""
           ].filter(Boolean).join(" ");
 
-          const badge = isTribeCol ? `<span class="tribe-tag">племенной</span><br/>` : "";
+          const badge = isTribeCol ? `<span class="tribe-tag">племенной</span>` : "";
           const content = items.length
             ? items.map((txt) => `<span class="event-pill ${isTribeCol ? "event-pill--tribe" : ""}">${escapeHtml(txt)}</span>`).join("")
             : `<span class="empty-slot">—</span>`;
           return `<td class="${classes}">${badge}${content}</td>`;
         }).join("");
 
-        const label = escapeHtml(row.time_label || `Слот #${row.id}`);
+        const formattedLabel = escapeHtml(formatTimeLabel(row.time_label || `Слот #${row.id}`)).replace(/\n/g, "<br/>");
         return `
           <tr class="${isRowTribe ? "schedule-row-tribe" : ""}">
-            <th class="time-col">${label}</th>
+            <th class="time-col">${formattedLabel}</th>
             ${tds}
           </tr>
         `;
