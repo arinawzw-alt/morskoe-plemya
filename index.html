@@ -3,143 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Морское племя</title>
-  <link rel="stylesheet" href="./styles.css" />
-  <style>
-    :root {
-      --sea-bg: #c8dcd8;
-      --parchment: #f6eedc;
-      --parchment-light: #fbf7ed;
-      --border-gold: #c9b58b;
-      --teal: #3f7c78;
-      --teal-dark: #2f5f5c;
-      --text-main: #2d2922;
-      --text-muted: #6c6457;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: var(--sea-bg);
-      color: var(--text-main);
-      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      padding: 12px 24px;
-      background: rgba(251, 247, 237, 0.9);
-      border-bottom: 1.5px solid var(--border-gold);
-    }
-
-    .brand {
-      font-weight: 700;
-      font-size: 18px;
-      color: var(--teal-dark);
-      text-decoration: none;
-    }
-
-    .nav {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .nav a {
-      color: var(--text-main);
-      text-decoration: none;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 8px;
-    }
-
-    .nav a:hover, .nav a.active {
-      background: var(--parchment);
-      color: var(--teal-dark);
-    }
-
-    .btn-logout {
-      background: var(--teal);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 6px 12px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .container {
-      max-width: 980px;
-      margin: 28px auto;
-      padding: 0 16px;
-    }
-
-    .hero-card {
-      background: var(--parchment);
-      border: 1.5px solid var(--border-gold);
-      border-radius: 16px;
-      padding: 28px 24px;
-      text-align: center;
-      box-shadow: 0 6px 18px rgba(45, 41, 34, 0.08);
-    }
-
-    .hero-card h1 {
-      margin: 0 0 10px;
-      font-size: 32px;
-      letter-spacing: 0.04em;
-    }
-
-    .quote {
-      margin: 0 auto;
-      max-width: 720px;
-      color: var(--text-muted);
-      font-style: italic;
-      line-height: 1.5;
-    }
-
-    .art-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-top: 20px;
-    }
-
-    .art-slot {
-      background: var(--parchment-light);
-      border: 1.5px dashed var(--border-gold);
-      border-radius: 14px;
-      padding: 24px 16px;
-      text-align: center;
-    }
-
-    .art-slot strong {
-      display: block;
-      margin-bottom: 6px;
-    }
-
-    .art-slot span {
-      color: var(--text-muted);
-      font-size: 14px;
-    }
-
-    .footer {
-      max-width: 980px;
-      margin: 32px auto 24px;
-      padding: 14px 18px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--text-muted);
-      background: var(--parchment-light);
-      border: 1px solid var(--border-gold);
-      border-radius: 12px;
-    }
-  </style>
+  <title>Морское племя — Главная</title>
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <header class="topbar">
@@ -157,21 +22,29 @@
   </header>
 
   <main class="container">
-    <section class="hero-card">
-      <h1>Морское племя</h1>
-      <p class="quote">«Мы рождены там, где небо сливается с бескрайней водой, а шум прибоя заменяет нам колыбельную. В наших жилах течёт не просто кровь, а сама сила Океана.»</p>
+    <section class="hero-card" style="text-align:center;">
+      <h1 style="margin:0 0 10px;">Морское племя</h1>
+      <p class="muted" style="max-width:720px;margin:0 auto;font-style:italic;line-height:1.5;">
+        «Мы рождены там, где небо сливается с бескрайней водой, а шум прибоя заменяет нам колыбельную. В наших жилах течёт не просто кровь, а сама сила Океана.»
+      </p>
     </section>
 
     <section class="art-grid">
-      <div class="art-slot"><strong>Слот под арт #1</strong><span>Ждёт иллюстрацию</span></div>
-      <div class="art-slot"><strong>Слот под арт #2</strong><span>Ждёт иллюстрацию</span></div>
-      <div class="art-slot"><strong>Слот под арт #3</strong><span>Ждёт иллюстрацию</span></div>
-      <div class="art-slot"><strong>Слот под арт #4</strong><span>Ждёт иллюстрацию</span></div>
+      <div class="art-slot"><strong>Слот под арт #1</strong><span class="muted">Ждёт иллюстрацию</span></div>
+      <div class="art-slot"><strong>Слот под арт #2</strong><span class="muted">Ждёт иллюстрацию</span></div>
+      <div class="art-slot"><strong>Слот под арт #3</strong><span class="muted">Ждёт иллюстрацию</span></div>
+      <div class="art-slot"><strong>Слот под арт #4</strong><span class="muted">Ждёт иллюстрацию</span></div>
     </section>
   </main>
 
   <footer class="footer">
     Сайт создан Лавиной · При поддержке Океана и Малого круга · Дизайн разрабатывал Карп · Верил в нас Вереск
   </footer>
+
+  <script type="module">
+    import { initPortalPage, logoutPortal } from "./app.js";
+    await initPortalPage?.();
+    document.getElementById("logout-btn")?.addEventListener("click", () => logoutPortal?.());
+  </script>
 </body>
 </html>
