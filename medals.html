@@ -20,6 +20,15 @@
         </div>
       </div>
 
+      <div class="subtabs" id="group-filter-tabs">
+        <button type="button" class="subtab-btn active" data-group="all">Все группы</button>
+        <button type="button" class="subtab-btn" data-group="team_medals">Командные</button>
+        <button type="button" class="subtab-btn" data-group="island_medals">Островные</button>
+        <button type="button" class="subtab-btn" data-group="resource_medals">Ресурсы</button>
+        <button type="button" class="subtab-btn" data-group="req_step_medals">Требования (степ.)</button>
+        <button type="button" class="subtab-btn" data-group="non_degree">Нестепенные</button>
+      </div>
+
       <div class="card" style="box-shadow:none; background:#fffafd;">
         <h3>[ Медаль за активное участие в жизни племени ]</h3>
         <div class="muted" id="activity-medal-summary">Войдите, чтобы увидеть личный прогресс и баллы от модераторов.</div>
@@ -38,28 +47,61 @@
         </div>
       </div>
 
-      <div class="card" style="box-shadow:none; background:#fffafd;">
-        <h3>Блок 1 · За активность и ресурсы</h3>
-        <div id="medals-block-activity" class="shelf-grid"></div>
-      </div>
-      <div class="card" style="box-shadow:none; background:#fffafd;">
-        <h3>Блок 2 · За события и сюжет</h3>
-        <div id="medals-block-events" class="shelf-grid"></div>
-      </div>
-      <div class="card" style="box-shadow:none; background:#fffafd;">
-        <h3>Блок 3 · Памятные и особые</h3>
-        <div id="medals-block-special" class="shelf-grid"></div>
-      </div>
+      <div id="medal-groups-container"></div>
     </div>
   </main>
   <footer id="site-footer"></footer>
   <script>
+    const GROUPS = [
+      { key: "activity_life", title: "За активное участие в жизни племени" },
+      { key: "team_medals", title: "Командные (степенные)" },
+      { key: "island_medals", title: "Островные (степенные)" },
+      { key: "resource_medals", title: "За добычу ресурсов (степенные)" },
+      { key: "req_step_medals", title: "За выполнение требований (степенные)" },
+      { key: "non_degree", title: "Нестепенные (требования, отряды, заслуги)" }
+    ];
+
     function degreePoints(degree) {
       const d = String(degree || "").trim().toUpperCase();
       if (d === "I" || d === "1") return 3;
       if (d === "II" || d === "2") return 2;
       if (d === "III" || d === "3") return 1;
       return 0;
+    }
+
+    function currentDegreeLabel(prog, m) {
+      if (m.tier_1 && prog >= Number(m.tier_1)) return "I ст.";
+      if (m.tier_2 && prog >= Number(m.tier_2)) return "II ст.";
+      if (m.tier_3 && prog >= Number(m.tier_3)) return "III ст.";
+      return "";
+    }
+
+    function scaleText(m) {
+      const t3 = m.tier_3 != null ? Number(m.tier_3) : null;
+      const t2 = m.tier_2 != null ? Number(m.tier_2) : null;
+      const t1 = m.tier_1 != null ? Number(m.tier_1) : null;
+      if (t3 != null || t2 != null || t1 != null) {
+        return `Шкала: ${t3 ?? "—"} / ${t2 ?? "—"} / ${t1 ?? "—"}`;
+      }
+      return "";
+    }
+
+    function progressBarHtml(prog, m) {
+      const maxTarget = Number(m.tier_1 ?? m.tier_2 ?? m.tier_3 ?? 0);
+      if (!maxTarget) return "";
+      const pct = Math.min(100, Math.max(0, Math.round((prog / maxTarget) * 100)));
+      const deg = currentDegreeLabel(prog, m);
+      return `
+        <div style="margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;" class="muted">
+            <span>Прогресс: ${prog} / ${maxTarget}</span>
+            <span>${escapeHtml(deg)}</span>
+          </div>
+          <div style="margin-top:4px;background:var(--surface-soft);border:1px solid var(--border);border-radius:999px;height:8px;overflow:hidden;">
+            <div style="height:100%;width:${pct}%;background:var(--accent);"></div>
+          </div>
+        </div>
+      `;
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
@@ -69,16 +111,10 @@
       if (!sb) return;
 
       const [{ data: medals }, userMedalsRes, progressRes, metricsRes] = await Promise.all([
-        sb.from("medals").select("*").limit(200),
-        user
-          ? sb.from("user_medals").select("medal_code,degree").eq("user_id", user.id)
-          : Promise.resolve({ data: [] }),
-        user
-          ? sb.from("medal_progress").select("medal_code,progress").eq("user_id", user.id)
-          : Promise.resolve({ data: [] }),
-        user
-          ? sb.from("moderator_medal_metrics").select("scope,scope_key,metric_label,value").eq("user_id", user.id).order("scope").order("metric_label")
-          : Promise.resolve({ data: [] })
+        sb.from("medals").select("*").not("group_key", "in", "(event_medals,archive_medals)").order("code").limit(300),
+        user ? sb.from("user_medals").select("medal_code,degree").eq("user_id", user.id) : Promise.resolve({ data: [] }),
+        user ? sb.from("medal_progress").select("medal_code,progress").eq("user_id", user.id) : Promise.resolve({ data: [] }),
+        user ? sb.from("moderator_medal_metrics").select("scope,scope_key,metric_label,value").eq("user_id", user.id).order("scope").order("metric_label") : Promise.resolve({ data: [] })
       ]);
 
       const ownedMap = new Map();
@@ -117,55 +153,63 @@
         `).join("");
       }
 
-      const bAct = document.getElementById("medals-block-activity");
-      const bEv = document.getElementById("medals-block-events");
-      const bSp = document.getElementById("medals-block-special");
-      bAct.innerHTML = bEv.innerHTML = bSp.innerHTML = "";
+      const container = document.getElementById("medal-groups-container");
+      const allMedals = medals || [];
 
-      (medals || []).forEach((m, idx) => {
-        const prog = progressMap.get(m.code);
-        const degrees = ownedMap.get(m.code) || [];
-        const hasMedal = ownedMap.has(m.code);
-        const target = encodeURIComponent(m.code || "");
+      container.innerHTML = GROUPS.map((grp) => {
+        const list = allMedals.filter((m) => (m.group_key || "other") === grp.key);
+        if (!list.length) return "";
 
-        const tiersText = (m.tier_3 || m.tier_2 || m.tier_1)
-          ? `<div class="muted" style="margin-top:4px;">Шкала: ${m.tier_3 ?? "—"} / ${m.tier_2 ?? "—"} / ${m.tier_1 ?? "—"}</div>`
-          : "";
-        const progText = (user && prog !== undefined)
-          ? `<div class="badge" style="margin-top:6px;">Прогресс: ${prog}</div>`
-          : "";
-        const ownedText = hasMedal
-          ? `<div class="badge" style="margin-top:6px;">Выдана${degrees.length ? ` (${escapeHtml(degrees.join(", "))})` : ""}</div>`
-          : "";
-        const modeBadge = m.self_reportable
-          ? `<span class="badge">Самостоятельная</span>`
-          : `<span class="badge">Модераторская</span>`;
+        const cardsHtml = list.map((m) => {
+          const prog = progressMap.get(m.code) ?? 0;
+          const degrees = ownedMap.get(m.code) || [];
+          const hasMedal = ownedMap.has(m.code);
+          const target = encodeURIComponent(m.code || "");
+          const scale = scaleText(m);
+          const modeBadge = m.self_reportable
+            ? `<span class="badge">Самостоятельная</span>`
+            : `<span class="badge">Модераторская</span>`;
+          const ownedBadge = hasMedal
+            ? `<span class="badge">Выдана${degrees.length ? ` (${escapeHtml(degrees.join(", "))})` : ""}</span>`
+            : "";
 
-        const html = `
-          <div class="mini-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-            <div style="display:flex;gap:10px;align-items:flex-start;">
-              <img class="medal-preview" src="${escapeHtml(m.image_path || "./medals/3265.png")}" alt="" onerror="this.style.opacity=0.35" />
-              <div>
-                ${modeBadge}
-                <div style="margin-top:4px;"><strong>#${escapeHtml(m.code)} ${escapeHtml(m.title)}</strong></div>
-                <div class="muted">${escapeHtml(m.description || "")}</div>
-                ${tiersText}
-                ${progText}
-                ${ownedText}
+          return `
+            <div class="mini-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div style="display:flex;gap:10px;align-items:flex-start;">
+                <img class="medal-preview" src="${escapeHtml(m.image_path || "./medals/3265.png")}" alt="" onerror="this.style.opacity=0.35" />
+                <div style="flex:1;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">${modeBadge}${ownedBadge}</div>
+                  <div style="margin-top:4px;"><strong>#${escapeHtml(m.code)} ${escapeHtml(m.title)}</strong></div>
+                  <div class="muted">${escapeHtml(m.description || "")}</div>
+                  ${scale ? `<div class="muted" style="margin-top:4px;">${escapeHtml(scale)}</div>` : ""}
+                  ${user ? progressBarHtml(prog, m) : ""}
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a class="subtab-btn" href="./profile.html?kind=medal&target=${target}#report-forms">Запросить</a>
               </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <a class="subtab-btn" href="./profile.html?kind=medal&target=${target}#report-forms">Запросить</a>
-            </div>
-          </div>
+          `;
+        }).join("");
+
+        return `
+          <section class="card medal-group-section" data-group="${escapeHtml(grp.key)}" style="box-shadow:none; background:#fffafd;">
+            <h3>${escapeHtml(grp.title)}</h3>
+            <div class="shelf-grid">${cardsHtml}</div>
+          </section>
         `;
+      }).join("");
 
-        if (m.category === "events" || idx % 3 === 1) bEv.innerHTML += html;
-        else if (m.category === "special" || idx % 3 === 2) bSp.innerHTML += html;
-        else bAct.innerHTML += html;
+      document.querySelectorAll("#group-filter-tabs .subtab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#group-filter-tabs .subtab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const selected = btn.dataset.group;
+          document.querySelectorAll(".medal-group-section").forEach((sec) => {
+            sec.style.display = (selected === "all" || sec.dataset.group === selected) ? "block" : "none";
+          });
+        });
       });
-
-      if (!bAct.innerHTML) bAct.innerHTML = '<div class="mini-card muted">Добавьте медали в таблицу medals.</div>';
     });
   </script>
 </body>
