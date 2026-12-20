@@ -22,14 +22,19 @@
     ["req_step_medals", "Требования (степенные)"],
     ["non_degree", "Нестепенные"],
     ["event_medals", "Событийные (скрыты в каталоге)"],
-    ["archive_medals", "Архивные (скрыты в каталоге)"]
+    ["archive_medals", "Архивные (скрыты от игроков)"]
   ];
+
+  const BUCKET_CANDIDATES = ["medals", "medal-icons", "medal_icons", "images", "public", "avatars"];
+  const ARCHIVE_MEM_KEY = "morskoe_medals_archive_prev_group_v1";
 
   let medalsList = [];
   let rulesMap = new Map();
   let editingCode = null;
+  let forceCreateMode = false;
   let lastStateKey = "";
   let bound = false;
+  let uploadedImagePath = "";
 
   function esc(v) {
     if (typeof escapeHtml === "function") return escapeHtml(v);
@@ -39,6 +44,21 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function loadArchiveMap() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(ARCHIVE_MEM_KEY) || "{}");
+      return raw && typeof raw === "object" ? raw : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveArchiveMap(map) {
+    try {
+      localStorage.setItem(ARCHIVE_MEM_KEY, JSON.stringify(map));
+    } catch (_) {}
   }
 
   function isEditModeActive() {
@@ -129,6 +149,57 @@
     return Number.isFinite(n) ? n : null;
   }
 
+  async function uploadMedalImage(file, medalCode) {
+    const sb = window.portal?.supabase;
+    if (!sb || !file) return { error: new Error("Нет клиента Supabase или файла.") };
+
+    const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+    const safeCode = String(medalCode || "medal").replace(/[^a-zA-Z0-9_-]/g, "") || "medal";
+    const filePath = `${safeCode}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+
+    let lastErr = null;
+    for (const bucket of BUCKET_CANDIDATES) {
+      const { error } = await sb.storage.from(bucket).upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: true
+      });
+      if (!error) {
+        const { data } = sb.storage.from(bucket).getPublicUrl(filePath);
+        return { url: data?.publicUrl || "", bucket, path: filePath };
+      }
+      lastErr = error;
+    }
+
+    return {
+      error: lastErr || new Error("Не удалось загрузить файл ни в один бакет Storage.")
+    };
+  }
+
+  async function archiveMedal(medal, archive = true) {
+    const sb = window.portal?.supabase;
+    if (!sb || !medal) return { error: new Error("Нет доступа к БД.") };
+
+    const codeStr = String(medal.code);
+    const mem = loadArchiveMap();
+
+    let targetGroup = "archive_medals";
+    if (!archive) {
+      targetGroup = mem[codeStr] || "team_medals";
+      delete mem[codeStr];
+    } else {
+      if (medal.group_key && medal.group_key !== "archive_medals") {
+        mem[codeStr] = medal.group_key;
+      }
+    }
+    saveArchiveMap(mem);
+
+    const payload = { group_key: targetGroup };
+    if ("is_archived" in medal) payload.is_archived = archive;
+
+    const { error } = await sb.from("medals").update(payload).eq("code", medal.code);
+    return { error };
+  }
+
   function renderPanel() {
     const host = ensureHost();
     const active = canEditMedals();
@@ -145,14 +216,15 @@
 
     host.style.display = "block";
     const m =
-      editingCode != null
+      !forceCreateMode && editingCode != null
         ? medalsList.find((x) => String(x.code) === String(editingCode)) || null
         : null;
 
+    const isArchived = m?.group_key === "archive_medals" || Boolean(m?.is_archived);
     const codeVal = m?.code ?? "";
     const titleVal = m?.title ?? "";
     const groupVal = m?.group_key ?? "team_medals";
-    const imgVal = m?.image_path ?? (codeVal ? `./medals/${codeVal}.png` : "");
+    const imgVal = uploadedImagePath || m?.image_path || (codeVal ? `./medals/${codeVal}.png` : "");
     const t3Val = m?.tier_3 ?? "";
     const t2Val = m?.tier_2 ?? "";
     const t1Val = m?.tier_1 ?? "";
@@ -164,6 +236,22 @@
       ([val, label]) =>
         `<option value="${esc(val)}" ${groupVal === val ? "selected" : ""}>${esc(label)}</option>`
     ).join("");
+
+    const archivedList = medalsList.filter(
+      (x) => x.group_key === "archive_medals" || Boolean(x.is_archived)
+    );
+
+    const archivedChips = archivedList.length
+      ? archivedList
+          .map(
+            (a) => `
+              <button type="button" class="subtab-btn btn-sm" data-pick-medal="${esc(a.code)}">
+                #${esc(a.code)} ${esc(a.title || "")}
+              </button>
+            `
+          )
+          .join("")
+      : `<span class="muted" style="font-size:0.82rem;">Архив пуст.</span>`;
 
     const rulesRows = rules.length
       ? rules
@@ -185,7 +273,10 @@
     host.innerHTML = `
       <div class="card" style="margin-top:18px;border:1px solid var(--accent);background:var(--surface);">
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;">
-          <h3 style="margin:0;">${m ? `Редактор медали #${esc(m.code)}` : "Новая медаль"}</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <h3 style="margin:0;">${m ? `Редактор медали #${esc(m.code)}` : "Новая медаль"}</h3>
+            <button type="button" class="btn btn-sm" id="me-add-new-btn">+ Добавить медаль</button>
+          </div>
           <span class="muted" style="font-size:0.82rem;">роль: ${esc(getUserRole() || "—")} · edit: да</span>
         </div>
 
@@ -202,10 +293,24 @@
             Группа
             <select id="me-group">${groupOpts}</select>
           </label>
-          <label style="grid-column:1 / -1;">
-            Путь к иконке
-            <input type="text" id="me-img" value="${esc(imgVal)}" placeholder="./medals/3301.png" />
-          </label>
+
+          <div style="grid-column:1 / -1;display:grid;gap:8px;padding:10px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--border);">
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+              <img id="me-img-preview" src="${esc(imgVal)}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);" onerror="this.style.opacity=0.3" />
+              <div style="flex:1 1 240px;display:grid;gap:6px;">
+                <label style="margin:0;">
+                  Путь или ссылка на иконку
+                  <input type="text" id="me-img" value="${esc(imgVal)}" placeholder="./medals/3301.png или https://..." />
+                </label>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                  <input type="file" id="me-img-file" accept="image/*" style="max-width:280px;" />
+                  <button type="button" class="subtab-btn btn-sm" id="me-upload-img-btn">Загрузить картинку</button>
+                  <span class="muted" id="me-upload-status" style="font-size:0.8rem;"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <label>
             Порог 3 степени
             <input type="number" step="any" id="me-t3" value="${esc(t3Val)}" />
@@ -232,11 +337,27 @@
 
           <div style="display:flex;flex-wrap:wrap;gap:8px;grid-column:1 / -1;align-items:center;">
             <button type="submit" class="btn">${m ? "Сохранить медаль" : "Создать медаль"}</button>
+            ${
+              m
+                ? isArchived
+                  ? `<button type="button" class="subtab-btn" id="me-unarchive-btn">Вернуть из архива</button>`
+                  : `<button type="button" class="subtab-btn" id="me-archive-btn">В архив (скрыть)</button>`
+                : ""
+            }
+            ${
+              m
+                ? `<button type="button" class="subtab-btn" id="me-delete" style="border-color:var(--accent);color:var(--accent-dark);">Удалить навсегда</button>`
+                : ""
+            }
             ${m ? `<button type="button" class="subtab-btn" id="me-cancel">Сбросить выбор</button>` : ""}
-            ${m ? `<button type="button" class="subtab-btn" id="me-delete" style="border-color:var(--accent);color:var(--accent-dark);">Удалить медаль</button>` : ""}
             <span class="muted" id="me-status" style="font-size:0.84rem;"></span>
           </div>
         </form>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <span class="muted" style="font-size:0.82rem;">В архиве (${archivedList.length}):</span>
+          ${archivedChips}
+        </div>
 
         ${
           m
@@ -263,6 +384,48 @@
     `;
 
     const statusEl = document.getElementById("me-status");
+    const imgInput = document.getElementById("me-img");
+    const imgPreview = document.getElementById("me-img-preview");
+    const uploadStatus = document.getElementById("me-upload-status");
+
+    imgInput?.addEventListener("input", () => {
+      if (imgPreview) {
+        imgPreview.src = imgInput.value.trim();
+        imgPreview.style.opacity = "1";
+      }
+    });
+
+    document.getElementById("me-add-new-btn")?.addEventListener("click", () => {
+      editingCode = null;
+      forceCreateMode = true;
+      uploadedImagePath = "";
+      renderPanel();
+    });
+
+    document.getElementById("me-upload-img-btn")?.addEventListener("click", async () => {
+      const fileInput = document.getElementById("me-img-file");
+      const file = fileInput?.files?.[0];
+      if (!file) {
+        if (uploadStatus) uploadStatus.textContent = "Сначала выбери файл.";
+        return;
+      }
+      const codeForName = String(document.getElementById("me-code")?.value || codeVal || "medal").trim();
+      if (uploadStatus) uploadStatus.textContent = "Загрузка...";
+
+      const res = await uploadMedalImage(file, codeForName);
+      if (res.error) {
+        if (uploadStatus) uploadStatus.textContent = `Ошибка: ${res.error.message}`;
+        return;
+      }
+
+      uploadedImagePath = res.url;
+      if (imgInput) imgInput.value = res.url;
+      if (imgPreview) {
+        imgPreview.src = res.url;
+        imgPreview.style.opacity = "1";
+      }
+      if (uploadStatus) uploadStatus.textContent = `Загружено в ${res.bucket}`;
+    });
 
     document.getElementById("medal-edit-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -294,6 +457,36 @@
       }
 
       editingCode = code;
+      forceCreateMode = false;
+      uploadedImagePath = "";
+      await refreshData();
+      renderPanel();
+      syncButtons();
+      document.dispatchEvent(new CustomEvent("portal:medals-updated"));
+    });
+
+    document.getElementById("me-archive-btn")?.addEventListener("click", async () => {
+      if (!m || !canEditMedals()) return;
+      if (statusEl) statusEl.textContent = "Архивация...";
+      const { error } = await archiveMedal(m, true);
+      if (error) {
+        if (statusEl) statusEl.textContent = `Ошибка архивации: ${error.message}`;
+        return;
+      }
+      await refreshData();
+      renderPanel();
+      syncButtons();
+      document.dispatchEvent(new CustomEvent("portal:medals-updated"));
+    });
+
+    document.getElementById("me-unarchive-btn")?.addEventListener("click", async () => {
+      if (!m || !canEditMedals()) return;
+      if (statusEl) statusEl.textContent = "Возврат из архива...";
+      const { error } = await archiveMedal(m, false);
+      if (error) {
+        if (statusEl) statusEl.textContent = `Ошибка: ${error.message}`;
+        return;
+      }
       await refreshData();
       renderPanel();
       syncButtons();
@@ -302,11 +495,14 @@
 
     document.getElementById("me-cancel")?.addEventListener("click", () => {
       editingCode = null;
+      forceCreateMode = false;
+      uploadedImagePath = "";
       renderPanel();
     });
 
     document.getElementById("me-delete")?.addEventListener("click", async () => {
       if (!m || !canEditMedals()) return;
+      if (!confirm(`Удалить медаль #${m.code} «${m.title || ""}» навсегда?`)) return;
       const sb = window.portal?.supabase;
       if (!sb) return;
       const { error } = await sb.from("medals").delete().eq("code", m.code);
@@ -315,10 +511,21 @@
         return;
       }
       editingCode = null;
+      forceCreateMode = false;
+      uploadedImagePath = "";
       await refreshData();
       renderPanel();
       syncButtons();
       document.dispatchEvent(new CustomEvent("portal:medals-updated"));
+    });
+
+    host.querySelectorAll("[data-pick-medal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        editingCode = btn.getAttribute("data-pick-medal");
+        forceCreateMode = false;
+        uploadedImagePath = "";
+        renderPanel();
+      });
     });
 
     document.getElementById("mr-add-btn")?.addEventListener("click", async () => {
@@ -373,7 +580,7 @@
 
   async function syncAll(force = false) {
     const active = canEditMedals();
-    const stateKey = `${active}|${getUserRole()}|${editingCode ?? ""}`;
+    const stateKey = `${active}|${getUserRole()}|${forceCreateMode ? "new" : (editingCode ?? "")}|${medalsList.length}`;
     if (!force && stateKey === lastStateKey) {
       syncButtons();
       return;
@@ -395,6 +602,8 @@
       const editBtn = e.target.closest("[data-edit-medal]");
       if (editBtn && canEditMedals()) {
         editingCode = editBtn.getAttribute("data-edit-medal");
+        forceCreateMode = false;
+        uploadedImagePath = "";
         syncAll(true);
         document.getElementById("medal-editor-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
@@ -406,7 +615,11 @@
     });
 
     document.addEventListener("portal:edit-mode-change", () => {
-      if (!canEditMedals()) editingCode = null;
+      if (!canEditMedals()) {
+        editingCode = null;
+        forceCreateMode = false;
+        uploadedImagePath = "";
+      }
       syncAll(true);
     });
 
