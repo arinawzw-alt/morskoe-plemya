@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Расписание</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <h2>Расписание племени</h2>
+      <div id="schedule-list" class="cards-grid">
+        <div class="mini-card"><strong>Понедельник — пятница</strong><div class="muted">Сбор ресурсов и отписи</div></div>
+        <div class="mini-card"><strong>Суббота</strong><div class="muted">Племенной сбор и события</div></div>
+        <div class="mini-card"><strong>Воскресенье</strong><div class="muted">Подведение итогов и выдача наград</div></div>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("schedule");
+      const sb = window.portal.supabase;
+      if (!sb) return;
+
+      const { data: rows } = await sb.from("schedule").select("*").limit(100);
+      if (rows?.length) {
+        document.getElementById("schedule-list").innerHTML = rows.map((ev) => `
+          <div class="mini-card">
+            <strong>${escapeHtml(ev.title)}</strong>
+            <div class="muted">${escapeHtml(ev.event_time)}</div>
+            <div style="margin-top:6px;">${escapeHtml(ev.notes || "")}</div>
+          </div>
+        `).join("");
+      }
+    });
+  </script>
+</body>
+</html>
