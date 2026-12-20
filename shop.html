@@ -10,14 +10,27 @@
   <script src="./app.js"></script>
   <script src="./js/edit-shop.js" defer></script>
   <style>
+    :root {
+      --shop-bg: #fdf2f6;
+      --shop-card: #fff8fa;
+      --shop-ink: #3c2630;
+      --shop-muted: #7a5c68;
+      --shop-accent: #d96b94;
+      --shop-accent-dark: #b44c73;
+      --shop-border: #f0d4df;
+      --shop-ok: #2f7d5b;
+      --shop-wait: #a8701a;
+      --shop-bad: #a8384b;
+    }
+
     .shop-container { max-width: 1060px; margin: 24px auto; padding: 0 16px 48px; }
 
     .wallet-banner {
-      background: var(--surface);
-      border: 2px solid var(--border);
+      background: var(--shop-card);
+      border: 2px solid var(--shop-border);
       border-radius: 20px;
       padding: 20px 24px;
-      box-shadow: var(--shadow);
+      box-shadow: 0 8px 24px rgba(180, 76, 115, 0.08);
     }
     .wallet-top {
       display: flex;
@@ -28,33 +41,58 @@
     }
     .balance-box { display: flex; align-items: center; gap: 14px; }
     .balance-box img { width: 44px; height: 44px; object-fit: contain; }
-    .balance-label { font-size: 0.85rem; color: var(--muted); }
-    .balance-value { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+    .balance-label { font-size: 0.85rem; color: var(--shop-muted); }
+    .balance-value { font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--shop-ink); }
+
+    .shop-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--shop-accent);
+      color: #fff;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .shop-btn:hover { background: var(--shop-accent-dark); transform: translateY(-1px); }
+    .shop-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .shop-btn-ghost {
+      background: #fff;
+      color: var(--shop-ink);
+      border: 1px solid var(--shop-border);
+    }
+    .shop-btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 10px; }
 
     .history {
       margin-top: 18px;
       padding-top: 14px;
-      border-top: 1px dashed var(--border);
+      border-top: 1px dashed var(--shop-border);
     }
-    .history-title { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+    .history-title { font-size: 0.9rem; font-weight: 700; color: var(--shop-muted); margin-bottom: 8px; }
     .history-list { display: grid; gap: 8px; max-height: 210px; overflow: auto; }
     .history-item {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 8px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      background: #fff;
+      border: 1px solid var(--shop-border);
       border-radius: 12px;
       padding: 8px 12px;
       font-size: 0.9rem;
     }
-    .delta-plus { color: #2f7d5b; font-weight: 700; }
-    .delta-minus { color: #a8384b; font-weight: 700; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; background: var(--surface); border: 1px solid var(--border); }
-    .badge.pending { color: #a8701a; }
-    .badge.approved { color: #2f7d5b; }
-    .badge.rejected { color: #a8384b; }
+    .delta-plus { color: var(--shop-ok); font-weight: 700; }
+    .delta-minus { color: var(--shop-bad); font-weight: 700; }
+    .shop-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: var(--shop-bg);
+      border: 1px solid var(--shop-border);
+    }
+    .shop-badge.pending { color: var(--shop-wait); }
+    .shop-badge.approved { color: var(--shop-ok); }
+    .shop-badge.rejected { color: var(--shop-bad); }
 
     .hub-grid {
       display: grid;
@@ -63,8 +101,8 @@
       margin-top: 26px;
     }
     .hub-card {
-      background: var(--surface);
-      border: 2px solid var(--border);
+      background: var(--shop-card);
+      border: 2px solid var(--shop-border);
       border-radius: 20px;
       padding: 22px;
       text-align: center;
@@ -72,17 +110,17 @@
       transition: border-color 0.15s ease, transform 0.15s ease;
     }
     .hub-card:hover, .hub-card.open {
-      border-color: var(--accent);
+      border-color: var(--shop-accent);
       transform: translateY(-2px);
     }
     .hub-card img { height: 112px; object-fit: contain; margin-bottom: 10px; }
-    .hub-card h2 { margin: 0 0 4px; font-size: 1.2rem; }
-    .hub-card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .hub-card h2 { margin: 0 0 4px; font-size: 1.2rem; color: var(--shop-ink); }
+    .hub-card p { margin: 0; color: var(--shop-muted); font-size: 0.92rem; }
 
     .drawer {
       margin-top: 22px;
-      background: var(--surface);
-      border: 2px solid var(--border);
+      background: #fff;
+      border: 2px solid var(--shop-border);
       border-radius: 20px;
       padding: 22px;
       display: none;
@@ -94,25 +132,27 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      margin-bottom: 16px;
+      margin: 14px 0 16px;
     }
     .season-pill {
       padding: 6px 12px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
+      border: 1px solid var(--shop-border);
+      background: var(--shop-bg);
+      color: var(--shop-ink);
       font-size: 0.88rem;
       cursor: pointer;
     }
-    .season-pill.active-pill { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .season-pill.active-pill { background: var(--shop-accent); color: #fff; border-color: var(--shop-accent); }
 
     .season-block { margin-bottom: 22px; }
     .season-header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       font-weight: 700;
     }
     .season-header .tag {
@@ -120,50 +160,79 @@
       padding: 2px 9px;
       border-radius: 999px;
       background: #e6f5ee;
-      color: #2f7d5b;
+      color: var(--shop-ok);
     }
-    .season-block.locked .tag { background: var(--surface-soft); color: var(--muted); }
-    .season-block.locked .items-grid { opacity: 0.62; }
+    .season-block.locked .tag { background: #f2edf0; color: var(--shop-muted); }
+    .season-block.locked .items-grid { opacity: 0.68; }
 
     .items-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
     }
+    @media (max-width: 780px) {
+      .items-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .items-grid { grid-template-columns: 1fr; }
+    }
+
     .item-card {
-      border: 1px solid var(--border);
+      border: 1px solid var(--shop-border);
       border-radius: 16px;
       padding: 14px;
-      background: var(--surface-soft);
+      background: var(--shop-card);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
       text-align: center;
     }
-    .item-img {
-      width: 96px;
-      height: 96px;
-      object-fit: contain;
-      display: block;
+    .cat-preview {
+      position: relative;
+      width: 100px;
+      height: 150px;
       margin: 0 auto 8px;
-      border-radius: 12px;
     }
-    .item-title { font-weight: 700; }
-    .item-meta { font-size: 0.84rem; color: var(--muted); }
+    .cat-preview img {
+      position: absolute;
+      inset: 0;
+      width: 100px;
+      height: 150px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .cat-preview .cat-base { z-index: 1; }
+    .cat-preview .cat-layer { z-index: 2; }
+
+    .plaque-preview {
+      width: 100%;
+      aspect-ratio: 904 / 247;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--shop-border);
+      background: #f8e8ef;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 8px;
+    }
+    .plaque-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .item-title { font-weight: 700; color: var(--shop-ink); }
+    .item-meta { font-size: 0.84rem; color: var(--shop-muted); }
     .price-row { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; }
     .price-row img { width: 18px; height: 18px; object-fit: contain; }
     .buy-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-    .buy-actions .btn { padding: 7px 11px; font-size: 0.84rem; }
-    .btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 10px; }
+    .buy-actions .shop-btn { padding: 7px 11px; font-size: 0.84rem; }
 
     .notice-bar {
       margin-top: 16px;
       padding: 10px 14px;
       border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
+      background: var(--shop-card);
+      border: 1px solid var(--shop-border);
+      color: var(--shop-muted);
       font-size: 0.88rem;
       display: none;
     }
@@ -184,24 +253,25 @@
       max-width: 680px;
       max-height: 90vh;
       overflow: auto;
-      background: var(--surface);
+      background: #fff;
       border-radius: 20px;
       padding: 22px;
-      border: 2px solid var(--border);
+      border: 2px solid var(--shop-border);
     }
     .sphere-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .sphere-tab {
       padding: 6px 12px;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
+      border: 1px solid var(--shop-border);
+      background: var(--shop-bg);
+      color: var(--shop-ink);
       cursor: pointer;
       font-size: 0.88rem;
     }
-    .sphere-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .sphere-tab.active { background: var(--shop-accent); color: #fff; border-color: var(--shop-accent); }
     .rules-box {
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      background: var(--shop-card);
+      border: 1px solid var(--shop-border);
       border-radius: 14px;
       padding: 12px 14px;
       font-size: 0.9rem;
@@ -213,7 +283,7 @@
     .form-grid input, .form-grid select, .form-grid textarea {
       padding: 9px 11px;
       border-radius: 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--shop-border);
       font: inherit;
     }
   </style>
@@ -225,18 +295,20 @@
     <section class="wallet-banner">
       <div class="wallet-top">
         <div class="balance-box">
-          <img src="./assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
+          <img src="./assets/pearls.png" alt="Жемчуг" onerror="this.style.display='none'" />
           <div>
             <div class="balance-label">Ваш баланс жемчужин</div>
             <div class="balance-value" id="balanceValue">0</div>
           </div>
         </div>
-        <button class="btn" id="openTopupBtn">+ Пополнить</button>
+        <button type="button" class="shop-btn" id="openTopupBtn">+ Пополнить</button>
       </div>
 
       <div class="history">
         <div class="history-title">История начислений и списаний</div>
-        <div class="history-list" id="historyList"></div>
+        <div class="history-list" id="historyList">
+          <div class="muted" style="font-size:0.9rem;">История операций пока пуста.</div>
+        </div>
       </div>
     </section>
 
@@ -244,14 +316,14 @@
 
     <section class="hub-grid">
       <div class="hub-card" data-drawer="costumes">
-        <img src="./assets/костюмы.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
+        <img src="./assets/costumes-chest.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
         <h2>Открыть сундучок с костюмами</h2>
-        <p>Сезонные костюмы с выбором срока выдачи</p>
+        <p>Сезонные костюмы с выбором срока выдачи · слои 100×150</p>
       </div>
       <div class="hub-card" data-drawer="boards">
-        <img src="./assets/дощечка.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
+        <img src="./assets/board-chest.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
         <h2>Украсить дощечку</h2>
-        <p>Сезонные статусы и оформление плашек</p>
+        <p>Сезонные статусы и оформление плашек 904×247</p>
       </div>
     </section>
 
@@ -259,16 +331,16 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
         <h3 id="drawerTitle" style="margin:0;">Каталог</h3>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <label id="activeSeasonControl" style="display:none;font-size:0.85rem;color:var(--muted);">
+          <label id="activeSeasonControl" style="display:none;font-size:0.85rem;color:var(--shop-muted);align-items:center;gap:6px;">
             Активный сезон:
-            <select id="activeSeasonSelect" style="padding:5px 8px;border-radius:8px;border:1px solid var(--border);margin-left:4px;">
+            <select id="activeSeasonSelect" style="padding:5px 8px;border-radius:8px;border:1px solid var(--shop-border);">
               <option value="spring">Весна</option>
               <option value="summer">Лето</option>
               <option value="autumn">Осень</option>
               <option value="winter">Зима</option>
             </select>
           </label>
-          <button class="subtab-btn" id="closeDrawerBtn">Свернуть</button>
+          <button type="button" class="shop-btn shop-btn-ghost shop-btn-sm" id="closeDrawerBtn">Свернуть</button>
         </div>
       </div>
       <div class="season-bar" id="seasonBar"></div>
@@ -282,7 +354,7 @@
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h3 style="margin:0;">Заявка на пополнение жемчужин</h3>
-        <button class="subtab-btn" id="closeTopupBtn">Закрыть</button>
+        <button type="button" class="shop-btn shop-btn-ghost shop-btn-sm" id="closeTopupBtn">Закрыть</button>
       </div>
 
       <div class="sphere-tabs" id="sphereTabs"></div>
@@ -305,7 +377,7 @@
           Комментарий для модератора (что именно выполнено)
           <textarea name="note" rows="3" placeholder="Например: 4 патруля + 2 паутинника, ID 1711517"></textarea>
         </label>
-        <button class="btn" type="submit">Отправить заявку на проверку</button>
+        <button type="submit" class="shop-btn">Отправить заявку на проверку</button>
       </form>
     </div>
   </div>
@@ -313,103 +385,104 @@
   <footer id="site-footer"></footer>
 
   <script>
-    const SEASON_STORAGE_KEY = 'morskoe_shop_active_season_v1';
-    const ARCHIVE_STORAGE_KEY = 'morskoe_shop_archived_ids_v1';
+    const SEASON_STORAGE_KEY = "morskoe_shop_active_season_v1";
+    const ARCHIVE_STORAGE_KEY = "morskoe_shop_archived_ids_v1";
+    const SHOP_CAT_BASE = "./assets/alb.png";
 
     const SEASONS = [
-      { id: 'spring', label: 'Весна' },
-      { id: 'summer', label: 'Лето' },
-      { id: 'autumn', label: 'Осень' },
-      { id: 'winter', label: 'Зима' }
+      { id: "spring", label: "Весна" },
+      { id: "summer", label: "Лето" },
+      { id: "autumn", label: "Осень" },
+      { id: "winter", label: "Зима" }
     ];
 
     const SPHERES = {
       teams: {
-        label: 'Команды и острова',
+        label: "Команды и острова",
         rules: [
-          '1 жемчужина: 4 посещения (охоты, охраны, дозоры, секторы, караулы, патрули, ресосборы, обходы, утиные походы) или 2 паутинника.',
-          '1 жемчужина: 2 проведения (командные уроки, игры для котят 1ч, легенды, лекции, раунды Острова Веселья).',
-          '1 жемчужина: 4 поздравления с днём рождения. Сферы между собой не суммируются.'
+          "1 жемчужина: 4 посещения (охоты, охраны, дозоры, секторы, караулы, патрули, ресосборы, обходы, утиные походы) или 2 паутинника.",
+          "1 жемчужина: 2 проведения (командные уроки, игры для котят 1ч, легенды, лекции, раунды Острова Веселья).",
+          "1 жемчужина: 4 поздравления с днём рождения. Сферы между собой не суммируются."
         ]
       },
       resources: {
-        label: 'Сдача ресурсов',
+        label: "Сдача ресурсов",
         rules: [
-          'Пополнение фонда: ресурсы по таблице, баффы на навыки (x1) и рост (x1).',
-          'Жемчуг за редкие баффы умножается на 3 по правилам раздела.'
+          "Пополнение фонда: ресурсы по таблице, баффы на навыки (x1) и рост (x1).",
+          "Жемчуг за редкие баффы умножается на 3 по правилам раздела."
         ]
       },
       combat: {
-        label: 'Боевая сфера',
+        label: "Боевая сфера",
         rules: [
-          'Посещение: 1 тренировка или активный бег.',
-          'Проведение: 2 активного бега / 3 тренировки / 4 турнира; участие: от 2 до 6 (турнир) или от 2 до 10 (межплеменной).'
+          "Посещение: 1 тренировка или активный бег.",
+          "Проведение: 2 активного бега / 3 тренировки / 4 турнира; участие: от 2 до 6 (турнир) или от 2 до 10 (межплеменной)."
         ]
       },
       art: {
-        label: 'Творчество',
+        label: "Творчество",
         rules: [
-          'Костюмы (1–4), фоны (1–4), блоги (1–3), предметы (1), клоны (1) — точная сумма проверяется модератором.'
+          "Костюмы (1–4), фоны (1–4), блоги (1–3), предметы (1), клоны (1) — точная сумма проверяется модератором."
         ]
       }
     };
 
     const FALLBACK_CATALOG = {
       costumes: [
-        { id: 'c1', kind: 'costumes', season: 'spring', title: 'Весенний венок', code: 'ID 8101', image: './assets/костюмы.png', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
-        { id: 'c2', kind: 'costumes', season: 'summer', title: 'Морской бриз', code: 'ID 8102', image: './assets/костюмы.png', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
-        { id: 'c3', kind: 'costumes', season: 'autumn', title: 'Янтарный лист', code: 'ID 8103', image: './assets/костюмы.png', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
-        { id: 'c4', kind: 'costumes', season: 'winter', title: 'Звёздочка', code: 'ID 8163', image: './assets/костюмы.png', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] }
+        { id: "c1", kind: "costumes", season: "spring", title: "Весенний венок", code: "ID 8101", options: [{ label: "1 неделя", price: 10 }, { label: "2 недели", price: 15 }] },
+        { id: "c2", kind: "costumes", season: "summer", title: "Морской бриз", code: "ID 8102", options: [{ label: "1 неделя", price: 10 }, { label: "2 недели", price: 15 }] },
+        { id: "c3", kind: "costumes", season: "autumn", title: "Янтарный лист", code: "ID 8103", options: [{ label: "1 неделя", price: 10 }, { label: "2 недели", price: 15 }] },
+        { id: "c4", kind: "costumes", season: "winter", title: "Звёздочка", code: "ID 8163", options: [{ label: "1 неделя", price: 10 }, { label: "2 недели", price: 15 }] }
       ],
       boards: [
-        { id: 'b1', kind: 'boards', season: 'spring', title: 'Цветение рифа', desc: 'Смена стиля плашки навсегда', image: './assets/дощечка.png', price: 35 },
-        { id: 'b2', kind: 'boards', season: 'summer', title: 'Солнечный отлив', desc: 'Смена стиля плашки навсегда', image: './assets/дощечка.png', price: 35 },
-        { id: 'b3', kind: 'boards', season: 'autumn', title: 'Созревающие апельсины', desc: 'Смена стиля плашки навсегда', image: './assets/дощечка.png', price: 35 },
-        { id: 'b4', kind: 'boards', season: 'winter', title: 'Ледяная дощечка', desc: 'Смена стиля плашки навсегда', image: './assets/дощечка.png', price: 35 }
+        { id: "b1", kind: "boards", season: "spring", title: "Цветение рифа", desc: "Смена стиля плашки навсегда", price: 35 },
+        { id: "b2", kind: "boards", season: "summer", title: "Солнечный отлив", desc: "Смена стиля плашки навсегда", price: 35 },
+        { id: "b3", kind: "boards", season: "autumn", title: "Созревающие апельсины", desc: "Смена стиля плашки навсегда", price: 35 },
+        { id: "b4", kind: "boards", season: "winter", title: "Ледяная дощечка", desc: "Смена стиля плашки навсегда", price: 35 }
       ]
     };
 
     const state = {
       sb: null,
       user: null,
-      activeSeason: localStorage.getItem(SEASON_STORAGE_KEY) || 'winter',
+      activeSeason: localStorage.getItem(SEASON_STORAGE_KEY) || "winter",
       balance: 0,
       history: [],
       dbItems: [],
       activeDrawer: null,
-      selectedSeasonFilter: 'all',
-      activeSphere: 'teams'
+      selectedSeasonFilter: "all",
+      activeSphere: "teams"
     };
 
-    const statusLabel = { approved: 'одобрено', pending: 'на проверке', rejected: 'отклонено' };
+    const statusLabel = { approved: "одобрено", pending: "на проверке", rejected: "отклонено" };
 
     function esc(v) {
-      if (typeof escapeHtml === 'function') return escapeHtml(v);
-      return String(v ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      if (typeof escapeHtml === "function") return escapeHtml(v);
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function showNotice(msg) {
-      const el = document.getElementById('shopNotice');
+      const el = document.getElementById("shopNotice");
       if (!el) return;
-      if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
+      if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
       el.textContent = msg;
-      el.style.display = 'block';
+      el.style.display = "block";
     }
 
     function isStaffEditMode() {
-      const role = String(window.portal?.role || window.portal?.profile?.role || '').trim().toLowerCase();
-      const editOn = typeof window.isEditMode === 'function' ? window.isEditMode() : Boolean(window.portal?.editMode);
-      return editOn && (role.includes('созд') || role.includes('админ') || role.includes('модерат') || role === 'admin' || role === 'owner' || !role);
+      const role = String(window.portal?.role || window.portal?.profile?.role || "").trim().toLowerCase();
+      const editOn = typeof window.isEditMode === "function" ? window.isEditMode() : Boolean(window.portal?.editMode);
+      return editOn && (role.includes("созд") || role.includes("админ") || role.includes("модерат") || role === "admin" || role === "owner" || !role);
     }
 
     function loadArchivedSet() {
       try {
-        const arr = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || '[]');
+        const arr = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || "[]");
         return new Set(Array.isArray(arr) ? arr.map(String) : []);
       } catch (_) {
         return new Set();
@@ -418,11 +491,7 @@
 
     function isArchivedRow(row) {
       if (row?.is_archived === true || row?.archived === true || row?.is_active === false) return true;
-      return loadArchivedSet().has(String(row?.id ?? ''));
-    }
-
-    function fallbackImageForKind(kind) {
-      return kind === 'boards' ? './assets/дощечка.png' : './assets/костюмы.png';
+      return loadArchivedSet().has(String(row?.id ?? ""));
     }
 
     function normalizeDbItems(rows) {
@@ -432,55 +501,55 @@
       const costumes = [];
       const boards = [];
       for (const r of filtered) {
-        const kindRaw = String(r.kind || r.type || r.section || '').toLowerCase();
-        const kind = kindRaw.includes('board') || kindRaw.includes('дощ') ? 'boards' : 'costumes';
-        const rawImg = String(r.image_url || r.image_path || r.image || '').trim();
+        const kindRaw = String(r.section || r.kind || r.type || "").toLowerCase();
+        const kind = kindRaw.includes("board") || kindRaw.includes("дощ") || kindRaw.includes("доск") ? "boards" : "costumes";
         const item = {
           id: r.id,
           kind,
-          season: String(r.season || r.category || 'winter').toLowerCase(),
+          season: String(r.season || r.category || "winter").toLowerCase(),
           title: r.title || r.name || `Товар #${r.id}`,
-          code: r.code || '',
-          desc: r.description || '',
-          image: rawImg || fallbackImageForKind(kind),
+          code: r.code || "",
+          desc: r.code_or_desc || r.description || "",
+          image: String(r.image_url || r.image_path || r.image || "").trim(),
+          options: Array.isArray(r.options) && r.options.length ? r.options : null,
           price: Number(r.price ?? r.cost ?? 0),
           archived: isArchivedRow(r)
         };
-        if (item.kind === 'boards') boards.push(item);
+        if (item.kind === "boards") boards.push(item);
         else costumes.push(item);
       }
       return { costumes, boards };
     }
 
     function renderWallet() {
-      document.getElementById('balanceValue').textContent = state.balance;
-      const list = document.getElementById('historyList');
+      document.getElementById("balanceValue").textContent = state.balance;
+      const list = document.getElementById("historyList");
       if (!state.history.length) {
         list.innerHTML = `<div class="muted" style="font-size:0.9rem;">История операций пока пуста.</div>`;
         return;
       }
-      list.innerHTML = state.history.map(h => `
+      list.innerHTML = state.history.map((h) => `
         <div class="history-item">
-          <div><strong>${esc(h.title)}</strong> <span style="color:var(--muted)">· ${esc(h.date)}</span></div>
+          <div><strong>${esc(h.title)}</strong> <span style="color:var(--shop-muted)">· ${esc(h.date)}</span></div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <span class="${h.delta >= 0 ? 'delta-plus' : 'delta-minus'}">${h.delta >= 0 ? '+' : ''}${h.delta}</span>
-            <span class="badge ${esc(h.status)}">${esc(statusLabel[h.status] || h.status)}</span>
+            <span class="${h.delta >= 0 ? "delta-plus" : "delta-minus"}">${h.delta >= 0 ? "+" : ""}${h.delta}</span>
+            <span class="shop-badge ${esc(h.status)}">${esc(statusLabel[h.status] || h.status)}</span>
           </div>
         </div>
-      `).join('');
+      `).join("");
     }
 
     function renderSeasonBar() {
-      const bar = document.getElementById('seasonBar');
+      const bar = document.getElementById("seasonBar");
       bar.innerHTML = `
-        <button class="season-pill ${state.selectedSeasonFilter === 'all' ? 'active-pill' : ''}" data-season="all">Все 4 сезона</button>
-        ${SEASONS.map(s => `
-          <button class="season-pill ${state.selectedSeasonFilter === s.id ? 'active-pill' : ''}" data-season="${s.id}">
-            ${s.label}${s.id === state.activeSeason ? ' ★' : ''}
+        <button type="button" class="season-pill ${state.selectedSeasonFilter === "all" ? "active-pill" : ""}" data-season="all">Все 4 сезона</button>
+        ${SEASONS.map((s) => `
+          <button type="button" class="season-pill ${state.selectedSeasonFilter === s.id ? "active-pill" : ""}" data-season="${s.id}">
+            ${s.label}${s.id === state.activeSeason ? " ★" : ""}
           </button>
-        `).join('')}
+        `).join("")}
       `;
-      bar.querySelectorAll('.season-pill').forEach(btn => {
+      bar.querySelectorAll(".season-pill").forEach((btn) => {
         btn.onclick = () => {
           state.selectedSeasonFilter = btn.dataset.season;
           renderDrawer();
@@ -488,88 +557,102 @@
       });
     }
 
+    function renderItemMedia(item, isBoards) {
+      if (isBoards) {
+        return `
+          <div class="plaque-preview">
+            ${item.image ? `<img src="${esc(item.image)}" alt="${esc(item.title)}" onerror="this.style.display='none'" />` : `<span class="muted">Плашка 904×247</span>`}
+          </div>
+        `;
+      }
+      return `
+        <div class="cat-preview">
+          <img class="cat-base" src="${SHOP_CAT_BASE}" alt="Кот" onerror="this.style.display='none'" />
+          ${item.image ? `<img class="cat-layer" src="${esc(item.image)}" alt="${esc(item.title)}" onerror="this.style.display='none'" />` : ""}
+        </div>
+      `;
+    }
+
     function renderDrawer() {
-      const drawer = document.getElementById('drawer');
+      const drawer = document.getElementById("drawer");
       if (!state.activeDrawer) {
-        drawer.classList.remove('open');
+        drawer.classList.remove("open");
         return;
       }
-      drawer.classList.add('open');
-      document.getElementById('drawerTitle').textContent =
-        state.activeDrawer === 'costumes' ? 'Сундучок с костюмами' : 'Украсить дощечку';
+      drawer.classList.add("open");
+      const isBoards = state.activeDrawer === "boards";
+      document.getElementById("drawerTitle").textContent = isBoards ? "Украсить дощечку" : "Сундучок с костюмами";
 
-      const seasonControl = document.getElementById('activeSeasonControl');
-      const seasonSelect = document.getElementById('activeSeasonSelect');
       const canEdit = isStaffEditMode();
-      seasonControl.style.display = canEdit ? 'inline-flex' : 'none';
+      const seasonControl = document.getElementById("activeSeasonControl");
+      const seasonSelect = document.getElementById("activeSeasonSelect");
+      seasonControl.style.display = canEdit ? "inline-flex" : "none";
       seasonSelect.value = state.activeSeason;
 
       renderSeasonBar();
 
-      const seasonsToShow = state.selectedSeasonFilter === 'all'
+      const seasonsToShow = state.selectedSeasonFilter === "all"
         ? SEASONS
-        : SEASONS.filter(s => s.id === state.selectedSeasonFilter);
+        : SEASONS.filter((s) => s.id === state.selectedSeasonFilter);
 
       const grouped = state.dbItems.length ? normalizeDbItems(state.dbItems) : FALLBACK_CATALOG;
       const items = grouped[state.activeDrawer] || [];
-      const container = document.getElementById('catalogContainer');
-      const fallbackSrc = fallbackImageForKind(state.activeDrawer);
+      const container = document.getElementById("catalogContainer");
 
-      container.innerHTML = seasonsToShow.map(season => {
+      container.innerHTML = seasonsToShow.map((season) => {
         const isCurrent = season.id === state.activeSeason;
-        const seasonItems = items.filter(i => i.season === season.id);
+        const seasonItems = items.filter((i) => i.season === season.id);
         return `
-          <div class="season-block ${isCurrent ? '' : 'locked'}">
+          <div class="season-block ${isCurrent ? "" : "locked"}">
             <div class="season-header">
               <span>${season.label}</span>
-              <span class="tag">${isCurrent ? 'Текущий сезон — покупка доступна' : 'Не текущий сезон'}</span>
+              <span class="tag">${isCurrent ? "Текущий сезон — покупка доступна" : "Не текущий сезон"}</span>
             </div>
             <div class="items-grid">
-              ${seasonItems.map(item => {
+              ${seasonItems.length ? seasonItems.map((item) => {
                 const buttons = item.options
-                  ? item.options.map(opt => `
-                      <button class="btn" ${!isCurrent ? 'disabled' : ''} onclick="requestPurchase('${esc(item.title)} (${esc(opt.label)})', ${opt.price})">
-                        ${esc(opt.label)} · ${opt.price}
+                  ? item.options.map((opt) => `
+                      <button type="button" class="shop-btn" ${!isCurrent ? "disabled" : ""} onclick="requestPurchase('${esc(item.title)} (${esc(opt.label)})', ${Number(opt.price || 0)})">
+                        ${esc(opt.label)} · ${Number(opt.price || 0)}
                       </button>
-                    `).join('')
-                  : `<button class="btn" ${!isCurrent ? 'disabled' : ''} onclick="requestPurchase('${esc(item.title)}', ${item.price})">Запросить · ${item.price}</button>`;
+                    `).join("")
+                  : `<button type="button" class="shop-btn" ${!isCurrent ? "disabled" : ""} onclick="requestPurchase('${esc(item.title)}', ${Number(item.price || 0)})">Запросить · ${Number(item.price || 0)}</button>`;
 
-                const imgSrc = item.image || fallbackSrc;
                 const canEditCard = canEdit && state.dbItems.length > 0;
                 const editBtn = canEditCard
-                  ? `<button type="button" class="subtab-btn btn-sm" data-edit-shop-id="${esc(item.id)}">Править</button>`
-                  : '';
+                  ? `<button type="button" class="shop-btn shop-btn-ghost shop-btn-sm" data-edit-shop-id="${esc(item.id)}">Править</button>`
+                  : "";
 
                 return `
-                  <div class="item-card" style="${item.archived ? 'opacity:0.55;border-style:dashed;' : ''}">
+                  <div class="item-card" style="${item.archived ? "opacity:0.55;border-style:dashed;" : ""}">
                     <div>
-                      <img class="item-img" src="${esc(imgSrc)}" alt="${esc(item.title)}" onerror="if(this.dataset.fb){this.style.display='none'}else{this.dataset.fb='1';this.src='${esc(fallbackSrc)}'}" />
-                      <div class="item-title">${esc(item.title)}${item.archived ? ' <span class="badge">архив</span>' : ''}</div>
-                      <div class="item-meta">${esc(item.code || item.desc || '')}</div>
+                      ${renderItemMedia(item, isBoards)}
+                      <div class="item-title">${esc(item.title)}${item.archived ? ' <span class="shop-badge">архив</span>' : ""}</div>
+                      <div class="item-meta">${esc(item.code || item.desc || "")}</div>
                     </div>
                     <div>
                       <div class="price-row" style="margin-bottom:8px;">
-                        <img src="./assets/жемчуг.png" alt="" onerror="this.style.display='none'" />
-                        <span>${item.options ? item.options.map(o => o.price).join(' / ') : item.price}</span>
+                        <img src="./assets/pearls.png" alt="" onerror="this.style.display='none'" />
+                        <span>${item.options ? item.options.map((o) => Number(o.price || 0)).join(" / ") : Number(item.price || 0)}</span>
                       </div>
                       <div class="buy-actions">${buttons}${editBtn}</div>
                     </div>
                   </div>
                 `;
-              }).join('')}
+              }).join("") : `<div class="muted" style="font-size:0.9rem;">В этом сезоне пока нет позиций.</div>`}
             </div>
           </div>
         `;
-      }).join('');
+      }).join("");
 
       window.syncShopEditorButtons?.();
     }
 
-    window.requestPurchase = async function(title, price) {
+    window.requestPurchase = async function (title, price) {
       if (state.sb && state.user) {
-        const { error } = await state.sb.from('requests').insert({
+        const { error } = await state.sb.from("requests").insert({
           user_id: state.user.id,
-          kind: 'shop',
+          kind: "shop",
           target_id: title,
           details: `Покупка в магазине за ${price} жемчужин`
         });
@@ -582,8 +665,8 @@
         id: Date.now(),
         title: `Заявка на покупку: ${title}`,
         delta: -price,
-        status: 'pending',
-        date: 'только что'
+        status: "pending",
+        date: "только что"
       });
       renderWallet();
       alert(`Заявка на «${title}» отправлена в очередь модераторов/админов.`);
@@ -591,76 +674,86 @@
 
     async function loadShopFromDb() {
       if (!state.sb) return;
-      const res = await state.sb
-        .from('shop_items')
-        .select('*')
-        .order('sort_order', { ascending: true })
-        .order('id', { ascending: true });
-      if (!res.error && Array.isArray(res.data) && res.data.length) {
-        state.dbItems = res.data;
+      const [settingsRes, itemsRes] = await Promise.all([
+        state.sb.from("shop_settings").select("active_season").eq("id", "default").maybeSingle(),
+        state.sb.from("shop_items").select("*").order("sort_order", { ascending: true }).order("id", { ascending: true })
+      ]);
+      if (!settingsRes.error && settingsRes.data?.active_season) {
+        state.activeSeason = String(settingsRes.data.active_season).toLowerCase();
+        localStorage.setItem(SEASON_STORAGE_KEY, state.activeSeason);
+      }
+      if (!itemsRes.error && Array.isArray(itemsRes.data) && itemsRes.data.length) {
+        state.dbItems = itemsRes.data;
         window.initShopEditor?.(state.dbItems);
       }
     }
 
-    document.querySelectorAll('.hub-card').forEach(card => {
+    document.querySelectorAll(".hub-card").forEach((card) => {
       card.onclick = () => {
         const key = card.dataset.drawer;
         state.activeDrawer = state.activeDrawer === key ? null : key;
-        document.querySelectorAll('.hub-card').forEach(c => c.classList.toggle('open', c.dataset.drawer === state.activeDrawer));
+        document.querySelectorAll(".hub-card").forEach((c) => c.classList.toggle("open", c.dataset.drawer === state.activeDrawer));
         renderDrawer();
       };
     });
-    document.getElementById('closeDrawerBtn').onclick = () => {
+    document.getElementById("closeDrawerBtn").onclick = () => {
       state.activeDrawer = null;
-      document.querySelectorAll('.hub-card').forEach(c => c.classList.remove('open'));
+      document.querySelectorAll(".hub-card").forEach((c) => c.classList.remove("open"));
       renderDrawer();
     };
 
-    document.getElementById('activeSeasonSelect').onchange = (e) => {
+    document.getElementById("activeSeasonSelect").onchange = async (e) => {
       state.activeSeason = e.target.value;
       localStorage.setItem(SEASON_STORAGE_KEY, state.activeSeason);
+      if (state.sb && isStaffEditMode()) {
+        await state.sb.from("shop_settings").upsert({
+          id: "default",
+          active_season: state.activeSeason,
+          updated_at: new Date().toISOString()
+        });
+      }
       renderDrawer();
     };
 
-    const modal = document.getElementById('topupModal');
+    const modal = document.getElementById("topupModal");
     function renderSphereUI() {
-      const tabs = document.getElementById('sphereTabs');
-      const select = document.getElementById('sphereSelect');
+      const tabs = document.getElementById("sphereTabs");
+      const select = document.getElementById("sphereSelect");
       tabs.innerHTML = Object.entries(SPHERES).map(([k, v]) => `
-        <button type="button" class="sphere-tab ${state.activeSphere === k ? 'active' : ''}" data-s="${k}">${v.label}</button>
-      `).join('');
+        <button type="button" class="sphere-tab ${state.activeSphere === k ? "active" : ""}" data-s="${k}">${v.label}</button>
+      `).join("");
       select.innerHTML = Object.entries(SPHERES).map(([k, v]) => `
-        <option value="${k}" ${state.activeSphere === k ? 'selected' : ''}>${v.label}</option>
-      `).join('');
+        <option value="${k}" ${state.activeSphere === k ? "selected" : ""}>${v.label}</option>
+      `).join("");
 
       const cur = SPHERES[state.activeSphere];
-      document.getElementById('sphereRules').innerHTML = `
+      document.getElementById("sphereRules").innerHTML = `
         <strong>${cur.label}</strong>
-        <ul>${cur.rules.map(r => `<li>${r}</li>`).join('')}</ul>
+        <ul>${cur.rules.map((r) => `<li>${r}</li>`).join("")}</ul>
       `;
 
-      tabs.querySelectorAll('.sphere-tab').forEach(b => {
+      tabs.querySelectorAll(".sphere-tab").forEach((b) => {
         b.onclick = () => { state.activeSphere = b.dataset.s; renderSphereUI(); };
       });
       select.onchange = () => { state.activeSphere = select.value; renderSphereUI(); };
     }
 
-    document.getElementById('openTopupBtn').onclick = () => { renderSphereUI(); modal.classList.add('open'); };
-    document.getElementById('closeTopupBtn').onclick = () => modal.classList.remove('open');
-    modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+    document.getElementById("openTopupBtn").onclick = () => { renderSphereUI(); modal.classList.add("open"); };
+    document.getElementById("closeTopupBtn").onclick = () => modal.classList.remove("open");
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
 
-    document.getElementById('topupForm').onsubmit = async e => {
+    document.getElementById("topupForm").onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const amount = Number(fd.get('amount') || 1);
-      const sphereLabel = SPHERES[fd.get('sphere')]?.label || 'Пополнение';
-      const proofUrl = String(fd.get('proof_url') || '').trim();
-      const note = String(fd.get('note') || '').trim();
+      const amount = Number(fd.get("amount") || 1);
+      const sphereLabel = SPHERES[fd.get("sphere")]?.label || "Пополнение";
+      const proofUrl = String(fd.get("proof_url") || "").trim();
+      const note = String(fd.get("note") || "").trim();
 
       if (state.sb && state.user) {
-        const { error } = await state.sb.from('activity_logs').insert({
+        const { error } = await state.sb.from("activity_logs").insert({
           user_id: state.user.id,
-          kind: 'pearls_topup',
+          kind: "pearls_topup",
           summary: `[${sphereLabel}] +${amount} жемчужин. ${note} ${proofUrl}`.trim()
         });
         if (error) {
@@ -673,29 +766,29 @@
         id: Date.now(),
         title: `Пополнение (${sphereLabel})`,
         delta: +amount,
-        status: 'pending',
-        date: 'только что'
+        status: "pending",
+        date: "только что"
       });
       renderWallet();
-      modal.classList.remove('open');
+      modal.classList.remove("open");
       e.target.reset();
-      alert('Заявка на пополнение отправлена на проверку.');
+      alert("Заявка на пополнение отправлена на проверку.");
     };
 
-    document.addEventListener('portal:shop-updated', async (e) => {
+    document.addEventListener("portal:shop-updated", async (e) => {
       if (Array.isArray(e.detail)) state.dbItems = e.detail;
       else await loadShopFromDb();
       renderDrawer();
     });
 
-    document.addEventListener('portal:edit-mode-change', () => {
+    document.addEventListener("portal:edit-mode-change", () => {
       renderDrawer();
     });
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    document.addEventListener("DOMContentLoaded", async () => {
       try {
-        if (typeof initPortalPage === 'function') {
-          await initPortalPage('shop');
+        if (typeof initPortalPage === "function") {
+          await initPortalPage("shop");
         }
         state.sb = window.portal?.supabase || null;
         state.user = window.portal?.user || null;
@@ -704,8 +797,8 @@
           await loadShopFromDb();
         }
       } catch (err) {
-        console.warn('shop init:', err);
-        showNotice('Каталог работает в автономном режиме (используются базовые товары).');
+        console.warn("shop init:", err);
+        showNotice("Каталог работает в автономном режиме (используются базовые товары).");
       }
       renderWallet();
     });
