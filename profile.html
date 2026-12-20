@@ -1,358 +1,92 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Морское племя — Профиль</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Профиль — Морское племя</title>
   <link rel="stylesheet" href="./style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js"></script>
 </head>
 <body>
-  <header id="site-header"></header>
-  <main>
-    <div class="card">
-      <div id="profile-view">Загрузка профиля...</div>
-    </div>
+  <header class="topbar">
+    <a class="brand" href="./index.html">Морское племя</a>
+    <nav class="nav">
+      <a href="./index.html">Главная</a>
+      <a href="./profile.html" class="active">Профиль</a>
+      <a href="./players.html">Игроки</a>
+      <a href="./medals.html">Медали</a>
+      <a href="./shop.html">Магазин</a>
+      <a href="./schedule.html">Расписание</a>
+      <a href="./admin.html">Админка</a>
+    </nav>
+  </header>
 
-    <div class="card" id="avatar-upload-card" style="display:none;">
-      <h3>Смена аватара (через модерацию)</h3>
-      <p class="muted">Файл сначала попадает в очередь проверки. На текущем аватаре изменения появятся после одобрения.</p>
-      <form id="avatar-upload-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-        <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" required />
-        <button type="submit" class="btn">Отправить на проверку</button>
+  <main class="container">
+    <section class="hero-card">
+      <h1 style="margin:0 0 12px;">Профиль игрока</h1>
+      <form id="profile-form" style="display:grid;gap:10px;max-width:520px;">
+        <label>Имя персонажа <input type="text" id="p-name" /></label>
+        <label>ID CatWar <input type="text" id="p-cwid" /></label>
+        <label>Ссылка на ВК <input type="url" id="p-vk" placeholder="https://vk.com/..." /></label>
+        <button type="submit" class="btn-sea">Сохранить профиль</button>
+        <div id="p-status" class="muted"></div>
       </form>
-      <p id="avatar-status" class="muted" style="margin-top:8px;"></p>
-    </div>
+    </section>
 
-    <section id="report-forms" class="card" style="display:none;">
-      <h3>Отпись прогресса и запросы</h3>
-      <div class="subtabs" id="form-mode-tabs">
-        <button type="button" class="subtab-btn active" data-mode="progress">Прогресс в медаль</button>
-        <button type="button" class="subtab-btn" data-mode="pearls">Отпись на жемчуг</button>
-        <button type="button" class="subtab-btn" data-mode="request">Запрос медали / покупки</button>
-      </div>
-
-      <form id="form-medal-progress" class="grid-2" style="gap:12px;">
-        <div>
-          <label for="prog-medal">Медаль (самостоятельная отпись)</label>
-          <select id="prog-medal" required></select>
-        </div>
-        <div id="parent-metric-wrap" style="display:none;">
-          <label for="prog-metric-key">Показатель «Лучшего родителя»</label>
-          <select id="prog-metric-key">
-            <option value="unique_kittens">Уникальные котята</option>
-            <option value="mentees_count">Подопечные (до посвящения)</option>
-          </select>
-        </div>
-        <div>
-          <label for="prog-delta">Прирост (сколько прибавить)</label>
-          <input id="prog-delta" type="number" step="0.5" min="0.5" required placeholder="Например: 12" />
-        </div>
-        <div>
-          <label for="prog-proof">Ссылка на скрин / пост (необязательно)</label>
-          <input id="prog-proof" type="url" placeholder="https://..." />
-        </div>
-        <div style="grid-column:1 / -1;">
-          <label for="prog-summary">Краткое описание</label>
-          <input id="prog-summary" type="text" required placeholder="Например: 12 трав с дна, скрин в ЛС" />
-        </div>
-        <div style="grid-column:1 / -1;">
-          <button type="submit" class="btn">Отправить прогресс</button>
-        </div>
-      </form>
-
-      <form id="form-pearls-log" class="grid-2" style="gap:12px;display:none;">
-        <div>
-          <label for="pearl-kind">Сфера</label>
-          <select id="pearl-kind">
-            <option value="resources">Сдача ресурсов / баффов</option>
-            <option value="teams">Команды и острова</option>
-            <option value="combat">Боевая сфера</option>
-            <option value="art">Творчество</option>
-          </select>
-        </div>
-        <div>
-          <label for="pearl-delta">Запрашиваемые жемчужины</label>
-          <input id="pearl-delta" type="number" min="1" required placeholder="Например: 2" />
-        </div>
-        <div style="grid-column:1 / -1;">
-          <label for="pearl-summary">Что выполнено (без смешивания сфер)</label>
-          <input id="pearl-summary" type="text" required placeholder="Например: 4 охоты / 1 редкий бафф" />
-        </div>
-        <div style="grid-column:1 / -1;">
-          <button type="submit" class="btn">Отправить отпись на жемчуг</button>
-        </div>
-      </form>
-
-      <form id="form-request" class="grid-2" style="gap:12px;display:none;">
-        <div>
-          <label for="req-kind">Тип запроса</label>
-          <select id="req-kind">
-            <option value="medal">Выдача медали</option>
-            <option value="shop">Покупка в магазине</option>
-          </select>
-        </div>
-        <div>
-          <label for="req-target">Код медали или название товара</label>
-          <input id="req-target" type="text" required placeholder="Например: 3293 (II ст.)" />
-        </div>
-        <div style="grid-column:1 / -1;">
-          <label for="req-details">Комментарий / подтверждение старшего воина</label>
-          <input id="req-details" type="text" placeholder="Укажите степень, срок костюма или ник подтверждающего" />
-        </div>
-        <div style="grid-column:1 / -1;">
-          <button type="submit" class="btn">Отправить запрос</button>
-        </div>
-      </form>
-
-      <p id="report-status" class="muted" style="margin-top:10px;"></p>
-
-      <h4 style="margin-top:18px;">Мои последние отписи прогресса</h4>
-      <div id="my-progress-logs" class="shelf-grid"></div>
+    <section class="hero-card" style="margin-top:16px;">
+      <h2 style="margin:0 0 10px;">Мои медали</h2>
+      <div id="my-medals" class="medals-grid"></div>
     </section>
   </main>
-  <footer id="site-footer"></footer>
 
-  <script>
-    async function initReportForms(sb, user) {
-      const statusEl = document.getElementById("report-status");
-      const medalSel = document.getElementById("prog-medal");
-      const parentWrap = document.getElementById("parent-metric-wrap");
+  <footer class="footer">
+    Сайт создан Лавиной · При поддержке Океана и Малого круга · Дизайн разрабатывал Карп · Верил в нас Вереск
+  </footer>
 
-      const params = new URLSearchParams(location.search);
-      const kindParam = params.get("kind");
-      const targetParam = params.get("target");
+  <script type="module">
+    import { sb, initPortalPage, escapeHtml } from "./app.js";
+    const session = await initPortalPage?.();
+    const uid = session?.user?.id;
+    const statusEl = document.getElementById("p-status");
 
-      function switchMode(mode) {
-        document.querySelectorAll("#form-mode-tabs .subtab-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.mode === mode);
-        });
-        document.getElementById("form-medal-progress").style.display = mode === "progress" ? "grid" : "none";
-        document.getElementById("form-pearls-log").style.display = mode === "pearls" ? "grid" : "none";
-        document.getElementById("form-request").style.display = mode === "request" ? "grid" : "none";
+    if (uid) {
+      const { data: prof } = await sb.from("profiles").select("*").eq("id", uid).maybeSingle();
+      if (prof) {
+        document.getElementById("p-name").value = prof.display_name || "";
+        document.getElementById("p-cwid").value = prof.cw_id || "";
+        document.getElementById("p-vk").value = prof.vk_url || "";
       }
 
-      document.querySelectorAll("#form-mode-tabs .subtab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => switchMode(btn.dataset.mode));
-      });
+      const { data: prog } = await sb
+        .from("medal_progress")
+        .select("medal_code,progress,medals(title,image_path,tier_1)")
+        .eq("user_id", uid);
 
-      if (kindParam === "medal") {
-        switchMode("request");
-        document.getElementById("req-kind").value = "medal";
-        if (targetParam) document.getElementById("req-target").value = targetParam;
-      }
-
-      const { data: selfMedals } = await sb
-        .from("medals")
-        .select("code,title")
-        .eq("self_reportable", true)
-        .order("title");
-
-      medalSel.innerHTML = (selfMedals || []).map((m) =>
-        `<option value="${escapeHtml(m.code)}">#${escapeHtml(m.code)} — ${escapeHtml(m.title)}</option>`
-      ).join("");
-
-      if (targetParam && [...medalSel.options].some((o) => o.value === targetParam)) {
-        medalSel.value = targetParam;
-      }
-
-      const syncParentField = () => {
-        parentWrap.style.display = medalSel.value === "3311" ? "block" : "none";
-      };
-      medalSel.addEventListener("change", syncParentField);
-      syncParentField();
-
-      async function renderMyLogs() {
-        const box = document.getElementById("my-progress-logs");
-        const { data } = await sb
-          .from("medal_progress_logs")
-          .select("id,medal_code,delta,metric_key,summary,status,created_at")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(12);
-
-        if (!data?.length) {
-          box.innerHTML = '<div class="mini-card muted">Пока нет отписей прогресса.</div>';
-          return;
-        }
-
-        const statusLabel = { pending: "На проверке", approved: "Одобрено", rejected: "Отклонено" };
-        box.innerHTML = data.map((r) => `
-          <div class="mini-card">
-            <span class="badge">${escapeHtml(statusLabel[r.status] || r.status)}</span>
-            <div style="margin-top:6px;"><strong>#${escapeHtml(r.medal_code)}</strong> · +${Number(r.delta)}</div>
-            <div class="muted">${escapeHtml(r.summary || "")}</div>
-          </div>
-        `).join("");
-      }
-
-      document.getElementById("form-medal-progress").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const medalCode = medalSel.value;
-        const metricKey = medalCode === "3311" ? document.getElementById("prog-metric-key").value : "default";
-        const delta = Number(document.getElementById("prog-delta").value);
-        const proofUrl = document.getElementById("prog-proof").value.trim();
-        const summary = document.getElementById("prog-summary").value.trim();
-
-        const { error } = await sb.from("medal_progress_logs").insert({
-          user_id: user.id,
-          medal_code: medalCode,
-          metric_key: metricKey,
-          delta,
-          proof_url: proofUrl,
-          summary,
-          status: "pending"
-        });
-
-        statusEl.textContent = error ? `Ошибка: ${error.message}` : "Отпись прогресса отправлена на проверку.";
-        if (!error) {
-          e.target.reset();
-          syncParentField();
-          await renderMyLogs();
-        }
-      });
-
-      document.getElementById("form-pearls-log").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const { error } = await sb.from("activity_logs").insert({
-          user_id: user.id,
-          kind: document.getElementById("pearl-kind").value,
-          pearls_delta: Number(document.getElementById("pearl-delta").value),
-          summary: document.getElementById("pearl-summary").value.trim(),
-          status: "pending"
-        });
-        statusEl.textContent = error ? `Ошибка: ${error.message}` : "Отпись на жемчуг отправлена.";
-        if (!error) e.target.reset();
-      });
-
-      document.getElementById("form-request").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const { error } = await sb.from("requests").insert({
-          user_id: user.id,
-          kind: document.getElementById("req-kind").value,
-          target_id: document.getElementById("req-target").value.trim(),
-          details: document.getElementById("req-details").value.trim(),
-          status: "pending"
-        });
-        statusEl.textContent = error ? `Ошибка: ${error.message}` : "Запрос отправлен.";
-        if (!error) e.target.reset();
-      });
-
-      await renderMyLogs();
-    }
-
-    document.addEventListener("DOMContentLoaded", async () => {
-      await initPortalPage("profile");
-      const sb = window.portal.supabase;
-      const user = window.portal.user;
-      const view = document.getElementById("profile-view");
-      if (!sb) return;
-
-      if (!user) {
-        view.innerHTML = '<h2>Профиль</h2><p class="muted">Войдите через <a href="./auth.html">вход/регистрацию</a>.</p>';
-        return;
-      }
-
-      const params = new URLSearchParams(location.search);
-      const targetId = params.get("id") || user.id;
-      const isOwn = targetId === user.id;
-
-      const { data: profile, error } = await sb.from("profiles").select("*").eq("id", targetId).maybeSingle();
-      if (error || !profile) {
-        view.innerHTML = `<h2>Профиль</h2><p class="muted">Профиль не найден.</p>`;
-        return;
-      }
-
-      const [{ data: userMedals }, { data: ledger }, progLogsRes, pearlLogsRes, reqsRes, avReqsRes] = await Promise.all([
-        sb.from("user_medals").select("medal_code,degree").eq("user_id", targetId),
-        sb.from("pearls_ledger").select("delta,reason,created_at").eq("user_id", targetId).order("created_at", { ascending: false }).limit(8),
-        sb.from("medal_progress_logs").select("status").eq("user_id", targetId),
-        sb.from("activity_logs").select("status").eq("user_id", targetId),
-        sb.from("requests").select("status").eq("user_id", targetId),
-        sb.from("avatar_requests").select("status").eq("user_id", targetId)
-      ]);
-
-      const allStatuses = [
-        ...(progLogsRes.data || []),
-        ...(pearlLogsRes.data || []),
-        ...(reqsRes.data || []),
-        ...(avReqsRes.data || [])
-      ];
-      const cntPending = allStatuses.filter((r) => r.status === "pending").length;
-      const cntApproved = allStatuses.filter((r) => r.status === "approved").length;
-      const cntRejected = allStatuses.filter((r) => r.status === "rejected").length;
-
-      const vkUrl = profile.vk_url ? normalizeVkUrl(profile.vk_url) : "";
-      const vkHtml = vkUrl
-        ? `<a href="${escapeHtml(vkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(profile.vk_url)}</a>`
-        : '<span class="muted">не указан</span>';
-
-      const medalsHtml = (userMedals || []).length
-        ? userMedals.map((m) => `<span class="badge">#${escapeHtml(m.medal_code)}${m.degree ? ` (${escapeHtml(m.degree)})` : ""}</span>`).join(" ")
-        : '<span class="muted">Медалей пока нет.</span>';
-
-      const ledgerHtml = (ledger || []).length
-        ? ledger.map((x) => `<div class="mini-card"><strong>${x.delta > 0 ? "+" : ""}${Number(x.delta)} 🫧</strong> — ${escapeHtml(x.reason)}</div>`).join("")
-        : '<div class="mini-card muted">История операций пуста.</div>';
-
-      view.innerHTML = `
-        <div class="profile-layout">
-          <div>
-            <img src="${escapeHtml(profile.avatar_url || "./medals/3265.png")}" alt="Аватар" class="avatar-100x150" onerror="this.style.opacity=0.4" />
-          </div>
-          <div>
-            <h2 style="margin:0;">${escapeHtml(profile.nickname || "Игрок")}</h2>
-            <div class="muted">ID: ${escapeHtml(profile.catwar_id || "—")} · Роль: <span class="badge">${escapeHtml(profile.role || "member")}</span></div>
-            <div style="margin-top:8px;">ВКонтакте: ${vkHtml}</div>
-            <div style="margin-top:6px;">🫧 Баланс: <strong>${Number(profile.pearls || 0)}</strong></div>
-            ${profile.quote ? `<blockquote style="margin:10px 0 0;">«${escapeHtml(profile.quote)}»</blockquote>` : ""}
-            <div class="muted" style="margin-top:10px;">
-              Заявки: Ожидает (${cntPending}) · Одобрено (${cntApproved}) · Отклонено (${cntRejected})
+      document.getElementById("my-medals").innerHTML = (prog || []).map((row) => `
+        <article class="medal-card">
+          <div class="medal-head">
+            <div class="medal-icon-wrap">
+              <img src="${escapeHtml(row.medals?.image_path || `./medals/${row.medal_code}.png`)}" onerror="this.src='./medals/placeholder.png'" width="42" height="42" alt="" />
+            </div>
+            <div>
+              <div class="medal-code">#${escapeHtml(row.medal_code)}</div>
+              <div class="medal-title">${escapeHtml(row.medals?.title || "Медаль")}</div>
+              <div class="muted">Прогресс: ${Number(row.progress || 0)}</div>
             </div>
           </div>
-        </div>
+        </article>
+      `).join("") || '<div class="muted">Пока нет открытых медалей.</div>';
+    }
 
-        <div class="grid-3" style="margin-top:16px;">
-          <div class="mini-card"><strong>Котячья дощечка</strong><div class="muted">${escapeHtml(profile.board_cat || "—")}</div></div>
-          <div class="mini-card"><strong>Командная дощечка</strong><div class="muted">${escapeHtml(profile.board_team || "—")}</div></div>
-          <div class="mini-card"><strong>Островная дощечка</strong><div class="muted">${escapeHtml(profile.board_island || "—")}</div></div>
-        </div>
-
-        <div style="margin-top:16px;">
-          <h4>Мои медали</h4>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">${medalsHtml}</div>
-        </div>
-
-        <div style="margin-top:16px;">
-          <h4>История жемчужин</h4>
-          <div class="shelf-grid">${ledgerHtml}</div>
-        </div>
-      `;
-
-      if (isOwn) {
-        document.getElementById("avatar-upload-card").style.display = "block";
-        document.getElementById("report-forms").style.display = "block";
-
-        document.getElementById("avatar-upload-form").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const statusEl = document.getElementById("avatar-status");
-          const file = document.getElementById("avatar-file").files?.[0];
-          if (!file) return;
-          const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-          const path = `${user.id}/${Date.now()}.${ext}`;
-          const { error: upErr } = await sb.storage.from("avatar-pending").upload(path, file, { upsert: false });
-          if (upErr) {
-            statusEl.textContent = `Ошибка загрузки: ${upErr.message}`;
-            return;
-          }
-          const { error: reqErr } = await sb.from("avatar_requests").insert({ user_id: user.id, pending_path: path, status: "pending" });
-          statusEl.textContent = reqErr ? `Ошибка заявки: ${reqErr.message}` : "Аватар отправлен на проверку.";
-          if (!reqErr) e.target.reset();
-        });
-
-        await initReportForms(sb, user);
-      }
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!uid) return;
+      const { error } = await sb.from("profiles").upsert({
+        id: uid,
+        display_name: document.getElementById("p-name").value.trim(),
+        cw_id: document.getElementById("p-cwid").value.trim(),
+        vk_url: document.getElementById("p-vk").value.trim()
+      });
+      statusEl.textContent = error ? `Ошибка: ${error.message}` : "Сохранено.";
     });
   </script>
 </body>
