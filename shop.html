@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Магазин</title>
   <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -29,22 +30,21 @@
       line-height: 1.5;
     }
 
-    .topbar {
+    /* Стилизуем шапку, которую собирает app.js в #site-header */
+    #site-header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 24px;
+      padding: 12px 24px;
       background: #fff;
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 20;
     }
-    .brand { font-weight: 700; color: var(--accent-dark); font-size: 1.1rem; }
-    .nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .nav a {
+    #site-header a {
       text-decoration: none;
       color: var(--ink);
       padding: 6px 12px;
@@ -52,7 +52,20 @@
       background: var(--bg);
       font-size: 0.92rem;
     }
-    .nav a.active, .nav a:hover { background: var(--accent); color: #fff; }
+    #site-header a:hover, #site-header a.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    #site-header button {
+      border: 1px solid var(--border);
+      background: #fff8fa;
+      color: var(--ink);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
 
     .container { max-width: 1060px; margin: 24px auto; padding: 0 16px 48px; }
 
@@ -275,7 +288,7 @@
       font: inherit;
     }
 
-    footer {
+    #site-footer {
       text-align: center;
       color: var(--muted);
       font-size: 0.86rem;
@@ -284,24 +297,13 @@
   </style>
 </head>
 <body>
-  <header class="topbar" id="site-header">
-    <div class="brand">Морское племя</div>
-    <nav class="nav">
-      <a href="index.html">Главная</a>
-      <a href="profile.html">Профиль</a>
-      <a href="players.html">Игроки</a>
-      <a href="medals.html">Медали</a>
-      <a href="shop.html" class="active">Магазин</a>
-      <a href="schedule.html">Расписание</a>
-      <a href="admin.html">Админка</a>
-    </nav>
-  </header>
+  <header id="site-header"></header>
 
   <main class="container">
     <section class="wallet-banner">
       <div class="wallet-top">
         <div class="balance-box">
-          <img src="assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
+          <img src="./assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
           <div>
             <div class="balance-label">Ваш баланс жемчужин</div>
             <div class="balance-value" id="balanceValue">0</div>
@@ -324,12 +326,12 @@
 
     <section class="hub-grid">
       <div class="hub-card open" data-drawer="costumes">
-        <img src="assets/костюмы.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
+        <img src="./assets/костюмы.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
         <h2>Открыть сундучок с костюмами</h2>
         <p>Сезонные костюмы с выбором срока выдачи</p>
       </div>
       <div class="hub-card" data-drawer="boards">
-        <img src="assets/дощечка.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
+        <img src="./assets/дощечка.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
         <h2>Украсить дощечку</h2>
         <p>Сезонные статусы и оформление плашек</p>
       </div>
@@ -565,7 +567,7 @@
                       </div>
                       <div>
                         <div class="price-row" style="margin-bottom:8px;">
-                          <img src="assets/жемчуг.png" alt="" onerror="this.style.display='none'" />
+                          <img src="./assets/жемчуг.png" alt="" onerror="this.style.display='none'" />
                           <span>${opts ? opts.map((o) => Number(o.price ?? basePrice)).join(" / ") : basePrice}</span>
                         </div>
                         <div class="buy-actions">
