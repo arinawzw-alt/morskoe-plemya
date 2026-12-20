@@ -76,17 +76,163 @@
       justify-content: space-between;
       margin-bottom: 14px;
     }
-    .shop-table-wrap { overflow: auto; }
-    .shop-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.92rem;
+
+    /* Магазин в админке: единый стиль с витриной */
+    .shop-wallet-banner {
+      background: #fff8fa;
+      border: 2px solid #f0d4df;
+      border-radius: 20px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
     }
-    .shop-table th, .shop-table td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: top;
+    .shop-wallet-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .shop-balance-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .shop-balance-box img { width: 40px; height: 40px; object-fit: contain; }
+    .shop-balance-val { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+    .shop-panels-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .shop-panel-card {
+      background: #fff;
+      border: 1px solid #f0d4df;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .shop-ledger-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed #f0d4df;
+    }
+    .shop-ledger-list {
+      display: grid;
+      gap: 6px;
+      max-height: 230px;
+      overflow: auto;
+      margin-top: 8px;
+    }
+    .shop-ledger-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #f0d4df;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.88rem;
+    }
+    .shop-hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .shop-hub-card {
+      background: #fff8fa;
+      border: 2px solid #f0d4df;
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .shop-hub-card.active { border-color: #d96b94; }
+    .shop-hub-card img { height: 92px; object-fit: contain; margin-bottom: 6px; }
+    .shop-season-block {
+      background: #fff;
+      border: 1px solid #f0d4df;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .shop-season-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+    .shop-costumes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px 36px;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      .shop-costumes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    }
+    .shop-boards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .shop-costume-slot {
+      text-align: center;
+      padding: 6px 4px;
+      background: transparent;
+      border: none;
+    }
+    .shop-costume-slot.empty-slot {
+      border: 1px dashed #e3c2cf;
+      border-radius: 14px;
+      background: rgba(255, 248, 250, 0.55);
+      padding: 10px 6px;
+    }
+    .shop-board-slot {
+      text-align: center;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid #f0d4df;
+      background: #fff8fa;
+    }
+    .shop-cat-preview {
+      position: relative;
+      width: 100px;
+      height: 150px;
+      margin: 0 auto 8px;
+    }
+    .shop-cat-preview img {
+      position: absolute;
+      inset: 0;
+      width: 100px;
+      height: 150px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .shop-cat-preview .cat-base { z-index: 1; }
+    .shop-cat-preview .cat-layer { z-index: 2; }
+    .shop-board-img {
+      width: 100%;
+      max-height: 96px;
+      object-fit: contain;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .shop-slot-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 6px;
     }
   </style>
 </head>
@@ -256,32 +402,91 @@
       </div>
 
       <div id="sub-shop" style="display:none;">
-        <div class="shop-toolbar">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <label for="shop-active-season" style="margin:0;">Активный сезон:</label>
-            <select id="shop-active-season" style="max-width:170px;">
-              <option value="spring">Весна</option>
-              <option value="summer">Лето</option>
-              <option value="autumn">Осень</option>
-              <option value="winter">Зима</option>
-            </select>
-            <button type="button" class="btn" id="shop-save-season-btn">Сохранить сезон</button>
+        <div class="shop-wallet-banner">
+          <div class="shop-wallet-top">
+            <div class="shop-balance-box">
+              <img src="./assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
+              <div>
+                <div class="muted" style="font-size:0.84rem;">Жемчуг всего сайта (по логу операций)</div>
+                <div class="shop-balance-val" id="shop-total-pearls">0</div>
+              </div>
+            </div>
+
+            <div class="shop-toolbar" style="margin:0;">
+              <label for="shop-active-season" style="margin:0;">Активный сезон:</label>
+              <select id="shop-active-season" style="max-width:150px;">
+                <option value="spring">Весна</option>
+                <option value="summer">Лето</option>
+                <option value="autumn">Осень</option>
+                <option value="winter">Зима</option>
+              </select>
+              <button type="button" class="btn" id="shop-save-season-btn">Сохранить сезон</button>
+            </div>
           </div>
 
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <select id="shop-filter-section" style="max-width:190px;">
-              <option value="all">Все разделы</option>
-              <option value="costumes">Костюмы</option>
-              <option value="boards">Доски / плашки</option>
-            </select>
-            <select id="shop-filter-season" style="max-width:170px;">
-              <option value="all">Все сезоны</option>
-              <option value="spring">Весна</option>
-              <option value="summer">Лето</option>
-              <option value="autumn">Осень</option>
-              <option value="winter">Зима</option>
-            </select>
-            <button type="button" class="btn" id="shop-new-btn">+ Новая позиция</button>
+          <div class="shop-panels-2">
+            <div class="shop-panel-card">
+              <strong>Пополнение / списание баланса игроку</strong>
+              <div class="grid-3" style="margin-top:8px;">
+                <div>
+                  <label for="shop-player-select">Игрок</label>
+                  <select id="shop-player-select"></select>
+                </div>
+                <div>
+                  <label for="shop-pearl-delta">Дельта (можно −)</label>
+                  <input id="shop-pearl-delta" type="number" step="1" value="5" />
+                </div>
+                <div>
+                  <label for="shop-pearl-reason">Причина</label>
+                  <input id="shop-pearl-reason" type="text" placeholder="Патрули / бонус" />
+                </div>
+              </div>
+              <button type="button" class="btn" id="shop-adjust-pearls-btn" style="margin-top:8px;">Применить к балансу</button>
+            </div>
+
+            <div class="shop-panel-card">
+              <strong>Управление каталогом</strong>
+              <div class="muted" style="margin-top:6px;">
+                В костюмах каждого сезона всегда минимум 3 ячейки в ряд. Кнопка «+ Ещё ячейка» добавляет слоты.
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <select id="shop-filter-season" style="max-width:160px;">
+                  <option value="all">Все 4 сезона</option>
+                  <option value="spring">Весна</option>
+                  <option value="summer">Лето</option>
+                  <option value="autumn">Осень</option>
+                  <option value="winter">Зима</option>
+                </select>
+                <button type="button" class="btn" id="shop-new-btn">+ Новая позиция</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="shop-ledger-head">
+            <strong>Лог всех операций жемчуга всего сайта</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input id="shop-ledger-search" type="search" placeholder="Поиск по игроку/описанию..." style="max-width:220px;" />
+              <select id="shop-ledger-kind" style="max-width:160px;">
+                <option value="all">Все операции</option>
+                <option value="topup">Пополнения</option>
+                <option value="purchase">Покупки</option>
+                <option value="admin_adjust">Ручные правки</option>
+              </select>
+            </div>
+          </div>
+          <div class="shop-ledger-list" id="shop-ledger-list"></div>
+        </div>
+
+        <div class="shop-hub-grid">
+          <div class="shop-hub-card active" data-shop-section-tab="costumes">
+            <img src="./assets/костюмагаз.png" alt="Сундучок с костюмами" onerror="this.style.display='none'" />
+            <div><strong>Открыть сундучок с костюмами</strong></div>
+            <div class="muted">Всегда 3 ячейки в ряд · слои 100×150</div>
+          </div>
+          <div class="shop-hub-card" data-shop-section-tab="boards">
+            <img src="./assets/доскамагаз.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
+            <div><strong>Украсить дощечку</strong></div>
+            <div class="muted">Сезонные плашки и статусы</div>
           </div>
         </div>
 
@@ -320,8 +525,8 @@
               <input id="shop-desc" type="text" placeholder="ID 8163 / Смена стиля навсегда" />
             </div>
             <div>
-              <label for="shop-image">Картинка (image_url)</label>
-              <input id="shop-image" type="text" placeholder="./assets/костюмы.png" />
+              <label for="shop-image">Слой костюма 100×150 / картинка (image_url)</label>
+              <input id="shop-image" type="text" placeholder="./assets/зимадоска.png" />
             </div>
           </div>
 
@@ -351,21 +556,7 @@
           </div>
         </div>
 
-        <div class="shop-table-wrap">
-          <table class="shop-table">
-            <thead>
-              <tr>
-                <th>Раздел</th>
-                <th>Сезон</th>
-                <th>Позиция</th>
-                <th>Цена / сроки</th>
-                <th>Статус</th>
-                <th>Действия</th>
-              </tr>
-            </thead>
-            <tbody id="shop-table-body"></tbody>
-          </table>
-        </div>
+        <div id="shop-catalog-view"></div>
         <p id="shop-admin-status" class="muted" style="margin-top:10px;"></p>
       </div>
     </div>
@@ -375,8 +566,14 @@
   <script>
     const MEDAL_EDITOR_ROLES = new Set(["создатель", "хранитель моря", "командир", "глава"]);
     const CREATOR_ROLES = new Set(["создатель"]);
-    const SHOP_SEASONS = { spring: "Весна", summer: "Лето", autumn: "Осень", winter: "Зима" };
-    const SHOP_SECTIONS = { costumes: "Костюмы", boards: "Доски / плашки" };
+    const SHOP_SEASONS = [
+      { id: "spring", label: "Весна" },
+      { id: "summer", label: "Лето" },
+      { id: "autumn", label: "Осень" },
+      { id: "winter", label: "Зима" }
+    ];
+    const SHOP_CAT_BASE = "./assets/альб.png";
+    const MIN_COSTUME_SLOTS = 3;
 
     function normalizeRole(role) {
       return String(role || "").trim().toLowerCase();
@@ -427,7 +624,10 @@
 
       let shopItemsCache = [];
       let shopActiveSeason = "spring";
+      let shopActiveSectionTab = "costumes";
       let editingShopItemId = null;
+      let shopLedgerCache = [];
+      const extraCostumeSlots = JSON.parse(localStorage.getItem("mp_shop_extra_slots") || "{}");
 
       function setMedalStatus(text) {
         document.getElementById("medal-admin-status").textContent = text || "";
@@ -663,7 +863,57 @@
         }
       });
 
-      // --- МАГАЗИН ---
+      // --- МАГАЗИН (единый стиль + лог жемчуга всего сайта + 3 слота костюмов по умолчанию) ---
+      function fillShopPlayerSelect() {
+        const sel = document.getElementById("shop-player-select");
+        if (!sel) return;
+        sel.innerHTML = profilesCache.map((p) => {
+          const cw = p.catwar_id ? ` (${p.catwar_id})` : "";
+          return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nickname || "Без ника")}${escapeHtml(cw)}</option>`;
+        }).join("");
+      }
+
+      function renderShopLedger() {
+        const q = (document.getElementById("shop-ledger-search").value || "").trim().toLowerCase();
+        const kind = document.getElementById("shop-ledger-kind").value;
+        const profileMap = new Map(profilesCache.map((p) => [p.id, p.nickname || p.catwar_id || p.id]));
+
+        const rows = shopLedgerCache.filter((r) => {
+          if (kind !== "all" && r.kind !== kind) return false;
+          if (!q) return true;
+          const nick = String(profileMap.get(r.user_id) || "").toLowerCase();
+          const summary = String(r.summary || "").toLowerCase();
+          return nick.includes(q) || summary.includes(q) || String(r.user_id || "").toLowerCase().includes(q);
+        });
+
+        const total = shopLedgerCache
+          .filter((r) => r.status === "approved")
+          .reduce((acc, r) => acc + Number(r.pearls_delta || 0), 0);
+        document.getElementById("shop-total-pearls").textContent = total;
+
+        const list = document.getElementById("shop-ledger-list");
+        list.innerHTML = rows.length
+          ? rows.map((r) => {
+              const delta = Number(r.pearls_delta || 0);
+              const name = profileMap.get(r.user_id) || r.user_id || "—";
+              const sign = delta >= 0 ? "+" : "";
+              const dt = r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : "";
+              return `
+                <div class="shop-ledger-row">
+                  <div>
+                    <strong>${escapeHtml(name)}</strong> · ${escapeHtml(r.summary || r.kind || "операция")}
+                    <span class="muted">${dt ? ` · ${escapeHtml(dt)}` : ""}</span>
+                  </div>
+                  <div>
+                    <strong style="color:${delta >= 0 ? "#2f7d5b" : "#a8384b"};">${sign}${delta}</strong>
+                    <span class="badge" style="margin-left:6px;">${escapeHtml(r.status || "approved")}</span>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : '<div class="muted">Операций по фильтру пока нет.</div>';
+      }
+
       function toggleShopSectionFields() {
         const sec = document.getElementById("shop-section").value;
         document.getElementById("shop-board-price-wrap").style.display = sec === "boards" ? "" : "none";
@@ -684,19 +934,20 @@
         list.appendChild(row);
       }
 
-      function openShopForm(item = null) {
+      function openShopForm(item = null, presetSection = null, presetSeason = null, presetSort = 0) {
         editingShopItemId = item ? item.id : null;
         document.getElementById("shop-item-form").style.display = "block";
         document.getElementById("shop-form-title").textContent = item
           ? `Редактирование: ${item.title}`
           : "Новая позиция магазина";
 
-        document.getElementById("shop-section").value = item?.section || "costumes";
-        document.getElementById("shop-season").value = item?.season || shopActiveSeason;
-        document.getElementById("shop-sort").value = item?.sort_order ?? 0;
+        const sec = item?.section || presetSection || shopActiveSectionTab || "costumes";
+        document.getElementById("shop-section").value = sec;
+        document.getElementById("shop-season").value = item?.season || presetSeason || shopActiveSeason;
+        document.getElementById("shop-sort").value = item?.sort_order ?? presetSort ?? 0;
         document.getElementById("shop-title").value = item?.title || "";
         document.getElementById("shop-desc").value = item?.code_or_desc || "";
-        document.getElementById("shop-image").value = item?.image_url || "";
+        document.getElementById("shop-image").value = item?.image_url || (sec === "boards" ? "./assets/зимадоска.png" : "");
         document.getElementById("shop-price").value = item?.price ?? 35;
         document.getElementById("shop-active").checked = item ? Boolean(item.is_active) : true;
 
@@ -709,55 +960,112 @@
         toggleShopSectionFields();
       }
 
-      function renderShopTable() {
-        const secFilter = document.getElementById("shop-filter-section").value;
-        const seaFilter = document.getElementById("shop-filter-season").value;
-        const tbody = document.getElementById("shop-table-body");
+      function getCostumeSlotCount(seasonId, realCount) {
+        const extra = Number(extraCostumeSlots[seasonId] || 0);
+        return Math.max(MIN_COSTUME_SLOTS, realCount) + extra;
+      }
 
-        const rows = shopItemsCache.filter((it) =>
-          (secFilter === "all" || it.section === secFilter) &&
-          (seaFilter === "all" || it.season === seaFilter)
-        );
+      function renderShopCatalogView() {
+        const seasonFilter = document.getElementById("shop-filter-season").value;
+        const seasons = seasonFilter === "all"
+          ? SHOP_SEASONS
+          : SHOP_SEASONS.filter((s) => s.id === seasonFilter);
 
-        if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="6" class="muted">Позиций пока нет.</td></tr>';
-          return;
-        }
+        const isCostumes = shopActiveSectionTab === "costumes";
+        const box = document.getElementById("shop-catalog-view");
 
-        tbody.innerHTML = rows.map((it) => {
-          const priceText = it.section === "costumes"
-            ? (Array.isArray(it.options) && it.options.length
-                ? it.options.map((o) => `${o.label}: ${o.price}`).join(", ")
-                : "—")
-            : `${Number(it.price ?? 0)} жемчужин`;
+        box.innerHTML = seasons.map((season) => {
+          const isCurrent = season.id === shopActiveSeason;
+          const items = shopItemsCache
+            .filter((it) => it.section === shopActiveSectionTab && it.season === season.id)
+            .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+
+          if (isCostumes) {
+            const slotsCount = getCostumeSlotCount(season.id, items.length);
+            const cards = [];
+            for (let i = 0; i < slotsCount; i++) {
+              const it = items[i];
+              if (!it) {
+                cards.push(`
+                  <div class="shop-costume-slot empty-slot">
+                    <div class="shop-cat-preview">
+                      <img class="cat-base" src="${SHOP_CAT_BASE}" alt="Кот" onerror="this.style.display='none'" />
+                    </div>
+                    <div class="muted" style="font-size:0.84rem;">Ячейка #${i + 1}</div>
+                    <div class="shop-slot-actions">
+                      <button type="button" class="subtab-btn" data-shop-add-slot="${escapeHtml(season.id)}" data-shop-sort="${i}">Заполнить</button>
+                    </div>
+                  </div>
+                `);
+                continue;
+              }
+              const priceText = Array.isArray(it.options) && it.options.length
+                ? it.options.map((o) => `${o.label}: ${o.price}`).join(" / ")
+                : `${Number(it.price ?? 0)}`;
+              cards.push(`
+                <div class="shop-costume-slot">
+                  <div class="shop-cat-preview">
+                    <img class="cat-base" src="${SHOP_CAT_BASE}" alt="Кот" onerror="this.style.display='none'" />
+                    ${it.image_url ? `<img class="cat-layer" src="${escapeHtml(it.image_url)}" alt="${escapeHtml(it.title)}" onerror="this.style.display='none'" />` : ""}
+                  </div>
+                  <div><strong>${escapeHtml(it.title)}</strong></div>
+                  <div class="muted" style="font-size:0.82rem;">${escapeHtml(it.code_or_desc || "")} · ${it.is_active ? "активен" : "скрыт"}</div>
+                  <div style="font-size:0.84rem;font-weight:700;margin-top:3px;">🫧 ${escapeHtml(priceText)}</div>
+                  <div class="shop-slot-actions">
+                    <button type="button" class="subtab-btn" data-shop-edit="${escapeHtml(it.id)}">Править</button>
+                    <button type="button" class="subtab-btn" data-shop-toggle="${escapeHtml(it.id)}">${it.is_active ? "Скрыть" : "Показать"}</button>
+                    ${canDeleteMedals ? `<button type="button" class="subtab-btn" data-shop-del="${escapeHtml(it.id)}">✕</button>` : ""}
+                  </div>
+                </div>
+              `);
+            }
+
+            return `
+              <div class="shop-season-block">
+                <div class="shop-season-head">
+                  <div>${escapeHtml(season.label)} <span class="badge">${isCurrent ? "текущий сезон" : "архив/другой сезон"}</span></div>
+                  <button type="button" class="subtab-btn" data-shop-more-slot="${escapeHtml(season.id)}">+ Ещё ячейка</button>
+                </div>
+                <div class="shop-costumes-grid">${cards.join("")}</div>
+              </div>
+            `;
+          }
+
+          const boardCards = items.length
+            ? items.map((it) => `
+                <div class="shop-board-slot">
+                  ${it.image_url ? `<img class="shop-board-img" src="${escapeHtml(it.image_url)}" alt="${escapeHtml(it.title)}" onerror="this.style.display='none'" />` : ""}
+                  <div><strong>${escapeHtml(it.title)}</strong></div>
+                  <div class="muted" style="font-size:0.82rem;">${escapeHtml(it.code_or_desc || "")} · ${it.is_active ? "активен" : "скрыт"}</div>
+                  <div style="font-weight:700;margin-top:4px;">🫧 ${Number(it.price ?? 0)}</div>
+                  <div class="shop-slot-actions">
+                    <button type="button" class="subtab-btn" data-shop-edit="${escapeHtml(it.id)}">Править</button>
+                    <button type="button" class="subtab-btn" data-shop-toggle="${escapeHtml(it.id)}">${it.is_active ? "Скрыть" : "Показать"}</button>
+                    ${canDeleteMedals ? `<button type="button" class="subtab-btn" data-shop-del="${escapeHtml(it.id)}">✕</button>` : ""}
+                  </div>
+                </div>
+              `).join("")
+            : '<div class="muted">Досок в этом сезоне пока нет.</div>';
 
           return `
-            <tr>
-              <td>${escapeHtml(SHOP_SECTIONS[it.section] || it.section)}</td>
-              <td>${escapeHtml(SHOP_SEASONS[it.season] || it.season)}</td>
-              <td>
-                <strong>${escapeHtml(it.title)}</strong>
-                ${it.code_or_desc ? `<div class="muted">${escapeHtml(it.code_or_desc)}</div>` : ""}
-              </td>
-              <td>${escapeHtml(priceText)}</td>
-              <td>${it.is_active ? "Активен" : "Скрыт"}</td>
-              <td>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="subtab-btn" data-shop-edit="${escapeHtml(it.id)}">Править</button>
-                  <button type="button" class="subtab-btn" data-shop-toggle="${escapeHtml(it.id)}">${it.is_active ? "Скрыть" : "Показать"}</button>
-                  ${canDeleteMedals ? `<button type="button" class="subtab-btn" data-shop-del="${escapeHtml(it.id)}">Удалить</button>` : ""}
-                </div>
-              </td>
-            </tr>
+            <div class="shop-season-block">
+              <div class="shop-season-head">
+                <div>${escapeHtml(season.label)} <span class="badge">${isCurrent ? "текущий сезон" : "архив/другой сезон"}</span></div>
+                <button type="button" class="subtab-btn" data-shop-add-slot="${escapeHtml(season.id)}" data-shop-sort="${items.length}">+ Добавить доску</button>
+              </div>
+              <div class="shop-boards-grid">${boardCards}</div>
+            </div>
           `;
         }).join("");
       }
 
       async function loadShopAdmin() {
         setShopStatus("Загрузка магазина...");
-        const [sRes, iRes] = await Promise.all([
+        fillShopPlayerSelect();
+        const [sRes, iRes, lRes] = await Promise.all([
           sb.from("shop_settings").select("active_season").eq("id", "default").maybeSingle(),
-          sb.from("shop_items").select("*").order("sort_order").order("created_at")
+          sb.from("shop_items").select("*").order("sort_order").order("created_at"),
+          sb.from("activity_logs").select("id,user_id,kind,summary,pearls_delta,status,created_at").order("created_at", { ascending: false }).limit(300)
         ]);
         if (sRes.error || iRes.error) {
           setShopStatus(`Ошибка: ${(sRes.error || iRes.error).message}`);
@@ -766,19 +1074,59 @@
         shopActiveSeason = sRes.data?.active_season || "spring";
         document.getElementById("shop-active-season").value = shopActiveSeason;
         shopItemsCache = iRes.data || [];
-        renderShopTable();
-        setShopStatus("");
+        shopLedgerCache = lRes.error ? [] : (lRes.data || []);
+        renderShopCatalogView();
+        renderShopLedger();
+        setShopStatus(lRes.error ? `Лог не загрузился: ${lRes.error.message}` : "");
       }
+
+      document.querySelectorAll("[data-shop-section-tab]").forEach((card) => {
+        card.addEventListener("click", () => {
+          shopActiveSectionTab = card.dataset.shopSectionTab;
+          document.querySelectorAll("[data-shop-section-tab]").forEach((c) => {
+            c.classList.toggle("active", c.dataset.shopSectionTab === shopActiveSectionTab);
+          });
+          renderShopCatalogView();
+        });
+      });
 
       document.getElementById("shop-section").addEventListener("change", toggleShopSectionFields);
       document.getElementById("shop-add-option-btn").addEventListener("click", () => addShopOptionRow());
-      document.getElementById("shop-new-btn").addEventListener("click", () => openShopForm(null));
+      document.getElementById("shop-new-btn").addEventListener("click", () => openShopForm(null, shopActiveSectionTab, shopActiveSeason, 0));
       document.getElementById("shop-cancel-item-btn").addEventListener("click", () => {
         editingShopItemId = null;
         document.getElementById("shop-item-form").style.display = "none";
       });
-      document.getElementById("shop-filter-section").addEventListener("change", renderShopTable);
-      document.getElementById("shop-filter-season").addEventListener("change", renderShopTable);
+      document.getElementById("shop-filter-season").addEventListener("change", renderShopCatalogView);
+      document.getElementById("shop-ledger-search").addEventListener("input", renderShopLedger);
+      document.getElementById("shop-ledger-kind").addEventListener("change", renderShopLedger);
+
+      document.getElementById("shop-adjust-pearls-btn").addEventListener("click", async () => {
+        if (!canEditMedals) return setShopStatus("Недостаточно прав.");
+        const targetUserId = document.getElementById("shop-player-select").value;
+        const delta = Number(document.getElementById("shop-pearl-delta").value || 0);
+        const reason = document.getElementById("shop-pearl-reason").value.trim() || "Ручная корректировка баланса";
+        if (!targetUserId || !delta) return setShopStatus("Выберите игрока и укажите ненулевую дельту.");
+
+        const { data: prof } = await sb.from("profiles").select("pearls").eq("id", targetUserId).maybeSingle();
+        const nextPearls = Math.max(0, Number(prof?.pearls || 0) + delta);
+        const { error: uErr } = await sb.from("profiles").update({ pearls: nextPearls }).eq("id", targetUserId);
+        if (uErr) return setShopStatus(`Ошибка обновления баланса: ${uErr.message}`);
+
+        await sb.from("activity_logs").insert({
+          user_id: targetUserId,
+          kind: "admin_adjust",
+          summary: reason,
+          pearls_delta: delta,
+          status: "approved",
+          reviewed_by: user.id,
+          reviewed_at: new Date().toISOString()
+        });
+
+        document.getElementById("shop-pearl-reason").value = "";
+        await loadShopAdmin();
+        setShopStatus(`Баланс обновлён (${delta >= 0 ? "+" : ""}${delta} жемчужин).`);
+      });
 
       document.getElementById("shop-save-season-btn").addEventListener("click", async () => {
         if (!canEditMedals) return setShopStatus("Недостаточно прав.");
@@ -788,7 +1136,8 @@
           .upsert({ id: "default", active_season: season, updated_at: new Date().toISOString() });
         if (error) return setShopStatus(`Ошибка сохранения сезона: ${error.message}`);
         shopActiveSeason = season;
-        setShopStatus(`Активный сезон сохранён: ${SHOP_SEASONS[season] || season}.`);
+        renderShopCatalogView();
+        setShopStatus(`Активный сезон сохранён: ${SHOP_SEASONS.find((s) => s.id === season)?.label || season}.`);
       });
 
       document.getElementById("shop-save-item-btn").addEventListener("click", async () => {
@@ -831,7 +1180,21 @@
         setShopStatus("Позиция сохранена.");
       });
 
-      document.getElementById("shop-table-body").addEventListener("click", async (e) => {
+      document.getElementById("shop-catalog-view").addEventListener("click", async (e) => {
+        const moreSeason = e.target.closest("[data-shop-more-slot]")?.dataset.shopMoreSlot;
+        if (moreSeason) {
+          extraCostumeSlots[moreSeason] = Number(extraCostumeSlots[moreSeason] || 0) + 1;
+          localStorage.setItem("mp_shop_extra_slots", JSON.stringify(extraCostumeSlots));
+          renderShopCatalogView();
+          return;
+        }
+
+        const addSlotBtn = e.target.closest("[data-shop-add-slot]");
+        if (addSlotBtn) {
+          openShopForm(null, shopActiveSectionTab, addSlotBtn.dataset.shopAddSlot, Number(addSlotBtn.dataset.shopSort || 0));
+          return;
+        }
+
         const editId = e.target.closest("[data-shop-edit]")?.dataset.shopEdit;
         if (editId) {
           const item = shopItemsCache.find((x) => String(x.id) === String(editId));
@@ -863,13 +1226,14 @@
 
       // --- МЕТРИКИ И ОЧЕРЕДИ ---
       async function loadProfilesForMetrics() {
-        const { data } = await sb.from("profiles").select("id,nickname,catwar_id").order("nickname");
+        const { data } = await sb.from("profiles").select("id,nickname,catwar_id,pearls").order("nickname");
         profilesCache = data || [];
         const sel = document.getElementById("metric-player");
         sel.innerHTML = profilesCache.map((p) => {
           const cw = p.catwar_id ? ` (${p.catwar_id})` : "";
           return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nickname || "Без ника")}${escapeHtml(cw)}</option>`;
         }).join("");
+        fillShopPlayerSelect();
         await loadPlayerMetrics();
       }
 
