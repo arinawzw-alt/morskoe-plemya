@@ -1,449 +1,216 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Медали — Морское племя</title>
-  <link rel="icon" href="data:," />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Медали</title>
   <link rel="stylesheet" href="./style.css" />
-  <style>
-    .status-banner {
-      margin-bottom: 14px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      background: rgba(255, 250, 253, 0.92);
-      border: 1.5px solid var(--shell-border, #d9bfe4);
-      color: var(--muted, #68667d);
-      font-size: 13.5px;
-    }
-    .status-banner.error {
-      border-color: #d97c93;
-      color: #7c243b;
-      background: #fff3f6;
-    }
-    .modal-fields {
-      display: grid;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .modal-fields input,
-    .modal-fields textarea {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1.5px solid var(--shell-border, #d9bfe4);
-      background: #fff;
-      font: inherit;
-    }
-    .empty-box {
-      grid-column: 1 / -1;
-      padding: 24px;
-      text-align: center;
-      border-radius: 16px;
-      background: rgba(255, 250, 253, 0.85);
-      border: 1.5px dashed var(--shell-border, #d9bfe4);
-      color: var(--muted, #68667d);
-    }
-  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="./index.html">Морское племя</a>
-    <nav class="nav">
-      <a href="./index.html">Главная</a>
-      <a href="./profile.html">Профиль</a>
-      <a href="./players.html">Игроки</a>
-      <a href="./medals.html" class="active">Медали</a>
-      <a href="./shop.html">Магазин</a>
-      <a href="./schedule.html">Расписание</a>
-      <a href="./admin.html">Админка</a>
-    </nav>
-  </header>
+  <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <div class="top-bar-actions">
+        <h2 style="margin:0;">Медали племени</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a class="subtab-btn" href="./profile.html#report-forms">Отписать прогресс</a>
+          <a class="btn" href="./profile.html?kind=medal#report-forms">Запросить выдачу</a>
+        </div>
+      </div>
 
-  <main class="container">
-    <div id="status-banner" class="status-banner" style="display:none;"></div>
+      <div class="subtabs" id="group-filter-tabs">
+        <button type="button" class="subtab-btn active" data-group="all">Все группы</button>
+        <button type="button" class="subtab-btn" data-group="team_medals">Командные</button>
+        <button type="button" class="subtab-btn" data-group="island_medals">Островные</button>
+        <button type="button" class="subtab-btn" data-group="resource_medals">Ресурсы</button>
+        <button type="button" class="subtab-btn" data-group="req_step_medals">Требования (степ.)</button>
+        <button type="button" class="subtab-btn" data-group="non_degree">Нестепенные</button>
+      </div>
 
-    <section id="hero-medal" class="hero-medal-bar">
-      <div class="muted">Загрузка главной медали племени…</div>
-    </section>
+      <div class="card" style="box-shadow:none; background:#fffafd;">
+        <h3>[ Медаль за активное участие в жизни племени ]</h3>
+        <div class="muted" id="activity-medal-summary">Войдите, чтобы увидеть личный прогресс и баллы от модераторов.</div>
+        <div style="margin-top:10px; background:var(--surface-soft); border:1px solid var(--border); border-radius:999px; height:16px; overflow:hidden;">
+          <div id="activity-medal-bar" style="height:100%; width:0%; background:var(--accent); transition:width 0.25s ease;"></div>
+        </div>
+        <div class="muted" style="margin-top:8px;">
+          [ Выдаётся от должности «Молодой воин» ] · III ст. = 1 · II ст. = 2 · I ст. = 3
+        </div>
+      </div>
 
-    <div id="group-filters" class="filters">
-      <button class="btn-outline active" data-group="all" type="button">Все</button>
-      <button class="btn-outline" data-group="team_medals" type="button">Командные</button>
-      <button class="btn-outline" data-group="island_medals" type="button">Островные</button>
-      <button class="btn-outline" data-group="resource_medals" type="button">Ресурсы</button>
-      <button class="btn-outline" data-group="req_step_medals" type="button">Требования (степ.)</button>
-      <button class="btn-outline" data-group="non_degree" type="button">Нестепенные</button>
+      <div class="card" style="box-shadow:none; background:#fffafd;">
+        <h3>Баллы команд, островов и требований (от модераторов)</h3>
+        <div id="moderator-metrics-grid" class="shelf-grid">
+          <div class="mini-card muted">Загрузка...</div>
+        </div>
+      </div>
+
+      <div id="medal-groups-container"></div>
     </div>
-
-    <section id="medals-grid" class="medals-grid"></section>
   </main>
+  <footer id="site-footer"></footer>
+  <script>
+    const GROUPS = [
+      { key: "activity_life", title: "За активное участие в жизни племени" },
+      { key: "team_medals", title: "Командные (степенные)" },
+      { key: "island_medals", title: "Островные (степенные)" },
+      { key: "resource_medals", title: "За добычу ресурсов (степенные)" },
+      { key: "req_step_medals", title: "За выполнение требований (степенные)" },
+      { key: "non_degree", title: "Нестепенные (требования, отряды, заслуги)" }
+    ];
 
-  <div id="report-modal" class="modal" style="display:none;">
-    <div class="modal-card">
-      <h3 id="report-modal-title" style="margin-top:0;">Отписать активность</h3>
-      <div id="report-rules-box"></div>
-      <div class="modal-fields">
-        <label class="muted">Итоговый прирост
-          <input id="report-delta" type="number" step="0.5" value="0" />
-        </label>
-        <label class="muted">Комментарий / ссылка на отпись
-          <textarea id="report-summary" rows="2" placeholder="Например: 10 трав в фонд, скрин в отчёте"></textarea>
-        </label>
-      </div>
-      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
-        <button id="report-submit" class="btn-sea" type="button">Отправить на проверку</button>
-        <button id="report-close" class="btn-outline" type="button">Закрыть</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="request-modal" class="modal" style="display:none;">
-    <div class="modal-card">
-      <h3 id="request-modal-title" style="margin-top:0;">Запросить выдачу медали</h3>
-      <div class="modal-fields">
-        <label class="muted">Пояснение для ответственных
-          <textarea id="request-note" rows="3" placeholder="Укажи выполненные условия или ссылку на отчёт"></textarea>
-        </label>
-      </div>
-      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
-        <button id="request-submit" class="btn-sea" type="button">Отправить запрос</button>
-        <button id="request-close" class="btn-outline" type="button">Закрыть</button>
-      </div>
-    </div>
-  </div>
-
-  <footer class="footer">
-    Сайт создан Лавиной · При поддержке Океана и Малого круга · Дизайн разрабатывал Карп · Верил в нас Вереск
-  </footer>
-
-  <script type="module">
-    const heroEl = document.getElementById("hero-medal");
-    const gridEl = document.getElementById("medals-grid");
-    const bannerEl = document.getElementById("status-banner");
-
-    const reportModal = document.getElementById("report-modal");
-    const reportTitle = document.getElementById("report-modal-title");
-    const reportRulesBox = document.getElementById("report-rules-box");
-    const reportDelta = document.getElementById("report-delta");
-    const reportSummary = document.getElementById("report-summary");
-
-    const requestModal = document.getElementById("request-modal");
-    const requestTitle = document.getElementById("request-modal-title");
-    const requestNote = document.getElementById("request-note");
-
-    let sb = null;
-    let currentUserId = null;
-    let medals = [];
-    const progressMap = new Map();
-    const rulesByMedal = new Map();
-    let activeGroup = "all";
-    let activeMedalCode = null;
-
-    function esc(val) {
-      return String(val ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function degreePoints(degree) {
+      const d = String(degree || "").trim().toUpperCase();
+      if (d === "I" || d === "1") return 3;
+      if (d === "II" || d === "2") return 2;
+      if (d === "III" || d === "3") return 1;
+      return 0;
     }
 
-    function showBanner(msg, isError = false) {
-      bannerEl.textContent = msg;
-      bannerEl.className = isError ? "status-banner error" : "status-banner";
-      bannerEl.style.display = "block";
+    function currentDegreeLabel(prog, m) {
+      if (m.tier_1 && prog >= Number(m.tier_1)) return "I ст.";
+      if (m.tier_2 && prog >= Number(m.tier_2)) return "II ст.";
+      if (m.tier_3 && prog >= Number(m.tier_3)) return "III ст.";
+      return "";
     }
 
-    function withTimeout(promise, ms, label) {
-      return Promise.race([
-        promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timeout`)), ms))
-      ]);
-    }
-
-    async function resolveClient() {
-      try {
-        const mod = await withTimeout(import("./app.js"), 3500, "app.js");
-        const client = mod.sb || mod.supabase || window.sb || window.supabaseClient || null;
-        return { client, init: mod.initPortalPage || window.initPortalPage || null };
-      } catch (err) {
-        console.warn("Ошибка импорта app.js:", err);
-        return {
-          client: window.sb || window.supabaseClient || null,
-          init: window.initPortalPage || null,
-          importError: err?.message || String(err)
-        };
-      }
-    }
-
-    function renderTicks(medal, value) {
-      if (medal.tier_3 && medal.tier_2 && medal.tier_1) {
-        return `
-          <div class="progress-ticks">
-            <span class="${value >= medal.tier_3 ? "done" : ""}">III: ${medal.tier_3} ${value >= medal.tier_3 ? "✓" : ""}</span>
-            <span class="${value >= medal.tier_2 ? "done" : ""}">II: ${medal.tier_2} ${value >= medal.tier_2 ? "✓" : ""}</span>
-            <span class="${value >= medal.tier_1 ? "done" : ""}">I: ${medal.tier_1} ${value >= medal.tier_1 ? "✓" : ""}</span>
-          </div>`;
-      }
-      if (medal.tier_1) {
-        return `
-          <div class="progress-ticks">
-            <span>0</span>
-            <span class="${value >= medal.tier_1 ? "done" : ""}">Цель: ${medal.tier_1}</span>
-          </div>`;
+    function scaleText(m) {
+      const t3 = m.tier_3 != null ? Number(m.tier_3) : null;
+      const t2 = m.tier_2 != null ? Number(m.tier_2) : null;
+      const t1 = m.tier_1 != null ? Number(m.tier_1) : null;
+      if (t3 != null || t2 != null || t1 != null) {
+        return `Шкала: ${t3 ?? "—"} / ${t2 ?? "—"} / ${t1 ?? "—"}`;
       }
       return "";
     }
 
-    function renderMedalCard(medal, currentValue = 0) {
-      const maxVal = medal.tier_1 || medal.tier_2 || medal.tier_3 || 0;
-      const pct = maxVal > 0 ? Math.min(100, Math.round((currentValue / maxVal) * 100)) : 0;
-      const imgSrc = medal.image_path || `./medals/${medal.code}.png`;
-
-      const footerHtml = medal.self_reportable
-        ? `<button class="btn-sea" type="button" data-report="${esc(medal.code)}">Отписать активность</button>`
-        : `<span class="muted" style="font-size:12px;">Ответственные лица</span>
-           <button class="btn-outline" type="button" data-request="${esc(medal.code)}">Запросить выдачу</button>`;
-
+    function progressBarHtml(prog, m) {
+      const maxTarget = Number(m.tier_1 ?? m.tier_2 ?? m.tier_3 ?? 0);
+      if (!maxTarget) return "";
+      const pct = Math.min(100, Math.max(0, Math.round((prog / maxTarget) * 100)));
+      const deg = currentDegreeLabel(prog, m);
       return `
-        <article class="medal-card">
-          <div>
-            <div class="medal-head">
-              <div class="medal-icon-wrap">
-                <img src="${esc(imgSrc)}" onerror="this.src='./medals/placeholder.png'" width="44" height="44" alt="" style="object-fit:contain;" />
-              </div>
-              <div>
-                <div class="medal-code">#${esc(medal.code)}</div>
-                <div class="medal-title">${esc(medal.title)}</div>
-                ${maxVal ? `<div class="muted" style="font-size:13px;">${currentValue} / ${maxVal}</div>` : ""}
-              </div>
-            </div>
-            ${maxVal ? `
-              <div class="progress-wrap">
-                <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-                ${renderTicks(medal, currentValue)}
-              </div>` : `<div class="medal-desc">${esc(medal.description || "")}</div>`}
+        <div style="margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;" class="muted">
+            <span>Прогресс: ${prog} / ${maxTarget}</span>
+            <span>${escapeHtml(deg)}</span>
           </div>
-          <div class="medal-footer">${footerHtml}</div>
-        </article>`;
+          <div style="margin-top:4px;background:var(--surface-soft);border:1px solid var(--border);border-radius:999px;height:8px;overflow:hidden;">
+            <div style="height:100%;width:${pct}%;background:var(--accent);"></div>
+          </div>
+        </div>
+      `;
     }
 
-    function renderRuleCheckboxes(medalCode) {
-      const list = rulesByMedal.get(medalCode) || [];
-      if (!list.length) {
-        reportRulesBox.innerHTML = '<div class="muted">Для этой медали чекбокс-правил нет — укажите прирост вручную.</div>';
-        return;
-      }
-      reportRulesBox.innerHTML = list.map((r) => `
-        <label class="check-item">
-          <input type="checkbox" class="rule-chk" data-rule-id="${esc(r.id)}" data-points="${Number(r.points || 0)}" />
-          <span><strong>${esc(r.label)}</strong> <span class="muted">(${Number(r.points || 0)} / ${esc(r.unit || "шт.")})</span></span>
-        </label>
-      `).join("");
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("medals");
+      const sb = window.portal.supabase;
+      const user = window.portal.user;
+      if (!sb) return;
 
-      reportRulesBox.querySelectorAll(".rule-chk").forEach((chk) => {
-        chk.addEventListener("change", () => {
-          const sum = [...reportRulesBox.querySelectorAll(".rule-chk:checked")]
-            .reduce((acc, el) => acc + Number(el.dataset.points || 0), 0);
-          reportDelta.value = sum;
+      const [{ data: medals }, userMedalsRes, progressRes, metricsRes] = await Promise.all([
+        sb.from("medals").select("*").not("group_key", "in", "(event_medals,archive_medals)").order("code").limit(300),
+        user ? sb.from("user_medals").select("medal_code,degree").eq("user_id", user.id) : Promise.resolve({ data: [] }),
+        user ? sb.from("medal_progress").select("medal_code,progress").eq("user_id", user.id) : Promise.resolve({ data: [] }),
+        user ? sb.from("moderator_medal_metrics").select("scope,scope_key,metric_label,value").eq("user_id", user.id).order("scope").order("metric_label") : Promise.resolve({ data: [] })
+      ]);
+
+      const ownedMap = new Map();
+      let activityPoints = 0;
+      (userMedalsRes.data || []).forEach((row) => {
+        const list = ownedMap.get(row.medal_code) || [];
+        if (row.degree) list.push(row.degree);
+        ownedMap.set(row.medal_code, list);
+        activityPoints += degreePoints(row.degree);
+      });
+
+      const progressMap = new Map((progressRes.data || []).map((r) => [r.medal_code, Number(r.progress || 0)]));
+
+      const summaryEl = document.getElementById("activity-medal-summary");
+      const barEl = document.getElementById("activity-medal-bar");
+      if (user) {
+        const pct = Math.min(100, Math.round((activityPoints / 20) * 100));
+        summaryEl.textContent = `Прогресс: ${activityPoints} / 20 баллов`;
+        barEl.style.width = `${pct}%`;
+      }
+
+      const metricsBox = document.getElementById("moderator-metrics-grid");
+      const metrics = metricsRes.data || [];
+      if (!user) {
+        metricsBox.innerHTML = '<div class="mini-card muted">Войдите в аккаунт, чтобы увидеть баллы команд, островов и требований.</div>';
+      } else if (!metrics.length) {
+        metricsBox.innerHTML = '<div class="mini-card muted">Модераторы ещё не добавили баллы по командам, островам или требованиям.</div>';
+      } else {
+        const scopeLabel = { team: "Команда", island: "Остров", requirement: "Требования" };
+        metricsBox.innerHTML = metrics.map((m) => `
+          <div class="mini-card">
+            <span class="badge">${escapeHtml(scopeLabel[m.scope] || m.scope)}</span>
+            <div style="margin-top:6px;"><strong>${escapeHtml(m.metric_label)}</strong></div>
+            <div style="margin-top:4px;font-size:1.1rem;font-weight:700;">${Number(m.value)}</div>
+          </div>
+        `).join("");
+      }
+
+      const container = document.getElementById("medal-groups-container");
+      const allMedals = medals || [];
+
+      container.innerHTML = GROUPS.map((grp) => {
+        const list = allMedals.filter((m) => (m.group_key || "other") === grp.key);
+        if (!list.length) return "";
+
+        const cardsHtml = list.map((m) => {
+          const prog = progressMap.get(m.code) ?? 0;
+          const degrees = ownedMap.get(m.code) || [];
+          const hasMedal = ownedMap.has(m.code);
+          const target = encodeURIComponent(m.code || "");
+          const scale = scaleText(m);
+          const modeBadge = m.self_reportable
+            ? `<span class="badge">Самостоятельная</span>`
+            : `<span class="badge">Модераторская</span>`;
+          const ownedBadge = hasMedal
+            ? `<span class="badge">Выдана${degrees.length ? ` (${escapeHtml(degrees.join(", "))})` : ""}</span>`
+            : "";
+
+          return `
+            <div class="mini-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div style="display:flex;gap:10px;align-items:flex-start;">
+                <img class="medal-preview" src="${escapeHtml(m.image_path || "./medals/3265.png")}" alt="" onerror="this.style.opacity=0.35" />
+                <div style="flex:1;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">${modeBadge}${ownedBadge}</div>
+                  <div style="margin-top:4px;"><strong>#${escapeHtml(m.code)} ${escapeHtml(m.title)}</strong></div>
+                  <div class="muted">${escapeHtml(m.description || "")}</div>
+                  ${scale ? `<div class="muted" style="margin-top:4px;">${escapeHtml(scale)}</div>` : ""}
+                  ${user ? progressBarHtml(prog, m) : ""}
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a class="subtab-btn" href="./profile.html?kind=medal&target=${target}#report-forms">Запросить</a>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <section class="card medal-group-section" data-group="${escapeHtml(grp.key)}" style="box-shadow:none; background:#fffafd;">
+            <h3>${escapeHtml(grp.title)}</h3>
+            <div class="shelf-grid">${cardsHtml}</div>
+          </section>
+        `;
+      }).join("");
+
+      document.querySelectorAll("#group-filter-tabs .subtab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#group-filter-tabs .subtab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const selected = btn.dataset.group;
+          document.querySelectorAll(".medal-group-section").forEach((sec) => {
+            sec.style.display = (selected === "all" || sec.dataset.group === selected) ? "block" : "none";
+          });
         });
       });
-    }
-
-    function renderAll() {
-      const hero = medals.find((m) => String(m.code) === "3256");
-      if (hero) {
-        const val = progressMap.get(hero.code) || 0;
-        const pct = Math.min(100, Math.round((val / 20) * 100));
-        heroEl.innerHTML = `
-          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;">
-            <div class="medal-head">
-              <div class="medal-icon-wrap">
-                <img src="${esc(hero.image_path || "./medals/3256.png")}" onerror="this.src='./medals/placeholder.png'" width="46" height="46" alt="" style="object-fit:contain;" />
-              </div>
-              <div>
-                <div class="medal-title">${esc(hero.title)}</div>
-                <div class="muted" style="font-size:13px;">${val} / 20 баллов · III ст. — 1 б., II ст. — 2 б., I ст. — 3 б.</div>
-              </div>
-            </div>
-            <button class="btn-outline" type="button" data-request="3256">Запросить выдачу</button>
-          </div>
-          <div class="progress-wrap">
-            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-          </div>`;
-      } else {
-        heroEl.innerHTML = `
-          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;">
-            <div>
-              <div class="medal-title">Активное участие в жизни племени (#3256)</div>
-              <div class="muted" style="font-size:13px;">Цель: 20 баллов по сумме степеней и заслуг.</div>
-            </div>
-            <button class="btn-outline" type="button" data-request="3256">Запросить выдачу</button>
-          </div>`;
-      }
-
-      const filtered = medals.filter((m) => String(m.code) !== "3256" && (activeGroup === "all" || m.group_key === activeGroup));
-      gridEl.innerHTML = filtered.length
-        ? filtered.map((m) => renderMedalCard(m, progressMap.get(m.code) || 0)).join("")
-        : '<div class="empty-box">В этой категории пока нет медалей или таблицы в Supabase ещё не заполнены.</div>';
-    }
-
-    async function loadData() {
-      heroEl.innerHTML = '<div class="muted">1/3: подключаем базу…</div>';
-      const resolved = await resolveClient();
-      sb = resolved.client;
-
-      if (!sb) {
-        showBanner(
-          `Не найден клиент Supabase (${resolved.importError || "проверьте экспорт sb/supabase в app.js"}).`,
-          true
-        );
-        renderAll();
-        return;
-      }
-
-      heroEl.innerHTML = '<div class="muted">2/3: проверяем сессию…</div>';
-      if (typeof resolved.init === "function") {
-        try {
-          const session = await withTimeout(Promise.resolve(resolved.init()), 3000, "initPortalPage");
-          currentUserId = session?.user?.id || null;
-        } catch (err) {
-          console.warn("initPortalPage пропущен:", err);
-        }
-      }
-
-      if (!currentUserId && sb.auth?.getSession) {
-        try {
-          const { data } = await withTimeout(sb.auth.getSession(), 3000, "getSession");
-          currentUserId = data?.session?.user?.id || null;
-        } catch (err) {
-          console.warn("getSession пропущен:", err);
-        }
-      }
-
-      heroEl.innerHTML = '<div class="muted">3/3: загружаем медали…</div>';
-      const errors = [];
-
-      try {
-        const medalsRes = await withTimeout(sb.from("medals").select("*").order("code"), 6000, "medals");
-        if (medalsRes.error) errors.push(`medals: ${medalsRes.error.message}`);
-        else medals = medalsRes.data || [];
-      } catch (err) {
-        errors.push(`medals: ${err.message}`);
-      }
-
-      try {
-        const rulesRes = await withTimeout(
-          sb.from("medal_requirement_rules").select("*").order("sort_order"),
-          6000,
-          "medal_requirement_rules"
-        );
-        if (rulesRes.error) errors.push(`medal_requirement_rules: ${rulesRes.error.message}`);
-        else {
-          rulesByMedal.clear();
-          (rulesRes.data || []).forEach((r) => {
-            const arr = rulesByMedal.get(r.medal_code) || [];
-            arr.push(r);
-            rulesByMedal.set(r.medal_code, arr);
-          });
-        }
-      } catch (err) {
-        errors.push(`medal_requirement_rules: ${err.message}`);
-      }
-
-      if (currentUserId) {
-        try {
-          const progRes = await withTimeout(
-            sb.from("medal_progress").select("medal_code,progress").eq("user_id", currentUserId),
-            6000,
-            "medal_progress"
-          );
-          if (!progRes.error) {
-            progressMap.clear();
-            (progRes.data || []).forEach((p) => progressMap.set(p.medal_code, Number(p.progress || 0)));
-          }
-        } catch (err) {
-          console.warn("medal_progress:", err);
-        }
-      }
-
-      if (errors.length) {
-        showBanner(`Часть данных не загрузилась (${errors.join(" · ")}). Проверьте SQL-скрипты и RLS.`, true);
-      } else if (!currentUserId) {
-        showBanner("Вы просматриваете каталог как гость. Для отписи активности войдите в аккаунт.");
-      }
-
-      renderAll();
-    }
-
-    document.getElementById("group-filters").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-group]");
-      if (!btn) return;
-      activeGroup = btn.dataset.group;
-      document.querySelectorAll("#group-filters button").forEach((b) => b.classList.toggle("active", b === btn));
-      renderAll();
     });
-
-    document.addEventListener("click", (e) => {
-      const repBtn = e.target.closest("button[data-report]");
-      if (repBtn) {
-        activeMedalCode = repBtn.dataset.report;
-        const m = medals.find((x) => String(x.code) === String(activeMedalCode));
-        reportTitle.textContent = `Отписать активность: #${activeMedalCode} ${m?.title || ""}`;
-        reportDelta.value = 0;
-        reportSummary.value = "";
-        renderRuleCheckboxes(activeMedalCode);
-        reportModal.style.display = "grid";
-        return;
-      }
-
-      const reqBtn = e.target.closest("button[data-request]");
-      if (reqBtn) {
-        activeMedalCode = reqBtn.dataset.request;
-        const m = medals.find((x) => String(x.code) === String(activeMedalCode));
-        requestTitle.textContent = `Запросить выдачу: #${activeMedalCode} ${m?.title || ""}`;
-        requestNote.value = "";
-        requestModal.style.display = "grid";
-      }
-    });
-
-    document.getElementById("report-close").addEventListener("click", () => { reportModal.style.display = "none"; });
-    document.getElementById("request-close").addEventListener("click", () => { requestModal.style.display = "none"; });
-
-    document.getElementById("report-submit").addEventListener("click", async () => {
-      if (!sb || !currentUserId) return alert("Сначала войдите в аккаунт.");
-      const selectedIds = [...reportRulesBox.querySelectorAll(".rule-chk:checked")].map((el) => el.dataset.ruleId);
-      const delta = Number(reportDelta.value || 0);
-      const summary = reportSummary.value.trim();
-
-      const { error } = await sb.from("medal_progress_logs").insert({
-        user_id: currentUserId,
-        medal_code: activeMedalCode,
-        delta,
-        summary,
-        selected_rule_ids: selectedIds,
-        status: "pending"
-      });
-      if (error) return alert(`Ошибка отправки: ${error.message}`);
-      reportModal.style.display = "none";
-      showBanner("Отпись отправлена на проверку модераторам.");
-    });
-
-    document.getElementById("request-submit").addEventListener("click", async () => {
-      if (!sb || !currentUserId) return alert("Сначала войдите в аккаунт.");
-      const note = requestNote.value.trim();
-      const { error } = await sb.from("medal_requests").insert({
-        user_id: currentUserId,
-        medal_code: activeMedalCode,
-        note,
-        status: "pending"
-      });
-      if (error) return alert(`Ошибка запроса: ${error.message}`);
-      requestModal.style.display = "none";
-      showBanner(`Запрос на выдачу медали #${activeMedalCode} отправлен.`);
-    });
-
-    await loadData();
   </script>
 </body>
 </html>
