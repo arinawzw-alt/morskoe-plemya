@@ -1,89 +1,60 @@
-// 1. Загрузка правил один раз после initPortalPage
-const { data: reqRules } = await sb
-  .from("medal_requirement_rules")
-  .select("id,medal_code,label,points,unit,is_self_report,sort_order")
-  .order("sort_order");
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Медали — Морское племя</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Морское племя</div>
+    <nav class="nav">
+      <a href="./index.html">Главная</a>
+      <a href="./medals.html" class="active">Медали</a>
+      <a href="./profile.html">Профиль</a>
+      <a href="./shop.html">Магазин</a>
+      <a href="./admin.html">Админка</a>
+    </nav>
+  </header>
 
-const rulesByMedal = new Map();
-(reqRules || []).forEach((r) => {
-  const list = rulesByMedal.get(r.medal_code) || [];
-  list.push(r);
-  rulesByMedal.set(r.medal_code, list);
-});
+  <main class="container">
+    <section id="hero-medal" class="hero-medal-bar"></section>
 
-// 2. Рендер карточки медали со шкалой прогресса и засечками степеней
-function renderMedalCard(medal, currentValue = 0) {
-  const maxVal = medal.tier_1 || medal.tier_2 || medal.tier_3 || 0;
-  const pct = maxVal > 0 ? Math.min(100, Math.round((currentValue / maxVal) * 100)) : 0;
+    <div id="group-filters" class="filters" style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;">
+      <button class="btn-outline active" data-group="all">Все</button>
+      <button class="btn-outline" data-group="team_medals">Командные</button>
+      <button class="btn-outline" data-group="island_medals">Островные</button>
+      <button class="btn-outline" data-group="resource_medals">Ресурсы</button>
+      <button class="btn-outline" data-group="req_step_medals">Требования (степ.)</button>
+      <button class="btn-outline" data-group="non_degree">Нестепенные</button>
+    </div>
 
-  let ticksHtml = "";
-  if (medal.tier_3 && medal.tier_2 && medal.tier_1) {
-    ticksHtml = `
-      <div class="progress-ticks">
-        <span class="${currentValue >= medal.tier_3 ? "done" : ""}">${medal.tier_3} ${currentValue >= medal.tier_3 ? "✓" : ""}</span>
-        <span class="${currentValue >= medal.tier_2 ? "done" : ""}">${medal.tier_2} ${currentValue >= medal.tier_2 ? "✓" : ""}</span>
-        <span class="${currentValue >= medal.tier_1 ? "done" : ""}">${medal.tier_1} ${currentValue >= medal.tier_1 ? "✓" : ""}</span>
-      </div>`;
-  } else if (medal.tier_1) {
-    ticksHtml = `
-      <div class="progress-ticks">
-        <span>0</span>
-        <span class="${currentValue >= medal.tier_1 ? "done" : ""}">Цель: ${medal.tier_1}</span>
-      </div>`;
-  }
+    <section id="medals-grid" class="medals-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;"></section>
+  </main>
 
-  const actionBtn = medal.self_reportable
-    ? `<button class="btn-sea" onclick="openReportModal('${medal.code}')">Отписать активность</button>`
-    : `<span class="muted" style="font-size:12px;">Ответственные лица</span>
-       <button class="btn-outline" onclick="openRequestModal('${medal.code}')">Запросить выдачу</button>`;
-
-  return `
-    <div class="medal-card">
-      <div style="display:flex;gap:12px;align-items:center;">
-        <img src="${medal.image_path}" onerror="this.src='./medals/placeholder.png'" width="52" height="52" style="object-fit:contain;" />
-        <div>
-          <div style="font-size:11px;color:#7a705f;">#${medal.code}</div>
-          <div style="font-weight:700;">${medal.title}</div>
-          ${maxVal ? `<div style="font-size:13px;">${currentValue} / ${maxVal}</div>` : ""}
-        </div>
+  <div id="report-modal" class="modal" style="display:none;">
+    <div class="modal-card">
+      <h3 id="report-modal-title">Отписать активность</h3>
+      <div id="report-rules-box"></div>
+      <div style="margin-top:10px;">
+        <label>Итоговый прирост: <input id="report-delta" type="number" step="0.5" /></label>
       </div>
-      ${maxVal ? `
-        <div class="progress-wrap">
-          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-          ${ticksHtml}
-        </div>` : `<div style="font-size:12px;color:#6c6457;margin:8px 0;">${medal.description}</div>`}
-      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;">
-        ${actionBtn}
+      <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;">
+        <button id="report-submit" class="btn-sea" type="button">Отправить</button>
+        <button id="report-close" class="btn-outline" type="button">Закрыть</button>
       </div>
-    </div>`;
-}
+    </div>
+  </div>
 
-// 3. Чекбоксы требований в модалке отписи игрока
-function renderRuleCheckboxes(containerEl, medalCode, preselectedIds = [], onChangeCb = null) {
-  const list = rulesByMedal.get(medalCode) || [];
-  if (!list.length) {
-    containerEl.innerHTML = '<div class="muted">Для этой медали чекбокс-правил нет — укажите значение вручную.</div>';
-    return;
-  }
-  const preSet = new Set(preselectedIds || []);
-  containerEl.innerHTML = list.map((r) => `
-    <label class="check-item">
-      <input type="checkbox" class="rule-chk" data-rule-id="${escapeHtml(r.id)}" data-points="${Number(r.points)}" ${preSet.has(r.id) ? "checked" : ""} />
-      <span><strong>${escapeHtml(r.label)}</strong> <span class="muted">(${Number(r.points)} / ${escapeHtml(r.unit)})</span></span>
-    </label>
-  `).join("");
+  <footer class="footer">
+    Сайт создан Лавиной · При поддержке Океана и Малого круга · Дизайн разрабатывал Карп · Верил в нас Вереск
+  </footer>
 
-  containerEl.querySelectorAll(".rule-chk").forEach((chk) => {
-    chk.addEventListener("change", () => { if (onChangeCb) onChangeCb(); });
-  });
-}
-
-function getCheckedRules(containerEl) {
-  const ids = [];
-  let sum = 0;
-  containerEl.querySelectorAll(".rule-chk:checked").forEach((chk) => {
-    ids.push(chk.dataset.ruleId);
-    sum += Number(chk.dataset.points || 0);
-  });
-  return { ids, sum };
-}
+  <script type="module">
+    // Здесь подключай свой Supabase-клиент (sb), initPortalPage и escapeHtml,
+    // затем вызывай загрузку medals, medal_progress и medal_requirement_rules.
+    // Функции renderMedalCard, renderRuleCheckboxes и getCheckedRules клади сюда же.
+  </script>
+</body>
+</html>
