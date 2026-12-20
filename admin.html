@@ -17,10 +17,63 @@
         <button type="button" class="subtab-btn active" data-subtab="sub-logs">Отписи (ресурсы / жемчуг)</button>
         <button type="button" class="subtab-btn" data-subtab="sub-requests">Запросы на медали и покупки</button>
         <button type="button" class="subtab-btn" data-subtab="sub-avatars">Аватарки</button>
+        <button type="button" class="subtab-btn" data-subtab="sub-metrics">Запросник модератора</button>
       </div>
       <div id="sub-logs"></div>
       <div id="sub-requests" style="display:none;"></div>
       <div id="sub-avatars" style="display:none;"></div>
+      <div id="sub-metrics" style="display:none;">
+        <div class="grid-3">
+          <div>
+            <label for="metric-player">Игрок</label>
+            <select id="metric-player"></select>
+          </div>
+          <div>
+            <label for="metric-preset">Показатель (команды / острова / требования)</label>
+            <select id="metric-preset">
+              <optgroup label="Команды">
+                <option value="team|collectors|Собиратели">Команда: Собиратели</option>
+                <option value="team|researchers|Исследователи">Команда: Исследователи</option>
+                <option value="team|guards|Стражи">Команда: Стражи</option>
+                <option value="team|hopes|Надежды">Команда: Надежды</option>
+              </optgroup>
+              <optgroup label="Острова">
+                <option value="island|fun|Остров Веселья">Остров: Веселья</option>
+                <option value="island|youth|Остров Юности">Остров: Юности</option>
+                <option value="island|order|Остров Порядка">Остров: Порядка</option>
+                <option value="island|combat|Боевой остров">Остров: Боевой остров</option>
+              </optgroup>
+              <optgroup label="Медали по требованиям">
+                <option value="requirement|childhood_lectures|Застрял в детстве: лекции">Застрял в детстве: лекции</option>
+                <option value="requirement|childhood_tales|Застрял в детстве: сказки">Застрял в детстве: сказки</option>
+                <option value="requirement|healer_events|Помощник целителя: мероприятия">Помощник целителя: мероприятия</option>
+                <option value="requirement|healer_mice|Помощник целителя: охоты на мышей">Помощник целителя: охоты на мышей</option>
+                <option value="requirement|deep_raids|Исследователь глубин: обходы/рейды">Исследователь глубин: обходы/рейды</option>
+                <option value="requirement|lore_tales|Знаток легенд: сказки">Знаток легенд: сказки</option>
+                <option value="requirement|coach_cubs|Тренерство: Юные когти (ч)">Тренерство: Юные когти (ч)</option>
+                <option value="requirement|coach_skinners|Тренерство: Шкуродёры (ч)">Тренерство: Шкуродёры (ч)</option>
+                <option value="requirement|coach_predators|Тренерство: Искусные хищники (ч)">Тренерство: Искусные хищники (ч)</option>
+                <option value="requirement|defender_pts|Защитник племени: баллы">Защитник племени: баллы</option>
+                <option value="requirement|lightning_wins|Молния: победы">Молния: победы</option>
+                <option value="requirement|fighter_pts|Лучший боец: баллы">Лучший боец: баллы</option>
+                <option value="requirement|fun_pts|Делу время: баллы">Делу время: баллы</option>
+                <option value="requirement|guard_pts|На страже порядка: баллы">На страже порядка: баллы</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label for="metric-value">Значение / дельта</label>
+            <input id="metric-value" type="number" step="0.5" value="1" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <button type="button" class="btn" id="metric-add-btn">Прибавить (+)</button>
+          <button type="button" class="subtab-btn" id="metric-sub-btn">Убавить (−)</button>
+          <button type="button" class="subtab-btn" id="metric-set-btn">Задать точно (=)</button>
+        </div>
+        <p id="metric-status" class="muted"></p>
+        <div id="metric-player-table" class="shelf-grid"></div>
+      </div>
     </div>
   </main>
   <footer id="site-footer"></footer>
@@ -31,16 +84,95 @@
       const user = window.portal.user;
       if (!sb || !user) return;
 
+      const subIds = ["sub-logs", "sub-requests", "sub-avatars", "sub-metrics"];
       document.querySelectorAll(".subtab-btn[data-subtab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.querySelectorAll(".subtab-btn[data-subtab]").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
-          const id = btn.dataset.subtab;
-          document.getElementById("sub-logs").style.display = id === "sub-logs" ? "block" : "none";
-          document.getElementById("sub-requests").style.display = id === "sub-requests" ? "block" : "none";
-          document.getElementById("sub-avatars").style.display = id === "sub-avatars" ? "block" : "none";
+          const target = btn.dataset.subtab;
+          subIds.forEach((id) => {
+            document.getElementById(id).style.display = id === target ? "block" : "none";
+          });
         });
       });
+
+      let profilesCache = [];
+
+      async function loadProfilesForMetrics() {
+        const { data } = await sb
+          .from("profiles")
+          .select("id,nickname,catwar_id")
+          .order("nickname");
+        profilesCache = data || [];
+        const sel = document.getElementById("metric-player");
+        sel.innerHTML = profilesCache.map((p) => {
+          const cw = p.catwar_id ? ` (${p.catwar_id})` : "";
+          return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nickname || "Без ника")}${escapeHtml(cw)}</option>`;
+        }).join("");
+        await loadPlayerMetrics();
+      }
+
+      async function loadPlayerMetrics() {
+        const userId = document.getElementById("metric-player").value;
+        const box = document.getElementById("metric-player-table");
+        if (!userId) return;
+
+        const { data, error } = await sb
+          .from("moderator_medal_metrics")
+          .select("scope,scope_key,metric_label,value,updated_at")
+          .eq("user_id", userId)
+          .order("scope")
+          .order("metric_label");
+
+        if (error) {
+          box.innerHTML = `<div class="mini-card muted">Ошибка: ${escapeHtml(error.message)}</div>`;
+          return;
+        }
+        if (!data?.length) {
+          box.innerHTML = '<div class="mini-card muted">По этому игроку пока нет записей модератора.</div>';
+          return;
+        }
+
+        box.innerHTML = data.map((row) => `
+          <div class="mini-card">
+            <span class="badge">${escapeHtml(row.scope)}</span>
+            <div style="margin-top:6px;"><strong>${escapeHtml(row.metric_label)}</strong></div>
+            <div style="margin-top:4px;font-size:1.1rem;font-weight:700;">${Number(row.value)}</div>
+          </div>
+        `).join("");
+      }
+
+      async function applyMetric(mode) {
+        const userId = document.getElementById("metric-player").value;
+        const [scope, scopeKey, label] = document.getElementById("metric-preset").value.split("|");
+        const raw = Number(document.getElementById("metric-value").value);
+        const statusEl = document.getElementById("metric-status");
+
+        if (!userId || Number.isNaN(raw)) {
+          statusEl.textContent = "Проверьте игрока и число.";
+          return;
+        }
+
+        const delta = mode === "sub" ? -Math.abs(raw) : raw;
+        const rpcMode = mode === "set" ? "set" : "add";
+
+        const { error } = await sb.rpc("upsert_moderator_metric", {
+          p_user_id: userId,
+          p_scope: scope,
+          p_scope_key: scopeKey,
+          p_metric_label: label,
+          p_delta: delta,
+          p_mode: rpcMode
+        });
+
+        statusEl.textContent = error ? `Ошибка: ${error.message}` : "Сохранено.";
+        await loadPlayerMetrics();
+      }
+
+      document.getElementById("metric-player").addEventListener("change", loadPlayerMetrics);
+      document.getElementById("metric-add-btn").addEventListener("click", () => applyMetric("add"));
+      document.getElementById("metric-sub-btn").addEventListener("click", () => applyMetric("sub"));
+      document.getElementById("metric-set-btn").addEventListener("click", () => applyMetric("set"));
 
       async function loadQueues() {
         const [{ data: logs }, { data: reqs }] = await Promise.all([
@@ -160,9 +292,11 @@
         await loadAvatars();
       };
 
+      await loadProfilesForMetrics();
       await loadQueues();
       await loadAvatars();
     });
   </script>
 </body>
 </html>
+
