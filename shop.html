@@ -139,19 +139,21 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
+      text-align: center;
     }
     .item-img {
-      width: 68px;
-      height: 68px;
+      width: 96px;
+      height: 96px;
       object-fit: contain;
       display: block;
       margin: 0 auto 8px;
+      border-radius: 12px;
     }
     .item-title { font-weight: 700; }
     .item-meta { font-size: 0.84rem; color: var(--muted); }
-    .price-row { display: flex; align-items: center; gap: 6px; font-weight: 700; }
-    .price-row img { width: 18px; height: 18px; }
-    .buy-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .price-row { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; }
+    .price-row img { width: 18px; height: 18px; object-fit: contain; }
+    .buy-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
     .buy-actions .btn { padding: 7px 11px; font-size: 0.84rem; }
     .btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 10px; }
 
@@ -223,7 +225,7 @@
     <section class="wallet-banner">
       <div class="wallet-top">
         <div class="balance-box">
-          <img src="assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
+          <img src="./assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
           <div>
             <div class="balance-label">Ваш баланс жемчужин</div>
             <div class="balance-value" id="balanceValue">0</div>
@@ -242,12 +244,12 @@
 
     <section class="hub-grid">
       <div class="hub-card" data-drawer="costumes">
-        <img src="assets/костюмы.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
+        <img src="./assets/костюмы.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
         <h2>Открыть сундучок с костюмами</h2>
         <p>Сезонные костюмы с выбором срока выдачи</p>
       </div>
       <div class="hub-card" data-drawer="boards">
-        <img src="assets/дощечка.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
+        <img src="./assets/дощечка.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
         <h2>Украсить дощечку</h2>
         <p>Сезонные статусы и оформление плашек</p>
       </div>
@@ -354,16 +356,16 @@
 
     const FALLBACK_CATALOG = {
       costumes: [
-        { id: 'c1', kind: 'costumes', season: 'spring', title: 'Весенний венок', code: 'ID 8101', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
-        { id: 'c2', kind: 'costumes', season: 'summer', title: 'Морской бриз', code: 'ID 8102', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
-        { id: 'c3', kind: 'costumes', season: 'autumn', title: 'Янтарный лист', code: 'ID 8103', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
-        { id: 'c4', kind: 'costumes', season: 'winter', title: 'Звёздочка', code: 'ID 8163', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] }
+        { id: 'c1', kind: 'costumes', season: 'spring', title: 'Весенний венок', code: 'ID 8101', image: './assets/костюмы.png', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
+        { id: 'c2', kind: 'costumes', season: 'summer', title: 'Морской бриз', code: 'ID 8102', image: './assets/костюмы.png', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
+        { id: 'c3', kind: 'costumes', season: 'autumn', title: 'Янтарный лист', code: 'ID 8103', image: './assets/костюмы.png', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] },
+        { id: 'c4', kind: 'costumes', season: 'winter', title: 'Звёздочка', code: 'ID 8163', image: './assets/костюмы.png', options: [{ label: '1 неделя', price: 10 }, { label: '2 недели', price: 15 }] }
       ],
       boards: [
-        { id: 'b1', kind: 'boards', season: 'spring', title: 'Цветение рифа', desc: 'Смена стиля плашки навсегда', price: 35 },
-        { id: 'b2', kind: 'boards', season: 'summer', title: 'Солнечный отлив', desc: 'Смена стиля плашки навсегда', price: 35 },
-        { id: 'b3', kind: 'boards', season: 'autumn', title: 'Созревающие апельсины', desc: 'Смена стиля плашки навсегда', price: 35 },
-        { id: 'b4', kind: 'boards', season: 'winter', title: 'Ледяная дощечка', desc: 'Смена стиля плашки навсегда', price: 35 }
+        { id: 'b1', kind: 'boards', season: 'spring', title: 'Цветение рифа', desc: 'Смена стиля плашки навсегда', image: './assets/дощечка.png', price: 35 },
+        { id: 'b2', kind: 'boards', season: 'summer', title: 'Солнечный отлив', desc: 'Смена стиля плашки навсегда', image: './assets/дощечка.png', price: 35 },
+        { id: 'b3', kind: 'boards', season: 'autumn', title: 'Созревающие апельсины', desc: 'Смена стиля плашки навсегда', image: './assets/дощечка.png', price: 35 },
+        { id: 'b4', kind: 'boards', season: 'winter', title: 'Ледяная дощечка', desc: 'Смена стиля плашки навсегда', image: './assets/дощечка.png', price: 35 }
       ]
     };
 
@@ -419,6 +421,10 @@
       return loadArchivedSet().has(String(row?.id ?? ''));
     }
 
+    function fallbackImageForKind(kind) {
+      return kind === 'boards' ? './assets/дощечка.png' : './assets/костюмы.png';
+    }
+
     function normalizeDbItems(rows) {
       const arch = loadArchivedSet();
       const showArchived = isStaffEditMode();
@@ -426,15 +432,17 @@
       const costumes = [];
       const boards = [];
       for (const r of filtered) {
-        const kind = String(r.kind || r.type || r.section || '').toLowerCase();
+        const kindRaw = String(r.kind || r.type || r.section || '').toLowerCase();
+        const kind = kindRaw.includes('board') || kindRaw.includes('дощ') ? 'boards' : 'costumes';
+        const rawImg = String(r.image_url || r.image_path || r.image || '').trim();
         const item = {
           id: r.id,
-          kind: kind.includes('board') || kind.includes('дощ') ? 'boards' : 'costumes',
+          kind,
           season: String(r.season || r.category || 'winter').toLowerCase(),
           title: r.title || r.name || `Товар #${r.id}`,
           code: r.code || '',
           desc: r.description || '',
-          image: r.image_url || r.image_path || '',
+          image: rawImg || fallbackImageForKind(kind),
           price: Number(r.price ?? r.cost ?? 0),
           archived: isArchivedRow(r)
         };
@@ -505,6 +513,7 @@
       const grouped = state.dbItems.length ? normalizeDbItems(state.dbItems) : FALLBACK_CATALOG;
       const items = grouped[state.activeDrawer] || [];
       const container = document.getElementById('catalogContainer');
+      const fallbackSrc = fallbackImageForKind(state.activeDrawer);
 
       container.innerHTML = seasonsToShow.map(season => {
         const isCurrent = season.id === state.activeSeason;
@@ -525,10 +534,7 @@
                     `).join('')
                   : `<button class="btn" ${!isCurrent ? 'disabled' : ''} onclick="requestPurchase('${esc(item.title)}', ${item.price})">Запросить · ${item.price}</button>`;
 
-                const imgHtml = item.image
-                  ? `<img class="item-img" src="${esc(item.image)}" alt="" onerror="this.style.display='none'" />`
-                  : '';
-
+                const imgSrc = item.image || fallbackSrc;
                 const canEditCard = canEdit && state.dbItems.length > 0;
                 const editBtn = canEditCard
                   ? `<button type="button" class="subtab-btn btn-sm" data-edit-shop-id="${esc(item.id)}">Править</button>`
@@ -537,13 +543,13 @@
                 return `
                   <div class="item-card" style="${item.archived ? 'opacity:0.55;border-style:dashed;' : ''}">
                     <div>
-                      ${imgHtml}
+                      <img class="item-img" src="${esc(imgSrc)}" alt="${esc(item.title)}" onerror="if(this.dataset.fb){this.style.display='none'}else{this.dataset.fb='1';this.src='${esc(fallbackSrc)}'}" />
                       <div class="item-title">${esc(item.title)}${item.archived ? ' <span class="badge">архив</span>' : ''}</div>
                       <div class="item-meta">${esc(item.code || item.desc || '')}</div>
                     </div>
                     <div>
                       <div class="price-row" style="margin-bottom:8px;">
-                        <img src="assets/жемчуг.png" alt="" onerror="this.style.display='none'" />
+                        <img src="./assets/жемчуг.png" alt="" onerror="this.style.display='none'" />
                         <span>${item.options ? item.options.map(o => o.price).join(' / ') : item.price}</span>
                       </div>
                       <div class="buy-actions">${buttons}${editBtn}</div>
