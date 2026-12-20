@@ -1,70 +1,77 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Вход и регистрация — Морское племя</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Вход и регистрация</title>
   <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="./index.html">Морское племя</a>
-    <nav class="nav">
-      <a href="./index.html">Главная</a>
-      <a href="./auth.html" class="active">Вход</a>
-    </nav>
-  </header>
-
-  <main class="container" style="max-width:520px;">
-    <section class="hero-card">
-      <h1 style="margin:0 0 12px;">Вход / Регистрация</h1>
-      <div class="modal-card" style="position:static;width:100%;max-height:none;padding:12px 14px;margin-bottom:14px;">
-        <strong>Важно:</strong> пароль на сайте <u>не должен совпадать</u> с паролем на сайте CatWar.
+  <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <h2>Вход и регистрация</h2>
+      <div class="notice">
+        Пароль на этом сайте <strong>не должен совпадать</strong> с паролем от вашего аккаунта на CatWar.
       </div>
-
-      <form id="auth-form" style="display:grid;gap:10px;">
-        <label>Почта <input type="email" id="auth-email" required /></label>
-        <label>ID игрока (при регистрации) <input type="text" id="auth-cw-id" placeholder="Например, 1715172" /></label>
-        <label>Пароль <input type="password" id="auth-password" required /></label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-          <button type="submit" class="btn-sea" data-mode="login">Войти</button>
-          <button type="button" class="btn-outline" id="register-btn">Зарегистрироваться</button>
+      <form id="auth-form" class="grid-2">
+        <div>
+          <label for="auth-email">Почта (Email)</label>
+          <input id="auth-email" type="email" required placeholder="name@example.com" />
+          <label for="auth-cw-id">ID игрока на CatWar</label>
+          <input id="auth-cw-id" type="text" placeholder="Например, 1715172" />
         </div>
-        <div id="auth-status" class="muted"></div>
+        <div>
+          <label for="auth-password">Пароль для портала</label>
+          <input id="auth-password" type="password" required placeholder="Придумайте отдельный пароль" />
+          <div style="margin-top: 28px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="btn">Зарегистрироваться</button>
+            <button type="button" class="subtab-btn" id="login-btn">Войти</button>
+          </div>
+        </div>
       </form>
-    </section>
+      <p id="auth-status" class="muted"></p>
+    </div>
   </main>
+  <footer id="site-footer"></footer>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("auth");
+      const sb = window.portal.supabase;
+      if (!sb) return;
 
-  <footer class="footer">
-    Сайт создан Лавиной · При поддержке Океана и Малого круга · Дизайн разрабатывал Карп · Верил в нас Вереск
-  </footer>
+      if (window.portal.user) {
+        window.location.href = "./profile.html";
+        return;
+      }
 
-  <script type="module">
-    import { sb } from "./app.js";
-    const statusEl = document.getElementById("auth-status");
-
-    document.getElementById("auth-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = document.getElementById("auth-email").value.trim();
-      const password = document.getElementById("auth-password").value;
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return (statusEl.textContent = `Ошибка входа: ${error.message}`);
-      location.href = "./profile.html";
-    });
-
-    document.getElementById("register-btn").addEventListener("click", async () => {
-      const email = document.getElementById("auth-email").value.trim();
-      const cwId = document.getElementById("auth-cw-id").value.trim();
-      const password = document.getElementById("auth-password").value;
-      if (!cwId) return (statusEl.textContent = "Укажите ID игрока.");
-      const { error } = await sb.auth.signUp({
-        email,
-        password,
-        options: { data: { cw_id: cwId } }
+      document.getElementById("auth-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("auth-email").value.trim();
+        const password = document.getElementById("auth-password").value;
+        const cwId = document.getElementById("auth-cw-id").value.trim();
+        const { error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { catwar_id: cwId } }
+        });
+        document.getElementById("auth-status").textContent = error
+          ? `Ошибка: ${error.message}`
+          : "Готово! Проверьте почту для подтверждения.";
       });
-      statusEl.textContent = error
-        ? `Ошибка регистрации: ${error.message}`
-        : "Аккаунт создан. Подтвердите почту, если включено подтверждение.";
+
+      document.getElementById("login-btn").addEventListener("click", async () => {
+        const email = document.getElementById("auth-email").value.trim();
+        const password = document.getElementById("auth-password").value;
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          document.getElementById("auth-status").textContent = `Ошибка входа: ${error.message}`;
+        } else {
+          window.location.href = "./profile.html";
+        }
+      });
     });
   </script>
 </body>
