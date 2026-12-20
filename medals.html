@@ -4,13 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Медали — Морское племя</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
   <style>
     .status-banner {
       margin-bottom: 14px;
       padding: 12px 16px;
       border-radius: 14px;
-      background: rgba(255, 250, 253, 0.9);
+      background: rgba(255, 250, 253, 0.92);
       border: 1.5px solid var(--shell-border, #d9bfe4);
       color: var(--muted, #68667d);
       font-size: 13.5px;
@@ -78,7 +79,6 @@
     <section id="medals-grid" class="medals-grid"></section>
   </main>
 
-  <!-- Модалка самостоятельной отписи (зелёный лист) -->
   <div id="report-modal" class="modal" style="display:none;">
     <div class="modal-card">
       <h3 id="report-modal-title" style="margin-top:0;">Отписать активность</h3>
@@ -98,7 +98,6 @@
     </div>
   </div>
 
-  <!-- Модалка запроса выдачи медали (ответственные лица) -->
   <div id="request-modal" class="modal" style="display:none;">
     <div class="modal-card">
       <h3 id="request-modal-title" style="margin-top:0;">Запросить выдачу медали</h3>
@@ -155,23 +154,26 @@
       bannerEl.style.display = "block";
     }
 
+    function withTimeout(promise, ms, label) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timeout`)), ms))
+      ]);
+    }
+
     async function resolveClient() {
       try {
-        const mod = await import("./app.js");
-        if (mod.sb) return { client: mod.sb, init: mod.initPortalPage };
-        if (mod.supabase) return { client: mod.supabase, init: mod.initPortalPage };
-      } catch (_) {}
-
-      if (window.sb) return { client: window.sb, init: window.initPortalPage };
-      if (window.supabaseClient) return { client: window.supabaseClient, init: null };
-
-      const url = window.SUPABASE_URL || localStorage.getItem("sb_url");
-      const key = window.SUPABASE_ANON_KEY || localStorage.getItem("sb_key");
-      if (url && key) {
-        const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-        return { client: createClient(url, key), init: null };
+        const mod = await withTimeout(import("./app.js"), 3500, "app.js");
+        const client = mod.sb || mod.supabase || window.sb || window.supabaseClient || null;
+        return { client, init: mod.initPortalPage || window.initPortalPage || null };
+      } catch (err) {
+        console.warn("Ошибка импорта app.js:", err);
+        return {
+          client: window.sb || window.supabaseClient || null,
+          init: window.initPortalPage || null,
+          importError: err?.message || String(err)
+        };
       }
-      return { client: null, init: null };
     }
 
     function renderTicks(medal, value) {
@@ -213,7 +215,7 @@
               <div>
                 <div class="medal-code">#${esc(medal.code)}</div>
                 <div class="medal-title">${esc(medal.title)}</div>
-                ${maxVal ? `<div class="muted" style="font-size:13px;">${currentValue} /${maxVal}</div>` : ""}
+                ${maxVal ? `<div class="muted" style="font-size:13px;">${currentValue} / ${maxVal}</div>` : ""}
               </div>
             </div>
             ${maxVal ? `
@@ -240,5 +242,208 @@
       `).join("");
 
       reportRulesBox.querySelectorAll(".rule-chk").forEach((chk) => {
-        chk
+        chk.addEventListener("change", () => {
+          const sum = [...reportRulesBox.querySelectorAll(".rule-chk:checked")]
+            .reduce((acc, el) => acc + Number(el.dataset.points || 0), 0);
+          reportDelta.value = sum;
+        });
+      });
+    }
 
+    function renderAll() {
+      const hero = medals.find((m) => String(m.code) === "3256");
+      if (hero) {
+        const val = progressMap.get(hero.code) || 0;
+        const pct = Math.min(100, Math.round((val / 20) * 100));
+        heroEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;">
+            <div class="medal-head">
+              <div class="medal-icon-wrap">
+                <img src="${esc(hero.image_path || "./medals/3256.png")}" onerror="this.src='./medals/placeholder.png'" width="46" height="46" alt="" style="object-fit:contain;" />
+              </div>
+              <div>
+                <div class="medal-title">${esc(hero.title)}</div>
+                <div class="muted" style="font-size:13px;">${val} / 20 баллов · III ст. — 1 б., II ст. — 2 б., I ст. — 3 б.</div>
+              </div>
+            </div>
+            <button class="btn-outline" type="button" data-request="3256">Запросить выдачу</button>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      } else {
+        heroEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;">
+            <div>
+              <div class="medal-title">Активное участие в жизни племени (#3256)</div>
+              <div class="muted" style="font-size:13px;">Цель: 20 баллов по сумме степеней и заслуг.</div>
+            </div>
+            <button class="btn-outline" type="button" data-request="3256">Запросить выдачу</button>
+          </div>`;
+      }
+
+      const filtered = medals.filter((m) => String(m.code) !== "3256" && (activeGroup === "all" || m.group_key === activeGroup));
+      gridEl.innerHTML = filtered.length
+        ? filtered.map((m) => renderMedalCard(m, progressMap.get(m.code) || 0)).join("")
+        : '<div class="empty-box">В этой категории пока нет медалей или таблицы в Supabase ещё не заполнены.</div>';
+    }
+
+    async function loadData() {
+      heroEl.innerHTML = '<div class="muted">1/3: подключаем базу…</div>';
+      const resolved = await resolveClient();
+      sb = resolved.client;
+
+      if (!sb) {
+        showBanner(
+          `Не найден клиент Supabase (${resolved.importError || "проверьте экспорт sb/supabase в app.js"}).`,
+          true
+        );
+        renderAll();
+        return;
+      }
+
+      heroEl.innerHTML = '<div class="muted">2/3: проверяем сессию…</div>';
+      if (typeof resolved.init === "function") {
+        try {
+          const session = await withTimeout(Promise.resolve(resolved.init()), 3000, "initPortalPage");
+          currentUserId = session?.user?.id || null;
+        } catch (err) {
+          console.warn("initPortalPage пропущен:", err);
+        }
+      }
+
+      if (!currentUserId && sb.auth?.getSession) {
+        try {
+          const { data } = await withTimeout(sb.auth.getSession(), 3000, "getSession");
+          currentUserId = data?.session?.user?.id || null;
+        } catch (err) {
+          console.warn("getSession пропущен:", err);
+        }
+      }
+
+      heroEl.innerHTML = '<div class="muted">3/3: загружаем медали…</div>';
+      const errors = [];
+
+      try {
+        const medalsRes = await withTimeout(sb.from("medals").select("*").order("code"), 6000, "medals");
+        if (medalsRes.error) errors.push(`medals: ${medalsRes.error.message}`);
+        else medals = medalsRes.data || [];
+      } catch (err) {
+        errors.push(`medals: ${err.message}`);
+      }
+
+      try {
+        const rulesRes = await withTimeout(
+          sb.from("medal_requirement_rules").select("*").order("sort_order"),
+          6000,
+          "medal_requirement_rules"
+        );
+        if (rulesRes.error) errors.push(`medal_requirement_rules: ${rulesRes.error.message}`);
+        else {
+          rulesByMedal.clear();
+          (rulesRes.data || []).forEach((r) => {
+            const arr = rulesByMedal.get(r.medal_code) || [];
+            arr.push(r);
+            rulesByMedal.set(r.medal_code, arr);
+          });
+        }
+      } catch (err) {
+        errors.push(`medal_requirement_rules: ${err.message}`);
+      }
+
+      if (currentUserId) {
+        try {
+          const progRes = await withTimeout(
+            sb.from("medal_progress").select("medal_code,progress").eq("user_id", currentUserId),
+            6000,
+            "medal_progress"
+          );
+          if (!progRes.error) {
+            progressMap.clear();
+            (progRes.data || []).forEach((p) => progressMap.set(p.medal_code, Number(p.progress || 0)));
+          }
+        } catch (err) {
+          console.warn("medal_progress:", err);
+        }
+      }
+
+      if (errors.length) {
+        showBanner(`Часть данных не загрузилась (${errors.join(" · ")}). Проверьте SQL-скрипты и RLS.`, true);
+      } else if (!currentUserId) {
+        showBanner("Вы просматриваете каталог как гость. Для отписи активности войдите в аккаунт.");
+      }
+
+      renderAll();
+    }
+
+    document.getElementById("group-filters").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-group]");
+      if (!btn) return;
+      activeGroup = btn.dataset.group;
+      document.querySelectorAll("#group-filters button").forEach((b) => b.classList.toggle("active", b === btn));
+      renderAll();
+    });
+
+    document.addEventListener("click", (e) => {
+      const repBtn = e.target.closest("button[data-report]");
+      if (repBtn) {
+        activeMedalCode = repBtn.dataset.report;
+        const m = medals.find((x) => String(x.code) === String(activeMedalCode));
+        reportTitle.textContent = `Отписать активность: #${activeMedalCode} ${m?.title || ""}`;
+        reportDelta.value = 0;
+        reportSummary.value = "";
+        renderRuleCheckboxes(activeMedalCode);
+        reportModal.style.display = "grid";
+        return;
+      }
+
+      const reqBtn = e.target.closest("button[data-request]");
+      if (reqBtn) {
+        activeMedalCode = reqBtn.dataset.request;
+        const m = medals.find((x) => String(x.code) === String(activeMedalCode));
+        requestTitle.textContent = `Запросить выдачу: #${activeMedalCode} ${m?.title || ""}`;
+        requestNote.value = "";
+        requestModal.style.display = "grid";
+      }
+    });
+
+    document.getElementById("report-close").addEventListener("click", () => { reportModal.style.display = "none"; });
+    document.getElementById("request-close").addEventListener("click", () => { requestModal.style.display = "none"; });
+
+    document.getElementById("report-submit").addEventListener("click", async () => {
+      if (!sb || !currentUserId) return alert("Сначала войдите в аккаунт.");
+      const selectedIds = [...reportRulesBox.querySelectorAll(".rule-chk:checked")].map((el) => el.dataset.ruleId);
+      const delta = Number(reportDelta.value || 0);
+      const summary = reportSummary.value.trim();
+
+      const { error } = await sb.from("medal_progress_logs").insert({
+        user_id: currentUserId,
+        medal_code: activeMedalCode,
+        delta,
+        summary,
+        selected_rule_ids: selectedIds,
+        status: "pending"
+      });
+      if (error) return alert(`Ошибка отправки: ${error.message}`);
+      reportModal.style.display = "none";
+      showBanner("Отпись отправлена на проверку модераторам.");
+    });
+
+    document.getElementById("request-submit").addEventListener("click", async () => {
+      if (!sb || !currentUserId) return alert("Сначала войдите в аккаунт.");
+      const note = requestNote.value.trim();
+      const { error } = await sb.from("medal_requests").insert({
+        user_id: currentUserId,
+        medal_code: activeMedalCode,
+        note,
+        status: "pending"
+      });
+      if (error) return alert(`Ошибка запроса: ${error.message}`);
+      requestModal.style.display = "none";
+      showBanner(`Запрос на выдачу медали #${activeMedalCode} отправлен.`);
+    });
+
+    await loadData();
+  </script>
+</body>
+</html>
