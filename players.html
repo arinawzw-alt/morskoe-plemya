@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Игроки</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <h2>Игроки племени</h2>
+      <div id="players-list" class="muted">Загрузка...</div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("players");
+      const sb = window.portal.supabase;
+      const box = document.getElementById("players-list");
+      if (!sb) return;
+
+      const { data: profiles } = await sb
+        .from("profiles")
+        .select("id,nickname,catwar_id,vk_url,role,pearls,avatar_url")
+        .limit(100);
+
+      box.innerHTML = (profiles || []).length
+        ? `<div class="cards-grid">${profiles.map((p) => {
+            const vk = normalizeVkUrl(p.vk_url);
+            const av = escapeHtml(p.avatar_url || "./avatars/default.png");
+            return `<div class="mini-card" style="display:flex;gap:12px;align-items:center;"><img src="${av}" alt="" class="avatar-100x150" style="width:54px;height:80px;flex:0 0 54px;" onerror="this.style.opacity=0.35" /><div><strong>${escapeHtml(p.nickname || "Без ника")}</strong> <span class="badge">${escapeHtml(p.role || "member")}</span><div class="muted" style="margin-top:4px;">ID: ${escapeHtml(p.catwar_id || "—")} · 🫧 ${Number(p.pearls ?? 0)}</div>${vk ? `<div style="margin-top:4px;"><a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK</a></div>` : ""}</div></div>`;
+          }).join("")}</div>`
+        : "Пока нет записей игроков.";
+    });
+  </script>
+</body>
+</html>
