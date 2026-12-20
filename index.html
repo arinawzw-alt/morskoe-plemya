@@ -155,7 +155,7 @@
       margin-bottom: 6px;
     }
 
-    input {
+    input, select, textarea {
       width: 100%;
       padding: 10px 12px;
       border-radius: 12px;
@@ -293,13 +293,15 @@
             <label for="auth-email">Почта (Email)</label>
             <input id="auth-email" type="email" required placeholder="name@example.com" />
             <label for="auth-cw-id">ID игрока на CatWar</label>
-            <input id="auth-cw-id" type="text" required placeholder="Например, 1715172" />
+            <input id="auth-cw-id" type="text" placeholder="Например, 1715172" />
           </div>
           <div>
             <label for="auth-password">Пароль для портала</label>
             <input id="auth-password" type="password" required placeholder="Придумайте отдельный пароль" />
-            <div style="margin-top: 28px;">
-              <button type="submit" class="btn">Зарегистрироваться / Войти</button>
+            <div style="margin-top: 28px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="submit" class="btn">Зарегистрироваться</button>
+              <button type="button" class="subtab-btn" id="login-btn">Войти</button>
+              <button type="button" class="subtab-btn" id="logout-btn" style="display:none;">Выйти</button>
             </div>
           </div>
         </form>
@@ -322,6 +324,36 @@
         </div>
         <button type="button" class="btn" id="save-profile-btn">Сохранить профиль</button>
         <p id="profile-status" class="muted"></p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Отпись (ресурсы / жемчуг)</h3>
+          <label for="log-kind">Тип</label>
+          <select id="log-kind">
+            <option value="resources">Ресурсы</option>
+            <option value="pearls">Жемчуг</option>
+          </select>
+          <label for="log-summary">Описание отписи</label>
+          <textarea id="log-summary" rows="3" placeholder="Что выполнено"></textarea>
+          <label for="log-pearls">Жемчуг (если начисляется)</label>
+          <input id="log-pearls" type="number" value="0" />
+          <button type="button" class="btn" id="send-log-btn">Отправить отпись</button>
+        </div>
+
+        <div class="card">
+          <h3>Запрос на медаль или покупку</h3>
+          <label for="req-kind">Тип запроса</label>
+          <select id="req-kind">
+            <option value="medal">Медаль</option>
+            <option value="shop">Покупка в магазине</option>
+          </select>
+          <label for="req-target">Код медали или товар</label>
+          <input id="req-target" type="text" placeholder="Например, 3265" />
+          <label for="req-details">Комментарий</label>
+          <textarea id="req-details" rows="3" placeholder="Детали заявки"></textarea>
+          <button type="button" class="btn" id="send-req-btn">Отправить запрос</button>
+        </div>
       </div>
     </section>
 
@@ -432,9 +464,9 @@
         });
       });
 
-      document.querySelectorAll(".subtab-btn").forEach((btn) => {
+      document.querySelectorAll(".subtab-btn[data-subtab]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          document.querySelectorAll(".subtab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".subtab-btn[data-subtab]").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           const targetId = btn.dataset.subtab;
           document.getElementById("sub-logs").style.display = targetId === "sub-logs" ? "block" : "none";
@@ -456,12 +488,15 @@
       const { data: { session } } = await supabaseClient.auth.getSession();
       currentUser = session?.user ?? null;
 
+      const logoutBtn = document.getElementById("logout-btn");
+      if (logoutBtn) logoutBtn.style.display = currentUser ? "inline-block" : "none";
+
       if (currentUser) {
         const { data } = await supabaseClient
           .from("profiles")
           .select("*")
           .eq("id", currentUser.id)
-          .single();
+          .maybeSingle();
         currentProfile = data ?? null;
 
         const nameInput = document.getElementById("profile-name");
@@ -517,7 +552,7 @@
         return;
       }
 
-      statusEl.textContent = "Отправка запроса...";
+      statusEl.textContent = "Регистрация...";
       const { error } = await supabaseClient.auth.signUp({
         email,
         password,
@@ -527,6 +562,36 @@
       statusEl.textContent = error
         ? `Ошибка: ${error.message}`
         : "Готово! Проверьте почту для подтверждения (если включено в Supabase).";
+    });
+
+    document.getElementById("login-btn")?.addEventListener("click", async () => {
+      const statusEl = document.getElementById("auth-status");
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+
+      if (!supabaseClient) return;
+      if (!email || !password) {
+        statusEl.textContent = "Введите почту и пароль.";
+        return;
+      }
+
+      statusEl.textContent = "Входим...";
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        statusEl.textContent = `Ошибка входа: ${error.message}`;
+      } else {
+        statusEl.textContent = "Успешный вход!";
+        await refreshSession();
+        openTab("profile");
+      }
+    });
+
+    document.getElementById("logout-btn")?.addEventListener("click", async () => {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      document.getElementById("auth-status").textContent = "Вы вышли из аккаунта.";
+      await refreshSession();
     });
 
     document.getElementById("save-profile-btn")?.addEventListener("click", async () => {
@@ -545,6 +610,38 @@
 
       statusEl.textContent = error ? `Ошибка: ${error.message}` : "Профиль сохранён.";
       await loadPublicData();
+    });
+
+    document.getElementById("send-log-btn")?.addEventListener("click", async () => {
+      if (!currentUser) return alert("Сначала войдите в аккаунт.");
+      const kind = document.getElementById("log-kind").value;
+      const summary = document.getElementById("log-summary").value.trim();
+      const pearls_delta = Number(document.getElementById("log-pearls").value) || 0;
+      if (!summary) return alert("Заполните описание отписи.");
+
+      const { error } = await supabaseClient.from("activity_logs").insert({
+        user_id: currentUser.id,
+        kind,
+        summary,
+        pearls_delta
+      });
+      alert(error ? `Ошибка: ${error.message}` : "Отпись отправлена.");
+    });
+
+    document.getElementById("send-req-btn")?.addEventListener("click", async () => {
+      if (!currentUser) return alert("Сначала войдите в аккаунт.");
+      const kind = document.getElementById("req-kind").value;
+      const target_id = document.getElementById("req-target").value.trim();
+      const details = document.getElementById("req-details").value.trim();
+      if (!target_id) return alert("Укажите код медали или товар.");
+
+      const { error } = await supabaseClient.from("requests").insert({
+        user_id: currentUser.id,
+        kind,
+        target_id,
+        details
+      });
+      alert(error ? `Ошибка: ${error.message}` : "Запрос отправлен.");
     });
 
     async function loadAdminQueues() {
