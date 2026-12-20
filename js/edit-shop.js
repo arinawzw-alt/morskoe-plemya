@@ -56,7 +56,6 @@
     const s = String(raw || "").trim().toLowerCase();
     if (s === "spring" || s === "весна") return "spring";
     if (s === "summer" || s === "лето") return "summer";
-    if (s === "winter" || s === "зима") return "winter";
     return "winter";
   }
 
@@ -69,8 +68,7 @@
   function getOrderedSeasons() {
     const active = getActiveSeason();
     const cur = SEASONS.find((s) => s.id === active) || SEASONS[0];
-    const rest = SEASONS.filter((s) => s.id !== cur.id);
-    return [cur, ...rest];
+    return [cur, ...SEASONS.filter((s) => s.id !== cur.id)];
   }
 
   function seasonOptionsHtml(selectedId, includeAll = false) {
