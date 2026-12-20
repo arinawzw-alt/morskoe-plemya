@@ -1,49 +1,42 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Игроки — Морское племя</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Игроки</title>
   <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="./index.html">Морское племя</a>
-    <nav class="nav">
-      <a href="./index.html">Главная</a>
-      <a href="./profile.html">Профиль</a>
-      <a href="./players.html" class="active">Игроки</a>
-      <a href="./medals.html">Медали</a>
-      <a href="./shop.html">Магазин</a>
-      <a href="./schedule.html">Расписание</a>
-      <a href="./admin.html">Админка</a>
-    </nav>
-  </header>
-
-  <main class="container">
-    <section class="hero-card">
-      <h1 style="margin:0 0 12px;">Список игроков</h1>
-      <div id="players-list" class="medals-grid"></div>
-    </section>
+  <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <h2>Игроки племени</h2>
+      <div id="players-list" class="muted">Загрузка...</div>
+    </div>
   </main>
+  <footer id="site-footer"></footer>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("players");
+      const sb = window.portal.supabase;
+      const box = document.getElementById("players-list");
+      if (!sb) return;
 
-  <footer class="footer">
-    Сайт создан Лавиной · При поддержке Океана и Малого круга · Дизайн разрабатывал Карп · Верил в нас Вереск
-  </footer>
+      const { data: profiles } = await sb
+        .from("profiles")
+        .select("id,nickname,catwar_id,vk_url,role,pearls,avatar_url")
+        .limit(100);
 
-  <script type="module">
-    import { sb, initPortalPage, escapeHtml } from "./app.js";
-    await initPortalPage?.();
-    const { data } = await sb.from("profiles").select("display_name,cw_id,vk_url,role").order("display_name");
-    document.getElementById("players-list").innerHTML = (data || []).map((p) => `
-      <article class="medal-card">
-        <div class="medal-title">${escapeHtml(p.display_name || "Без имени")}</div>
-        <div class="muted" style="font-size:13px;">ID: ${escapeHtml(p.cw_id || "—")} · ${escapeHtml(p.role || "игрок")}</div>
-        <div class="medal-footer">
-          ${p.vk_url ? `<a class="btn-outline" href="${escapeHtml(p.vk_url)}" target="_blank" rel="noopener">ВК</a>` : '<span class="muted">ВК не указан</span>'}
-        </div>
-      </article>
-    `).join("") || '<div class="muted">Список пуст.</div>';
+      box.innerHTML = (profiles || []).length
+        ? `<div class="cards-grid">${profiles.map((p) => {
+            const vk = normalizeVkUrl(p.vk_url);
+            const av = escapeHtml(p.avatar_url || "./avatars/default.png");
+            return `<div class="mini-card" style="display:flex;gap:12px;align-items:center;"><img src="${av}" alt="" class="avatar-100x150" style="width:54px;height:80px;flex:0 0 54px;" onerror="this.style.opacity=0.35" /><div><strong>${escapeHtml(p.nickname || "Без ника")}</strong> <span class="badge">${escapeHtml(p.role || "member")}</span><div class="muted" style="margin-top:4px;">ID: ${escapeHtml(p.catwar_id || "—")} · 🫧 ${Number(p.pearls ?? 0)}</div>${vk ? `<div style="margin-top:4px;"><a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK</a></div>` : ""}</div></div>`;
+          }).join("")}</div>`
+        : "Пока нет записей игроков.";
+    });
   </script>
 </body>
 </html>
