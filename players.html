@@ -7,6 +7,48 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
+  <style>
+    .portal-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(36, 17, 6, 0.45);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .portal-modal.open { display: grid; }
+    .portal-modal-card {
+      width: min(560px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .player-controls {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .player-controls select {
+      width: auto;
+      margin: 0;
+      padding: 6px 10px;
+      font-size: 0.86rem;
+    }
+  </style>
 </head>
 <body>
   <header id="site-header"></header>
@@ -15,27 +57,202 @@
       <h2>Игроки племени</h2>
       <div id="players-list" class="muted">Загрузка...</div>
     </div>
+
+    <div class="portal-modal" id="player-review-modal" aria-hidden="true">
+      <div class="portal-modal-card">
+        <div class="modal-head">
+          <h3 id="player-review-title" style="margin:0;">Проверка</h3>
+          <button type="button" class="subtab-btn" id="close-player-review-btn">Закрыть</button>
+        </div>
+        <div id="player-review-body"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+          <button type="button" class="btn" id="player-approve-btn">Принять</button>
+          <button type="button" class="subtab-btn" id="player-reject-btn">Отклонить</button>
+        </div>
+      </div>
+    </div>
   </main>
   <footer id="site-footer"></footer>
   <script>
-    document.addEventListener("DOMContentLoaded", async () => {
-      await initPortalPage("players");
-      const sb = window.portal.supabase;
+    const ROLE_OPTIONS = ["member", "ответственный", "командир", "хранитель моря", "глава", "создатель"];
+
+    let sb = null;
+    let currentUser = null;
+    let profilesCache = [];
+    let avatarReqByUser = new Map();
+    let activeReview = null;
+
+    function closeReviewModal() {
+      document.getElementById("player-review-modal")?.classList.remove("open");
+      activeReview = null;
+    }
+
+    async function renderPlayers() {
       const box = document.getElementById("players-list");
       if (!sb) return;
 
-      const { data: profiles } = await sb
-        .from("profiles")
-        .select("id,nickname,catwar_id,vk_url,role,pearls,avatar_url")
-        .limit(100);
+      const canStaff = isStaffRole(window.portal.role || window.portal.profile?.role);
+      const editMode = canStaff && window.isEditMode();
 
-      box.innerHTML = (profiles || []).length
-        ? `<div class="cards-grid">${profiles.map((p) => {
-            const vk = normalizeVkUrl(p.vk_url);
-            const av = escapeHtml(p.avatar_url || "./avatars/default.png");
-            return `<div class="mini-card" style="display:flex;gap:12px;align-items:center;"><img src="${av}" alt="" class="avatar-100x150" style="width:54px;height:80px;flex:0 0 54px;" onerror="this.style.opacity=0.35" /><div><strong>${escapeHtml(p.nickname || "Без ника")}</strong> <span class="badge">${escapeHtml(p.role || "member")}</span><div class="muted" style="margin-top:4px;">ID: ${escapeHtml(p.catwar_id || "—")} · 🫧 ${Number(p.pearls ?? 0)}</div>${vk ? `<div style="margin-top:4px;"><a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK</a></div>` : ""}</div></div>`;
-          }).join("")}</div>`
-        : "Пока нет записей игроков.";
+      const { data: profiles, error } = await sb
+        .from("profiles")
+        .select("id,nickname,catwar_id,vk_url,role,pearls,avatar_url,quote_approved,quote_pending,quote_status")
+        .order("nickname", { ascending: true })
+        .limit(200);
+
+      if (error) {
+        box.textContent = `Ошибка загрузки: ${error.message}`;
+        return;
+      }
+
+      profilesCache = profiles || [];
+      avatarReqByUser = new Map();
+
+      if (canStaff) {
+        const { data: pendingAvatars } = await sb
+          .from("avatar_requests")
+          .select("id,user_id,pending_path,status,created_at")
+          .eq("status", "pending");
+
+        (pendingAvatars || []).forEach((req) => {
+          if (!avatarReqByUser.has(req.user_id)) {
+            avatarReqByUser.set(req.user_id, req);
+          }
+        });
+      }
+
+      if (!profilesCache.length) {
+        box.textContent = "Пока нет записей игроков.";
+        return;
+      }
+
+      box.innerHTML = `<div class="cards-grid">${profilesCache.map((p) => {
+        const vk = normalizeVkUrl(p.vk_url);
+        const av = escapeHtml(p.avatar_url || "./avatars/default.png");
+        const avReq = avatarReqByUser.get(p.id);
+        const hasPendingQuote = p.quote_status === "pending" && Boolean(p.quote_pending);
+        const pendingCount = (avReq ? 1 : 0) + (hasPendingQuote ? 1 : 0);
+
+        const roleControl = editMode
+          ? `<select class="role-select" data-user-id="${escapeHtml(p.id)}">
+               ${ROLE_OPTIONS.map((r) => `<option value="${escapeHtml(r)}" ${(p.role || "member") === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}
+             </select>`
+          : `<span class="badge">${escapeHtml(p.role || "member")}</span>`;
+
+        const reviewBtn = editMode && pendingCount > 0
+          ? `<button type="button" class="btn" style="padding:6px 12px;font-size:0.84rem;" data-review-user="${escapeHtml(p.id)}">Ждёт одобрения (${pendingCount})</button>`
+          : "";
+
+        return `
+          <div class="mini-card" style="display:flex;gap:12px;align-items:flex-start;">
+            <img src="${av}" alt="" class="avatar-100x150" style="width:54px;height:80px;flex:0 0 54px;" onerror="this.style.opacity=0.35" />
+            <div style="min-width:0;flex:1;">
+              <div><strong>${escapeHtml(p.nickname || "Без ника")}</strong></div>
+              <div class="muted" style="margin-top:4px;">ID: ${escapeHtml(p.catwar_id || "—")} · 🫧 ${Number(p.pearls ?? 0)}</div>
+              ${p.quote_approved ? `<blockquote class="quote" style="margin:6px 0 0;font-size:0.88rem;">${escapeHtml(p.quote_approved)}</blockquote>` : ""}
+              ${vk ? `<div style="margin-top:4px;"><a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK</a></div>` : ""}
+              <div class="player-controls">
+                ${roleControl}
+                ${reviewBtn}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+
+      box.querySelectorAll(".role-select").forEach((sel) => {
+        sel.addEventListener("change", async () => {
+          const { error: uErr } = await sb
+            .from("profiles")
+            .update({ role: sel.value })
+            .eq("id", sel.dataset.userId);
+          if (uErr) alert(`Ошибка смены роли: ${uErr.message}`);
+          else await renderPlayers();
+        });
+      });
+
+      box.querySelectorAll("[data-review-user]").forEach((btn) => {
+        btn.addEventListener("click", () => openReviewModal(btn.dataset.reviewUser));
+      });
+    }
+
+    async function openReviewModal(userId) {
+      const p = profilesCache.find((x) => String(x.id) === String(userId));
+      const avReq = avatarReqByUser.get(userId) || null;
+      const hasPendingQuote = Boolean(p && p.quote_status === "pending" && p.quote_pending);
+
+      activeReview = { userId, avReq, hasPendingQuote };
+      document.getElementById("player-review-title").textContent = `Проверка: ${p?.nickname || userId}`;
+
+      let html = "";
+      if (avReq?.pending_path) {
+        const { data: signed } = await sb.storage.from("avatar-pending").createSignedUrl(avReq.pending_path, 300);
+        html += `<div style="margin-bottom:12px;"><strong>Новая аватарка:</strong><div style="margin-top:6px;">${
+          signed?.signedUrl
+            ? `<img src="${escapeHtml(signed.signedUrl)}" alt="На проверке" class="avatar-100x150" />`
+            : '<span class="muted">Нет превью</span>'
+        }</div></div>`;
+      }
+      if (hasPendingQuote) {
+        html += `<div><strong>Новая цитата:</strong><blockquote class="quote" style="margin:6px 0 0;">${escapeHtml(p.quote_pending)}</blockquote></div>`;
+      }
+      document.getElementById("player-review-body").innerHTML = html || '<p class="muted">Нет ожидающих заявок.</p>';
+      document.getElementById("player-review-modal").classList.add("open");
+    }
+
+    async function decideReview(approve) {
+      if (!activeReview || !sb || !currentUser) return;
+      const { userId, avReq, hasPendingQuote } = activeReview;
+
+      if (avReq) {
+        if (approve) {
+          const { data: blob, error: dlErr } = await sb.storage.from("avatar-pending").download(avReq.pending_path);
+          if (dlErr || !blob) return alert(`Ошибка скачивания: ${dlErr?.message || "файл не найден"}`);
+          const ext = (avReq.pending_path.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+          const targetPath = `${userId}.${ext}`;
+          const { error: upErr } = await sb.storage.from("avatars").upload(targetPath, blob, {
+            upsert: true,
+            contentType: blob.type || "image/png"
+          });
+          if (upErr) return alert(`Ошибка публикации: ${upErr.message}`);
+          const { error: rpcErr } = await sb.rpc("approve_avatar_request", { req_id: avReq.id });
+          if (rpcErr) return alert(`Ошибка подтверждения: ${rpcErr.message}`);
+          await sb.storage.from("avatar-pending").remove([avReq.pending_path]);
+        } else {
+          await sb.storage.from("avatar-pending").remove([avReq.pending_path]);
+          const { error: rejErr } = await sb.from("avatar_requests").update({
+            status: "rejected",
+            reviewed_by: currentUser.id,
+            reviewed_at: new Date().toISOString()
+          }).eq("id", avReq.id);
+          if (rejErr) return alert(`Ошибка отклонения: ${rejErr.message}`);
+        }
+      }
+
+      if (hasPendingQuote) {
+        const rpcName = approve ? "approve_quote_request" : "reject_quote_request";
+        const { error: qErr } = await sb.rpc(rpcName, { p_user_id: userId });
+        if (qErr) return alert(`Ошибка модерации цитаты: ${qErr.message}`);
+      }
+
+      closeReviewModal();
+      await renderPlayers();
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("players");
+      sb = window.portal.supabase;
+      currentUser = window.portal.user;
+
+      document.getElementById("close-player-review-btn").addEventListener("click", closeReviewModal);
+      document.getElementById("player-review-modal").addEventListener("click", (e) => {
+        if (e.target.id === "player-review-modal") closeReviewModal();
+      });
+      document.getElementById("player-approve-btn").addEventListener("click", () => decideReview(true));
+      document.getElementById("player-reject-btn").addEventListener("click", () => decideReview(false));
+      document.addEventListener("portal:edit-mode-change", renderPlayers);
+
+      await renderPlayers();
     });
   </script>
 </body>
