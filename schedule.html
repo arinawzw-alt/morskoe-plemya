@@ -236,7 +236,6 @@
   <script>
     const DAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 
-    // Базовая сетка по референсу расписания Морского племени
     const ROWS = [
       { time: '7:20', startMin: 7 * 60 + 20, endMin: 10 * 60 + 59, cells: [['Гнёзда'], ['Гнёзда'], ['Гнёзда'], ['Гнёзда'], ['Гнёзда'], ['Гнёзда'], ['Гнёзда']] },
       { time: '11:00', startMin: 11 * 60, endMin: 11 * 60 + 49, cells: [[], [], [], [], [], ['Беатрис'], ['Беатрис']] },
@@ -282,7 +281,7 @@
     function getMskNow() {
       const now = new Date();
       const msk = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Moscow' }));
-      const dayIdx = (msk.getDay() + 6) % 7; // 0 = Пн ... 6 = Вс
+      const dayIdx = (msk.getDay() + 6) % 7;
       const minutes = msk.getHours() * 60 + msk.getMinutes();
       const hh = String(msk.getHours()).padStart(2, '0');
       const mm = String(msk.getMinutes()).padStart(2, '0');
@@ -328,6 +327,29 @@
       }).join('');
     }
 
+    async function loadScheduleFromSupabase() {
+      const sb = window.portal?.supabase || window.supabaseClient;
+      if (!sb) return;
+      try {
+        const { data, error } = await sb.from('schedule_slots').select('*').order('sort_order').order('id');
+        if (!error && Array.isArray(data) && data.length) {
+          ROWS.length = 0;
+          data.forEach(r => {
+            ROWS.push({
+              time: r.time_label,
+              startMin: Number(r.start_min ?? 0),
+              endMin: Number(r.end_min ?? 1439),
+              clanCols: Array.isArray(r.clan_cols) ? r.clan_cols : [],
+              cells: Array.isArray(r.cells) ? r.cells : [[], [], [], [], [], [], []]
+            });
+          });
+          renderSchedule();
+        }
+      } catch (err) {
+        console.warn('Расписание в резервном режиме:', err);
+      }
+    }
+
     document.querySelectorAll('[data-day]').forEach(btn => {
       btn.onclick = () => {
         selectedDay = btn.dataset.day;
@@ -348,6 +370,7 @@
 
     updateClock();
     renderSchedule();
+    loadScheduleFromSupabase();
     setInterval(() => { updateClock(); renderSchedule(); }, 60000);
   </script>
 </body>
