@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Магазин</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <div class="top-bar-actions">
+        <h2 style="margin:0;">Магазин племени</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <span class="pearl-pill">🫧 <span id="shop-pearls">0</span> жемчуга</span>
+          <a class="subtab-btn" href="./profile.html?kind=pearls#report-forms">Самостоятельная отпись</a>
+        </div>
+      </div>
+      <div id="shop-list" class="cards-grid">
+        <div class="mini-card muted">Загрузка...</div>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("shop");
+      const sb = window.portal.supabase;
+      const pearls = Number(window.portal.profile?.pearls ?? 0);
+      document.getElementById("shop-pearls").textContent = String(pearls);
+
+      const box = document.getElementById("shop-list");
+      if (!sb) return;
+
+      const { data: items } = await sb.from("shop_items").select("*").limit(100);
+      if (!items?.length) {
+        box.innerHTML = '<div class="mini-card muted">Товаров пока нет — добавьте их в таблицу shop_items.</div>';
+        return;
+      }
+
+      box.innerHTML = items.map((item) => {
+        const target = encodeURIComponent(item.title || "");
+        return `
+          <div class="mini-card">
+            <strong>${escapeHtml(item.title)}</strong>
+            <div class="badge" style="margin-top:6px;">🫧 ${Number(item.price_pearls ?? 0)}</div>
+            <div class="muted" style="margin-top:6px;">${escapeHtml(item.description || "")}</div>
+            <a class="btn" style="margin-top:10px;" href="./profile.html?kind=shop&target=${target}#report-forms">Запросить</a>
+          </div>
+        `;
+      }).join("");
+    });
+  </script>
+</body>
+</html>
