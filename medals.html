@@ -34,22 +34,47 @@
       overflow: hidden;
     }
     .scale-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+    .scale-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .scale-counter {
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
     .scale-ticks {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      margin-top: 6px;
+      flex: 1 1 auto;
       font-size: 0.78rem;
       color: var(--muted);
       text-align: center;
     }
     .scale-ticks .done { color: var(--accent-dark); font-weight: 700; }
 
+    .medal-sections {
+      display: grid;
+      gap: 24px;
+      margin-top: 16px;
+    }
+    .medal-section-title {
+      margin: 0 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+    }
     .medal-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
       gap: 16px;
-      margin-top: 16px;
     }
     .medal-card-clean {
       display: flex;
@@ -58,18 +83,11 @@
       gap: 12px;
       text-align: center;
     }
-    .medal-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 28px;
-    }
     .medal-card-img {
       width: 64px;
       height: 64px;
       object-fit: contain;
-      margin: 6px auto 4px;
+      margin: 4px auto 8px;
       display: block;
     }
     .medal-card-title {
@@ -161,7 +179,7 @@
     </div>
 
     <div id="medals-feedback" class="notice" style="display:none;"></div>
-    <section class="medal-grid" id="medals-grid">
+    <section class="medal-sections" id="medals-grid">
       <div class="mini-card muted">Загрузка медалей...</div>
     </section>
   </main>
@@ -228,6 +246,14 @@
 
   <script>
     const HERO_CODE = "3256";
+    const GROUP_ORDER = [
+      ["team_medals", "Командные"],
+      ["island_medals", "Островные"],
+      ["resource_medals", "Ресурсы"],
+      ["req_step_medals", "Требования (степенные)"],
+      ["non_degree", "Нестепенные"]
+    ];
+
     let sb = null;
     let user = null;
     let medals = [];
@@ -270,75 +296,118 @@
       document.getElementById("hero-bar").style.width = `${pct}%`;
     }
 
+    function renderMedalCard(m) {
+      const code = String(m.code);
+      const progVal = Number(progressMap.get(code) || 0);
+      const ownedDegrees = ownedMap.get(code) || [];
+      const rules = rulesByMedal.get(code) || [];
+      const canSelfReport = Boolean(m.self_reportable || rules.some((r) => r.is_self_report));
+      const imgSrc = m.image_path || `./medals/${code}.png`;
+
+      const t3 = m.tier_3 != null ? Number(m.tier_3) : null;
+      const t2 = m.tier_2 != null ? Number(m.tier_2) : null;
+      const t1 = m.tier_1 != null ? Number(m.tier_1) : null;
+      const maxTier = t1 || t2 || t3 || 0;
+
+      const pct = maxTier > 0
+        ? Math.min(100, Math.max(0, Math.round((progVal / maxTier) * 100)))
+        : (ownedDegrees.length ? 100 : 0);
+
+      const hasDeg = (n, degRoman) => (n != null && progVal >= n) || ownedDegrees.includes(degRoman);
+      const counterText = maxTier > 0
+        ? `${progVal}/${maxTier}`
+        : (ownedDegrees.length ? "1/1" : "0/1");
+
+      const scaleMetaHtml = maxTier > 0
+        ? `<div class="scale-meta-row">
+             <div class="scale-ticks">
+               <span class="${hasDeg(t3, "III") ? "done" : ""}">3 степень</span>
+               <span class="${hasDeg(t2, "II") ? "done" : ""}">2 степень</span>
+               <span class="${hasDeg(t1, "I") ? "done" : ""}">1 степень</span>
+             </div>
+             <span class="scale-counter">${escapeHtml(counterText)}</span>
+           </div>`
+        : `<div class="scale-meta-row">
+             <span>${ownedDegrees.length ? "Выдана" : "Нестепенная"}</span>
+             <span class="scale-counter">${escapeHtml(counterText)}</span>
+           </div>`;
+
+      const reportBtn = canSelfReport
+        ? `<button type="button" class="btn btn-sm" data-open-medal="${escapeHtml(code)}" data-default-tab="report">Отписать</button>`
+        : "";
+
+      return `
+        <article class="mini-card medal-card-clean">
+          <div>
+            <img class="medal-card-img" src="${escapeHtml(imgSrc)}" alt="" onerror="this.src='./medals/3265.png'" />
+            <div class="medal-card-title">${escapeHtml(m.title)}</div>
+          </div>
+
+          <div>
+            <div class="scale-bar"><div class="scale-fill" style="width:${pct}%"></div></div>
+            ${scaleMetaHtml}
+          </div>
+
+          <div class="medal-card-footer">
+            ${reportBtn}
+            <button type="button" class="subtab-btn btn-sm" data-open-medal="${escapeHtml(code)}" data-default-tab="request">Запросить</button>
+          </div>
+        </article>
+      `;
+    }
+
     function renderGrid() {
       const grid = document.getElementById("medals-grid");
-      const list = medals.filter((m) => {
+      const baseList = medals.filter((m) => {
         if (String(m.code) === HERO_CODE) return false;
         if (m.group_key === "event_medals" || m.group_key === "archive_medals") return false;
         return activeGroup === "all" || m.group_key === activeGroup;
       });
 
-      if (!list.length) {
+      if (!baseList.length) {
         const msg = loadError
           ? `Не удалось загрузить медали: ${escapeHtml(loadError)}`
           : "В этой группе пока нет медалей.";
-        grid.innerHTML = `<div class="mini-card muted" style="grid-column:1/-1;">${msg}</div>`;
+        grid.innerHTML = `<div class="mini-card muted">${msg}</div>`;
         return;
       }
 
-      grid.innerHTML = list.map((m) => {
-        const code = String(m.code);
-        const progVal = Number(progressMap.get(code) || 0);
-        const ownedDegrees = ownedMap.get(code) || [];
-        const rules = rulesByMedal.get(code) || [];
-        const canSelfReport = Boolean(m.self_reportable || rules.some((r) => r.is_self_report));
-        const modeLabel = canSelfReport ? "само" : "модер";
-        const imgSrc = m.image_path || `./medals/${code}.png`;
-
-        const t3 = m.tier_3 != null ? Number(m.tier_3) : null;
-        const t2 = m.tier_2 != null ? Number(m.tier_2) : null;
-        const t1 = m.tier_1 != null ? Number(m.tier_1) : null;
-        const maxTier = t1 || t2 || t3 || 0;
-
-        const pct = maxTier > 0
-          ? Math.min(100, Math.max(0, Math.round((progVal / maxTier) * 100)))
-          : (ownedDegrees.length ? 100 : 0);
-
-        const hasDeg = (n, degRoman) => (n != null && progVal >= n) || ownedDegrees.includes(degRoman);
-        const degreesHtml = maxTier > 0
-          ? `<div class="scale-ticks">
-               <span class="${hasDeg(t3, "III") ? "done" : ""}">3 степень</span>
-               <span class="${hasDeg(t2, "II") ? "done" : ""}">2 степень</span>
-               <span class="${hasDeg(t1, "I") ? "done" : ""}">1 степень</span>
-             </div>`
-          : `<div class="scale-ticks" style="grid-template-columns:1fr;"><span class="${ownedDegrees.length ? "done" : ""}">${ownedDegrees.length ? "Выдана" : "Нестепенная"}</span></div>`;
-
-        const topReportBtn = canSelfReport
-          ? `<button type="button" class="btn btn-sm" data-open-medal="${escapeHtml(code)}" data-default-tab="report">Отписать</button>`
-          : "";
-
-        return `
-          <article class="mini-card medal-card-clean">
-            <div>
-              <div class="medal-card-top">
-                <span class="badge">${escapeHtml(modeLabel)}</span>
-                ${topReportBtn}
-              </div>
-              <img class="medal-card-img" src="${escapeHtml(imgSrc)}" alt="" onerror="this.src='./medals/3265.png'" />
-              <div class="medal-card-title">${escapeHtml(m.title)}</div>
-            </div>
-
-            <div>
-              <div class="scale-bar"><div class="scale-fill" style="width:${pct}%"></div></div>
-              ${degreesHtml}
-            </div>
-
-            <div class="medal-card-footer">
-              <button type="button" class="subtab-btn btn-sm" data-open-medal="${escapeHtml(code)}" data-default-tab="request">Запросить</button>
-            </div>
-          </article>
+      if (activeGroup !== "all") {
+        const label = GROUP_ORDER.find(([k]) => k === activeGroup)?.[1] || "Медали";
+        grid.innerHTML = `
+          <section>
+            <h2 class="medal-section-title">${escapeHtml(label)}</h2>
+            <div class="medal-grid">${baseList.map(renderMedalCard).join("")}</div>
+          </section>
         `;
-      }).join("");
+        return;
+      }
+
+      const sections = [];
+      const knownKeys = new Set(GROUP_ORDER.map(([k]) => k));
+
+      for (const [key, label] of GROUP_ORDER) {
+        const items = baseList.filter((m) => m.group_key === key);
+        if (!items.length) continue;
+        sections.push(`
+          <section>
+            <h2 class="medal-section-title">${escapeHtml(label)}</h2>
+            <div class="medal-grid">${items.map(renderMedalCard).join("")}</div>
+          </section>
+        `);
+      }
+
+      const otherItems = baseList.filter((m) => !knownKeys.has(m.group_key));
+      if (otherItems.length) {
+        sections.push(`
+          <section>
+            <h2 class="medal-section-title">Другие</h2>
+            <div class="medal-grid">${otherItems.map(renderMedalCard).join("")}</div>
+          </section>
+        `);
+      }
+
+      grid.innerHTML = sections.join("") || `<div class="medal-grid">${baseList.map(renderMedalCard).join("")}</div>`;
     }
 
     function setModalTab(tab) {
