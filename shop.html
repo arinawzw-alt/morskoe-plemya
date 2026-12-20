@@ -1,807 +1,414 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Морское племя — Магазин</title>
-  <link rel="icon" href="data:," />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Магазин — Морское племя</title>
   <link rel="stylesheet" href="./style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js"></script>
-  <script src="./js/edit-shop.js" defer></script>
   <style>
-    :root {
-      --shop-bg: #fdf2f6;
-      --shop-card: #fff8fa;
-      --shop-ink: #3c2630;
-      --shop-muted: #7a5c68;
-      --shop-accent: #d96b94;
-      --shop-accent-dark: #b44c73;
-      --shop-border: #f0d4df;
-      --shop-ok: #2f7d5b;
-      --shop-wait: #a8701a;
-      --shop-bad: #a8384b;
+    .shop-wrap { max-width: 1120px; margin: 24px auto; padding: 0 16px 48px; }
+    .shop-toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      background: var(--surface, #fff8fa); border: 1px solid var(--border, #f0d4df);
+      border-radius: 18px; padding: 14px 16px; margin-bottom: 18px;
     }
-
-    .shop-container { max-width: 1060px; margin: 24px auto; padding: 0 16px 48px; }
-
-    .wallet-banner {
-      background: var(--shop-card);
-      border: 2px solid var(--shop-border);
-      border-radius: 20px;
-      padding: 20px 24px;
-      box-shadow: 0 8px 24px rgba(180, 76, 115, 0.08);
+    .shop-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .shop-pill {
+      border: 1px solid var(--border, #f0d4df); background: #fff; color: var(--text, #3c2630);
+      border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 0.9rem; cursor: pointer;
     }
-    .wallet-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+    .shop-pill.active { background: #d96b94; color: #fff; border-color: #d96b94; font-weight: 600; }
+    .season-block { margin-bottom: 24px; }
+    .season-head {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--border, #f0d4df);
     }
-    .balance-box { display: flex; align-items: center; gap: 14px; }
-    .balance-box img { width: 44px; height: 44px; object-fit: contain; }
-    .balance-label { font-size: 0.85rem; color: var(--shop-muted); }
-    .balance-value { font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--shop-ink); }
-
-    .shop-btn {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 18px;
-      font-weight: 600;
-      cursor: pointer;
-      background: var(--shop-accent);
-      color: #fff;
-      transition: transform 0.12s ease, background 0.15s ease;
+    .season-head.pinned { border-bottom-color: #d96b94; }
+    .season-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+      background: #ffe8f0; border: 1px solid #d96b94; font-size: 0.82rem; font-weight: 700;
     }
-    .shop-btn:hover { background: var(--shop-accent-dark); transform: translateY(-1px); }
-    .shop-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-    .shop-btn-ghost {
-      background: #fff;
-      color: var(--shop-ink);
-      border: 1px solid var(--shop-border);
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .shop-card {
+      background: #fff; border: 1px solid var(--border, #f0d4df); border-radius: 16px;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
     }
-    .shop-btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 10px; }
-
-    .history {
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px dashed var(--shop-border);
+    .shop-card.archived { opacity: 0.65; }
+    .shop-thumb-costume {
+      position: relative; width: 100%; height: 150px; border-radius: 12px;
+      background: #fff8fa; border: 1px solid var(--border, #f0d4df); overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
     }
-    .history-title { font-size: 0.9rem; font-weight: 700; color: var(--shop-muted); margin-bottom: 8px; }
-    .history-list { display: grid; gap: 8px; max-height: 210px; overflow: auto; }
-    .history-item {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-      background: #fff;
-      border: 1px solid var(--shop-border);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
+    .shop-thumb-costume img { max-height: 100%; max-width: 100%; object-fit: contain; }
+    .shop-thumb-costume .cat-base { position: absolute; inset: 0; margin: auto; opacity: 0.95; }
+    .shop-thumb-costume .item-overlay { position: relative; z-index: 1; }
+    .shop-thumb-board {
+      width: 100%; aspect-ratio: 904 / 247; border-radius: 12px; overflow: hidden;
+      background: #f8e8ef; border: 1px solid var(--border, #f0d4df);
     }
-    .delta-plus { color: var(--shop-ok); font-weight: 700; }
-    .delta-minus { color: var(--shop-bad); font-weight: 700; }
-    .shop-badge {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      background: var(--shop-bg);
-      border: 1px solid var(--shop-border);
+    .shop-thumb-board img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shop-title { margin: 0; font-size: 1rem; }
+    .shop-desc { margin: 0; font-size: 0.85rem; color: #7a5c68; }
+    .shop-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.82rem; color: #7a5c68; }
+    .shop-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; align-items: center; }
+    .shop-select { padding: 6px 8px; border-radius: 10px; border: 1px solid var(--border, #f0d4df); background: #fff; font: inherit; font-size: 0.86rem; }
+    .btn-buy {
+      border: none; border-radius: 10px; padding: 7px 12px; background: #d96b94; color: #fff;
+      font: inherit; font-weight: 600; cursor: pointer;
     }
-    .shop-badge.pending { color: var(--shop-wait); }
-    .shop-badge.approved { color: var(--shop-ok); }
-    .shop-badge.rejected { color: var(--shop-bad); }
-
-    .hub-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 20px;
-      margin-top: 26px;
+    .btn-buy:hover:not(:disabled) { background: #b44c73; }
+    .btn-buy:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-edit-mini {
+      border: 1px solid var(--border, #f0d4df); border-radius: 10px; padding: 6px 10px;
+      background: #fff8fa; color: #3c2630; font: inherit; font-size: 0.84rem; cursor: pointer;
     }
-    .hub-card {
-      background: var(--shop-card);
-      border: 2px solid var(--shop-border);
-      border-radius: 20px;
-      padding: 22px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.15s ease;
-    }
-    .hub-card:hover, .hub-card.open {
-      border-color: var(--shop-accent);
-      transform: translateY(-2px);
-    }
-    .hub-card img { height: 112px; object-fit: contain; margin-bottom: 10px; }
-    .hub-card h2 { margin: 0 0 4px; font-size: 1.2rem; color: var(--shop-ink); }
-    .hub-card p { margin: 0; color: var(--shop-muted); font-size: 0.92rem; }
-
-    .drawer {
-      margin-top: 22px;
-      background: #fff;
-      border: 2px solid var(--shop-border);
-      border-radius: 20px;
-      padding: 22px;
-      display: none;
-    }
-    .drawer.open { display: block; }
-
-    .season-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin: 14px 0 16px;
-    }
-    .season-pill {
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--shop-border);
-      background: var(--shop-bg);
-      color: var(--shop-ink);
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-    .season-pill.active-pill { background: var(--shop-accent); color: #fff; border-color: var(--shop-accent); }
-
-    .season-block { margin-bottom: 22px; }
-    .season-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      font-weight: 700;
-    }
-    .season-header .tag {
-      font-size: 0.78rem;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: #e6f5ee;
-      color: var(--shop-ok);
-    }
-    .season-block.locked .tag { background: #f2edf0; color: var(--shop-muted); }
-    .season-block.locked .items-grid { opacity: 0.68; }
-
-    .items-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-    }
-    @media (max-width: 780px) {
-      .items-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 520px) {
-      .items-grid { grid-template-columns: 1fr; }
-    }
-
-    .item-card {
-      border: 1px solid var(--shop-border);
-      border-radius: 16px;
-      padding: 14px;
-      background: var(--shop-card);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      text-align: center;
-    }
-    .cat-preview {
-      position: relative;
-      width: 100px;
-      height: 150px;
-      margin: 0 auto 8px;
-    }
-    .cat-preview img {
-      position: absolute;
-      inset: 0;
-      width: 100px;
-      height: 150px;
-      object-fit: contain;
-      pointer-events: none;
-    }
-    .cat-preview .cat-base { z-index: 1; }
-    .cat-preview .cat-layer { z-index: 2; }
-
-    .plaque-preview {
-      width: 100%;
-      aspect-ratio: 904 / 247;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid var(--shop-border);
-      background: #f8e8ef;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 8px;
-    }
-    .plaque-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    .item-title { font-weight: 700; color: var(--shop-ink); }
-    .item-meta { font-size: 0.84rem; color: var(--shop-muted); }
-    .price-row { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; }
-    .price-row img { width: 18px; height: 18px; object-fit: contain; }
-    .buy-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-    .buy-actions .shop-btn { padding: 7px 11px; font-size: 0.84rem; }
-
-    .notice-bar {
-      margin-top: 16px;
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: var(--shop-card);
-      border: 1px solid var(--shop-border);
-      color: var(--shop-muted);
-      font-size: 0.88rem;
-      display: none;
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(45, 22, 32, 0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: 100%;
-      max-width: 680px;
-      max-height: 90vh;
-      overflow: auto;
-      background: #fff;
-      border-radius: 20px;
-      padding: 22px;
-      border: 2px solid var(--shop-border);
-    }
-    .sphere-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-    .sphere-tab {
-      padding: 6px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--shop-border);
-      background: var(--shop-bg);
-      color: var(--shop-ink);
-      cursor: pointer;
-      font-size: 0.88rem;
-    }
-    .sphere-tab.active { background: var(--shop-accent); color: #fff; border-color: var(--shop-accent); }
-    .rules-box {
-      background: var(--shop-card);
-      border: 1px solid var(--shop-border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      font-size: 0.9rem;
-      margin-bottom: 14px;
-    }
-    .rules-box ul { margin: 6px 0 0; padding-left: 18px; }
-    .form-grid { display: grid; gap: 10px; }
-    .form-grid label { display: grid; gap: 4px; font-size: 0.88rem; font-weight: 600; }
-    .form-grid input, .form-grid select, .form-grid textarea {
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid var(--shop-border);
-      font: inherit;
-    }
+    .shop-notice { margin: 10px 0 0; font-size: 0.9rem; color: #7a5c68; }
   </style>
 </head>
 <body>
   <header id="site-header"></header>
 
-  <main class="shop-container">
-    <section class="wallet-banner">
-      <div class="wallet-top">
-        <div class="balance-box">
-          <img src="./assets/pearls.png" alt="Жемчуг" onerror="this.style.display='none'" />
-          <div>
-            <div class="balance-label">Ваш баланс жемчужин</div>
-            <div class="balance-value" id="balanceValue">0</div>
-          </div>
-        </div>
-        <button type="button" class="shop-btn" id="openTopupBtn">+ Пополнить</button>
+  <main class="shop-wrap">
+    <div class="shop-toolbar">
+      <div class="shop-filters" id="sectionFilters">
+        <button type="button" class="shop-pill active" data-section="all">Всё</button>
+        <button type="button" class="shop-pill" data-section="costumes">Сундучок с костюмами</button>
+        <button type="button" class="shop-pill" data-section="boards">Украсить дощечку</button>
       </div>
 
-      <div class="history">
-        <div class="history-title">История начислений и списаний</div>
-        <div class="history-list" id="historyList">
-          <div class="muted" style="font-size:0.9rem;">История операций пока пуста.</div>
-        </div>
+      <div class="shop-filters">
+        <select class="shop-select" id="seasonFilter">
+          <option value="all">Все сезоны</option>
+        </select>
+        <label class="shop-filters" style="font-size:0.88rem;font-weight:600;">
+          <span>Активный сезон:</span>
+          <select class="shop-select" id="activeSeasonSelect"></select>
+        </label>
+        <span id="pearlBalanceBox" style="font-weight:700;padding:6px 10px;border-radius:10px;background:#fff;border:1px solid #f0d4df;">
+          Жемчуг: —
+        </span>
       </div>
-    </section>
+    </div>
 
-    <div class="notice-bar" id="shopNotice"></div>
-
-    <section class="hub-grid">
-      <div class="hub-card" data-drawer="costumes">
-        <img src="./assets/costumes-chest.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
-        <h2>Открыть сундучок с костюмами</h2>
-        <p>Сезонные костюмы с выбором срока выдачи · слои 100×150</p>
-      </div>
-      <div class="hub-card" data-drawer="boards">
-        <img src="./assets/board-chest.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
-        <h2>Украсить дощечку</h2>
-        <p>Сезонные статусы и оформление плашек 904×247</p>
-      </div>
-    </section>
-
-    <section class="drawer" id="drawer">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-        <h3 id="drawerTitle" style="margin:0;">Каталог</h3>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <label id="activeSeasonControl" style="display:none;font-size:0.85rem;color:var(--shop-muted);align-items:center;gap:6px;">
-            Активный сезон:
-            <select id="activeSeasonSelect" style="padding:5px 8px;border-radius:8px;border:1px solid var(--shop-border);">
-              <option value="spring">Весна</option>
-              <option value="summer">Лето</option>
-              <option value="autumn">Осень</option>
-              <option value="winter">Зима</option>
-            </select>
-          </label>
-          <button type="button" class="shop-btn shop-btn-ghost shop-btn-sm" id="closeDrawerBtn">Свернуть</button>
-        </div>
-      </div>
-      <div class="season-bar" id="seasonBar"></div>
-      <div id="catalogContainer"></div>
-    </section>
-
-    <section id="shop-editor-panel" style="display:none;"></section>
+    <div id="shopSections"></div>
+    <p class="shop-notice" id="shopStatus">Загрузка каталога...</p>
   </main>
 
-  <div class="modal-backdrop" id="topupModal">
-    <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0;">Заявка на пополнение жемчужин</h3>
-        <button type="button" class="shop-btn shop-btn-ghost shop-btn-sm" id="closeTopupBtn">Закрыть</button>
-      </div>
-
-      <div class="sphere-tabs" id="sphereTabs"></div>
-      <div class="rules-box" id="sphereRules"></div>
-
-      <form class="form-grid" id="topupForm">
-        <label>
-          Сфера активности
-          <select name="sphere" id="sphereSelect"></select>
-        </label>
-        <label>
-          Ориентир жемчужин (запрашиваемая сумма)
-          <input type="number" name="amount" min="1" value="1" required />
-        </label>
-        <label>
-          Ссылка на отпись / работу / пост
-          <input type="url" name="proof_url" placeholder="https://catwar.su/..." />
-        </label>
-        <label>
-          Комментарий для модератора (что именно выполнено)
-          <textarea name="note" rows="3" placeholder="Например: 4 патруля + 2 паутинника, ID 1711517"></textarea>
-        </label>
-        <button type="submit" class="shop-btn">Отправить заявку на проверку</button>
-      </form>
-    </div>
-  </div>
-
-  <footer id="site-footer"></footer>
-
+  <script src="./app.js"></script>
+  <script src="./js/edit-shop.js"></script>
   <script>
-    const SEASON_STORAGE_KEY = "morskoe_shop_active_season_v1";
-    const ARCHIVE_STORAGE_KEY = "morskoe_shop_archived_ids_v1";
-    const SHOP_CAT_BASE = "./assets/alb.png";
+    (function () {
+      const SHOP_TABLE = "shop_items";
+      const SETTINGS_TABLE = "shop_settings";
+      const REQUESTS_TABLE = "requests";
+      const ARCHIVE_KEY = "morskoe_shop_archived_ids_v1";
+      const SEASON_KEY = "morskoe_shop_active_season_v1";
+      const CAT_BASE = "./assets/alb.png";
 
-    const SEASONS = [
-      { id: "spring", label: "Весна" },
-      { id: "summer", label: "Лето" },
-      { id: "autumn", label: "Осень" },
-      { id: "winter", label: "Зима" }
-    ];
+      const SEASONS = [
+        { id: "winter", label: "Зима" },
+        { id: "spring", label: "Весна" },
+        { id: "summer", label: "Лето" }
+      ];
 
-    const SPHERES = {
-      teams: {
-        label: "Команды и острова",
-        rules: [
-          "1 жемчужина: 4 посещения (охоты, охраны, дозоры, секторы, караулы, патрули, ресосборы, обходы, утиные походы) или 2 паутинника.",
-          "1 жемчужина: 2 проведения (командные уроки, игры для котят 1ч, легенды, лекции, раунды Острова Веселья).",
-          "1 жемчужина: 4 поздравления с днём рождения. Сферы между собой не суммируются."
-        ]
-      },
-      resources: {
-        label: "Сдача ресурсов",
-        rules: [
-          "Пополнение фонда: ресурсы по таблице, баффы на навыки (x1) и рост (x1).",
-          "Жемчуг за редкие баффы умножается на 3 по правилам раздела."
-        ]
-      },
-      combat: {
-        label: "Боевая сфера",
-        rules: [
-          "Посещение: 1 тренировка или активный бег.",
-          "Проведение: 2 активного бега / 3 тренировки / 4 турнира; участие: от 2 до 6 (турнир) или от 2 до 10 (межплеменной)."
-        ]
-      },
-      art: {
-        label: "Творчество",
-        rules: [
-          "Костюмы (1–4), фоны (1–4), блоги (1–3), предметы (1), клоны (1) — точная сумма проверяется модератором."
-        ]
+      let allItems = [];
+      let activeSeason = "winter";
+      let sectionFilter = "all";
+      let seasonFilter = "all";
+
+      function esc(v) {
+        if (typeof window.escapeHtml === "function") return window.escapeHtml(v);
+        return String(v ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
       }
-    };
 
-    const FALLBACK_CATALOG = {
-      costumes: [
-        { id: "c1", kind: "costumes", season: "spring", title: "Весенний венок", code: "ID 8101", options: [{ label: "1 неделя", price: 10 }, { label: "2 недели", price: 15 }] },
-        { id: "c2", kind: "costumes", season: "summer", title: "Морской бриз", code: "ID 8102", options: [{ label: "1 неделя", price: 10 }, { label: "2 недели", price: 15 }] },
-        { id: "c3", kind: "costumes", season: "autumn", title: "Янтарный лист", code: "ID 8103", options: [{ label: "1 неделя", price: 10 }, { label: "2 недели", price: 15 }] },
-        { id: "c4", kind: "costumes", season: "winter", title: "Звёздочка", code: "ID 8163", options: [{ label: "1 неделя", price: 10 }, { label: "2 недели", price: 15 }] }
-      ],
-      boards: [
-        { id: "b1", kind: "boards", season: "spring", title: "Цветение рифа", desc: "Смена стиля плашки навсегда", price: 35 },
-        { id: "b2", kind: "boards", season: "summer", title: "Солнечный отлив", desc: "Смена стиля плашки навсегда", price: 35 },
-        { id: "b3", kind: "boards", season: "autumn", title: "Созревающие апельсины", desc: "Смена стиля плашки навсегда", price: 35 },
-        { id: "b4", kind: "boards", season: "winter", title: "Ледяная дощечка", desc: "Смена стиля плашки навсегда", price: 35 }
-      ]
-    };
-
-    const state = {
-      sb: null,
-      user: null,
-      activeSeason: localStorage.getItem(SEASON_STORAGE_KEY) || "winter",
-      balance: 0,
-      history: [],
-      dbItems: [],
-      activeDrawer: null,
-      selectedSeasonFilter: "all",
-      activeSphere: "teams"
-    };
-
-    const statusLabel = { approved: "одобрено", pending: "на проверке", rejected: "отклонено" };
-
-    function esc(v) {
-      if (typeof escapeHtml === "function") return escapeHtml(v);
-      return String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function showNotice(msg) {
-      const el = document.getElementById("shopNotice");
-      if (!el) return;
-      if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
-      el.textContent = msg;
-      el.style.display = "block";
-    }
-
-    function isStaffEditMode() {
-      const role = String(window.portal?.role || window.portal?.profile?.role || "").trim().toLowerCase();
-      const editOn = typeof window.isEditMode === "function" ? window.isEditMode() : Boolean(window.portal?.editMode);
-      return editOn && (role.includes("созд") || role.includes("админ") || role.includes("модерат") || role === "admin" || role === "owner" || !role);
-    }
-
-    function loadArchivedSet() {
-      try {
-        const arr = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || "[]");
-        return new Set(Array.isArray(arr) ? arr.map(String) : []);
-      } catch (_) {
-        return new Set();
+      function normalizeSeason(raw) {
+        const s = String(raw || "").trim().toLowerCase();
+        if (s === "spring" || s === "весна") return "spring";
+        if (s === "summer" || s === "лето") return "summer";
+        if (s === "winter" || s === "зима") return "winter";
+        return "winter";
       }
-    }
 
-    function isArchivedRow(row) {
-      if (row?.is_archived === true || row?.archived === true || row?.is_active === false) return true;
-      return loadArchivedSet().has(String(row?.id ?? ""));
-    }
-
-    function normalizeDbItems(rows) {
-      const arch = loadArchivedSet();
-      const showArchived = isStaffEditMode();
-      const filtered = (rows || []).filter((r) => showArchived || (!r.is_archived && r.is_active !== false && !arch.has(String(r.id))));
-      const costumes = [];
-      const boards = [];
-      for (const r of filtered) {
-        const kindRaw = String(r.section || r.kind || r.type || "").toLowerCase();
-        const kind = kindRaw.includes("board") || kindRaw.includes("дощ") || kindRaw.includes("доск") ? "boards" : "costumes";
-        const item = {
-          id: r.id,
-          kind,
-          season: String(r.season || r.category || "winter").toLowerCase(),
-          title: r.title || r.name || `Товар #${r.id}`,
-          code: r.code || "",
-          desc: r.code_or_desc || r.description || "",
-          image: String(r.image_url || r.image_path || r.image || "").trim(),
-          options: Array.isArray(r.options) && r.options.length ? r.options : null,
-          price: Number(r.price ?? r.cost ?? 0),
-          archived: isArchivedRow(r)
-        };
-        if (item.kind === "boards") boards.push(item);
-        else costumes.push(item);
+      function getSeasonLabel(id) {
+        return SEASONS.find((s) => s.id === id)?.label || id;
       }
-      return { costumes, boards };
-    }
 
-    function renderWallet() {
-      document.getElementById("balanceValue").textContent = state.balance;
-      const list = document.getElementById("historyList");
-      if (!state.history.length) {
-        list.innerHTML = `<div class="muted" style="font-size:0.9rem;">История операций пока пуста.</div>`;
-        return;
+      function getOrderedSeasons() {
+        const cur = SEASONS.find((s) => s.id === activeSeason) || SEASONS[0];
+        return [cur, ...SEASONS.filter((s) => s.id !== cur.id)];
       }
-      list.innerHTML = state.history.map((h) => `
-        <div class="history-item">
-          <div><strong>${esc(h.title)}</strong> <span style="color:var(--shop-muted)">· ${esc(h.date)}</span></div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="${h.delta >= 0 ? "delta-plus" : "delta-minus"}">${h.delta >= 0 ? "+" : ""}${h.delta}</span>
-            <span class="shop-badge ${esc(h.status)}">${esc(statusLabel[h.status] || h.status)}</span>
-          </div>
-        </div>
-      `).join("");
-    }
 
-    function renderSeasonBar() {
-      const bar = document.getElementById("seasonBar");
-      bar.innerHTML = `
-        <button type="button" class="season-pill ${state.selectedSeasonFilter === "all" ? "active-pill" : ""}" data-season="all">Все 4 сезона</button>
-        ${SEASONS.map((s) => `
-          <button type="button" class="season-pill ${state.selectedSeasonFilter === s.id ? "active-pill" : ""}" data-season="${s.id}">
-            ${s.label}${s.id === state.activeSeason ? " ★" : ""}
-          </button>
-        `).join("")}
-      `;
-      bar.querySelectorAll(".season-pill").forEach((btn) => {
-        btn.onclick = () => {
-          state.selectedSeasonFilter = btn.dataset.season;
-          renderDrawer();
-        };
-      });
-    }
+      function getSection(item) {
+        const raw = String(item?.section || item?.kind || item?.type || "costumes").toLowerCase();
+        return raw.includes("board") || raw.includes("дощ") || raw.includes("доск") ? "boards" : "costumes";
+      }
 
-    function renderItemMedia(item, isBoards) {
-      if (isBoards) {
+      function getArchivedSet() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(ARCHIVE_KEY) || "[]");
+          return new Set(Array.isArray(arr) ? arr.map(String) : []);
+        } catch (_) {
+          return new Set();
+        }
+      }
+
+      function isArchived(item) {
+        if (!item) return false;
+        if (item.is_archived === true || item.archived === true || item.is_active === false) return true;
+        return getArchivedSet().has(String(item.id));
+      }
+
+      function canSeeArchive() {
+        const role = String(window.portal?.role || window.portal?.profile?.role || "").toLowerCase();
+        return Boolean(window.isEditMode?.() && (role.includes("админ") || role.includes("модерат") || role.includes("создатель") || role.includes("глава") || role === "admin"));
+      }
+
+      function getPearlBalance() {
+        const p = window.portal?.profile || {};
+        const val = p.pearls ?? p.balance ?? p.currency ?? null;
+        return val == null ? null : Number(val);
+      }
+
+      function renderBalance() {
+        const box = document.getElementById("pearlBalanceBox");
+        if (!box) return;
+        const b = getPearlBalance();
+        box.textContent = b == null ? "Жемчуг: —" : `Жемчуг: ${b}`;
+      }
+
+      function syncSeasonSelects() {
+        const ordered = getOrderedSeasons();
+        const activeSel = document.getElementById("activeSeasonSelect");
+        const filterSel = document.getElementById("seasonFilter");
+
+        if (activeSel) {
+          activeSel.innerHTML = ordered
+            .map((s) => `<option value="${s.id}" ${s.id === activeSeason ? "selected" : ""}>${s.label}</option>`)
+            .join("");
+        }
+        if (filterSel) {
+          filterSel.innerHTML =
+            `<option value="all" ${seasonFilter === "all" ? "selected" : ""}>Все сезоны (активный сверху)</option>` +
+            ordered
+              .map(
+                (s) =>
+                  `<option value="${s.id}" ${seasonFilter === s.id ? "selected" : ""}>${s.label}${s.id === activeSeason ? " ★" : ""}</option>`
+              )
+              .join("");
+        }
+      }
+
+      function getOptions(item) {
+        if (Array.isArray(item.options) && item.options.length) {
+          return item.options.map((o) => ({
+            label: o.label || "Вариант",
+            price: Number(o.price ?? item.price ?? item.cost ?? 0)
+          }));
+        }
+        const basePrice = Number(item.price ?? item.cost ?? 0);
+        return [{ label: "Покупка", price: basePrice }];
+      }
+
+      function renderCard(item) {
+        const sec = getSection(item);
+        const arch = isArchived(item);
+        const img = item.image_url || item.image_path || item.image || (sec === "boards" ? "./assets/board-chest.png" : "./assets/costumes-chest.png");
+        const title = item.title || item.name || `Товар #${item.id}`;
+        const desc = item.code_or_desc || item.description || "";
+        const stock = item.stock;
+        const outOfStock = stock !== null && stock !== undefined && stock !== "" && Number(stock) <= 0;
+        const opts = getOptions(item);
+
+        const thumbHtml = sec === "boards"
+          ? `<div class="shop-thumb-board"><img src="${esc(img)}" alt="${esc(title)}" onerror="this.style.opacity=0.3" /></div>`
+          : `<div class="shop-thumb-costume">
+               <img class="cat-base" src="${CAT_BASE}" alt="" onerror="this.style.display='none'" />
+               <img class="item-overlay" src="${esc(img)}" alt="${esc(title)}" onerror="this.style.opacity=0.3" />
+             </div>`;
+
+        const optionControl = sec === "boards"
+          ? `<span style="font-weight:700;">${opts[0].price} жемч.</span>`
+          : `<select class="shop-select js-opt-select" data-item-id="${esc(item.id)}">
+               ${opts.map((o, i) => `<option value="${i}" data-price="${o.price}" data-label="${esc(o.label)}">${esc(o.label)} — ${o.price} ж.</option>`).join("")}
+             </select>`;
+
         return `
-          <div class="plaque-preview">
-            ${item.image ? `<img src="${esc(item.image)}" alt="${esc(item.title)}" onerror="this.style.display='none'" />` : `<span class="muted">Плашка 904×247</span>`}
-          </div>
+          <article class="shop-card ${arch ? "archived" : ""}">
+            ${thumbHtml}
+            <h3 class="shop-title">${esc(title)}</h3>
+            ${desc ? `<p class="shop-desc">${esc(desc)}</p>` : ""}
+            <div class="shop-meta">
+              <span>${sec === "boards" ? "Дощечка" : "Костюм"}</span>
+              ${stock !== null && stock !== undefined && stock !== "" ? `<span>· остаток: ${esc(stock)}</span>` : ""}
+              ${arch ? `<span>· в архиве</span>` : ""}
+            </div>
+            <div class="shop-actions">
+              ${optionControl}
+              <button type="button" class="btn-buy js-buy-btn" data-item-id="${esc(item.id)}" ${outOfStock || arch ? "disabled" : ""}>
+                ${arch ? "Скрыто" : outOfStock ? "Нет в наличии" : "В очередь"}
+              </button>
+              <button type="button" class="btn-edit-mini" data-edit-shop-id="${esc(item.id)}" style="display:none;">✎</button>
+            </div>
+          </article>
         `;
       }
-      return `
-        <div class="cat-preview">
-          <img class="cat-base" src="${SHOP_CAT_BASE}" alt="Кот" onerror="this.style.display='none'" />
-          ${item.image ? `<img class="cat-layer" src="${esc(item.image)}" alt="${esc(item.title)}" onerror="this.style.display='none'" />` : ""}
-        </div>
-      `;
-    }
 
-    function renderDrawer() {
-      const drawer = document.getElementById("drawer");
-      if (!state.activeDrawer) {
-        drawer.classList.remove("open");
-        return;
-      }
-      drawer.classList.add("open");
-      const isBoards = state.activeDrawer === "boards";
-      document.getElementById("drawerTitle").textContent = isBoards ? "Украсить дощечку" : "Сундучок с костюмами";
+      function renderShop() {
+        syncSeasonSelects();
+        renderBalance();
 
-      const canEdit = isStaffEditMode();
-      const seasonControl = document.getElementById("activeSeasonControl");
-      const seasonSelect = document.getElementById("activeSeasonSelect");
-      seasonControl.style.display = canEdit ? "inline-flex" : "none";
-      seasonSelect.value = state.activeSeason;
+        const host = document.getElementById("shopSections");
+        const statusEl = document.getElementById("shopStatus");
+        if (!host) return;
 
-      renderSeasonBar();
-
-      const seasonsToShow = state.selectedSeasonFilter === "all"
-        ? SEASONS
-        : SEASONS.filter((s) => s.id === state.selectedSeasonFilter);
-
-      const grouped = state.dbItems.length ? normalizeDbItems(state.dbItems) : FALLBACK_CATALOG;
-      const items = grouped[state.activeDrawer] || [];
-      const container = document.getElementById("catalogContainer");
-
-      container.innerHTML = seasonsToShow.map((season) => {
-        const isCurrent = season.id === state.activeSeason;
-        const seasonItems = items.filter((i) => i.season === season.id);
-        return `
-          <div class="season-block ${isCurrent ? "" : "locked"}">
-            <div class="season-header">
-              <span>${season.label}</span>
-              <span class="tag">${isCurrent ? "Текущий сезон — покупка доступна" : "Не текущий сезон"}</span>
-            </div>
-            <div class="items-grid">
-              ${seasonItems.length ? seasonItems.map((item) => {
-                const buttons = item.options
-                  ? item.options.map((opt) => `
-                      <button type="button" class="shop-btn" ${!isCurrent ? "disabled" : ""} onclick="requestPurchase('${esc(item.title)} (${esc(opt.label)})', ${Number(opt.price || 0)})">
-                        ${esc(opt.label)} · ${Number(opt.price || 0)}
-                      </button>
-                    `).join("")
-                  : `<button type="button" class="shop-btn" ${!isCurrent ? "disabled" : ""} onclick="requestPurchase('${esc(item.title)}', ${Number(item.price || 0)})">Запросить · ${Number(item.price || 0)}</button>`;
-
-                const canEditCard = canEdit && state.dbItems.length > 0;
-                const editBtn = canEditCard
-                  ? `<button type="button" class="shop-btn shop-btn-ghost shop-btn-sm" data-edit-shop-id="${esc(item.id)}">Править</button>`
-                  : "";
-
-                return `
-                  <div class="item-card" style="${item.archived ? "opacity:0.55;border-style:dashed;" : ""}">
-                    <div>
-                      ${renderItemMedia(item, isBoards)}
-                      <div class="item-title">${esc(item.title)}${item.archived ? ' <span class="shop-badge">архив</span>' : ""}</div>
-                      <div class="item-meta">${esc(item.code || item.desc || "")}</div>
-                    </div>
-                    <div>
-                      <div class="price-row" style="margin-bottom:8px;">
-                        <img src="./assets/pearls.png" alt="" onerror="this.style.display='none'" />
-                        <span>${item.options ? item.options.map((o) => Number(o.price || 0)).join(" / ") : Number(item.price || 0)}</span>
-                      </div>
-                      <div class="buy-actions">${buttons}${editBtn}</div>
-                    </div>
-                  </div>
-                `;
-              }).join("") : `<div class="muted" style="font-size:0.9rem;">В этом сезоне пока нет позиций.</div>`}
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      window.syncShopEditorButtons?.();
-    }
-
-    window.requestPurchase = async function (title, price) {
-      if (state.sb && state.user) {
-        const { error } = await state.sb.from("requests").insert({
-          user_id: state.user.id,
-          kind: "shop",
-          target_id: title,
-          details: `Покупка в магазине за ${price} жемчужин`
+        const showArch = canSeeArchive();
+        const visibleItems = allItems.filter((it) => {
+          if (isArchived(it) && !showArch) return false;
+          if (sectionFilter !== "all" && getSection(it) !== sectionFilter) return false;
+          return true;
         });
-        if (error) {
-          alert(`Ошибка заявки: ${error.message}`);
+
+        const seasonsToRender = seasonFilter === "all"
+          ? getOrderedSeasons()
+          : getOrderedSeasons().filter((s) => s.id === seasonFilter);
+
+        const sectionsHtml = seasonsToRender
+          .map((season) => {
+            const list = visibleItems.filter((it) => normalizeSeason(it.season || it.category || "winter") === season.id);
+            if (!list.length && season.id !== activeSeason && seasonFilter === "all") return "";
+            const isPinned = season.id === activeSeason;
+            return `
+              <section class="season-block">
+                <div class="season-head ${isPinned ? "pinned" : ""}">
+                  <h2 style="margin:0;font-size:1.15rem;">${esc(season.label)}</h2>
+                  ${isPinned ? `<span class="season-badge">★ Текущий сезон в закрепе</span>` : ""}
+                </div>
+                ${
+                  list.length
+                    ? `<div class="shop-grid">${list.map(renderCard).join("")}</div>`
+                    : `<p class="shop-desc">В этом сезоне пока нет товаров.</p>`
+                }
+              </section>
+            `;
+          })
+          .join("");
+
+        host.innerHTML = sectionsHtml || `<p class="shop-desc">Подходящих товаров не найдено.</p>`;
+        if (statusEl) statusEl.textContent = `Позиций в каталоге: ${visibleItems.length}`;
+        window.syncShopEditorButtons?.();
+      }
+
+      async function loadShop() {
+        const sb = window.portal?.supabase;
+        const statusEl = document.getElementById("shopStatus");
+        localStorage.setItem(SEASON_KEY, activeSeason);
+
+        if (!sb) {
+          if (statusEl) statusEl.textContent = "Нет подключения к Supabase.";
+          renderShop();
           return;
         }
+
+        const [settingsRes, itemsRes] = await Promise.all([
+          sb.from(SETTINGS_TABLE).select("active_season").eq("id", "default").maybeSingle(),
+          sb.from(SHOP_TABLE).select("*").order("sort_order", { ascending: true }).order("id", { ascending: true })
+        ]);
+
+        if (!settingsRes.error && settingsRes.data?.active_season) {
+          activeSeason = normalizeSeason(settingsRes.data.active_season);
+          localStorage.setItem(SEASON_KEY, activeSeason);
+        } else {
+          activeSeason = normalizeSeason(localStorage.getItem(SEASON_KEY) || "winter");
+        }
+
+        if (!itemsRes.error && Array.isArray(itemsRes.data)) {
+          allItems = itemsRes.data;
+        }
+
+        renderShop();
+        window.initShopEditor?.(allItems);
       }
-      state.history.unshift({
-        id: Date.now(),
-        title: `Заявка на покупку: ${title}`,
-        delta: -price,
-        status: "pending",
-        date: "только что"
-      });
-      renderWallet();
-      alert(`Заявка на «${title}» отправлена в очередь модераторов/админов.`);
-    };
 
-    async function loadShopFromDb() {
-      if (!state.sb) return;
-      const [settingsRes, itemsRes] = await Promise.all([
-        state.sb.from("shop_settings").select("active_season").eq("id", "default").maybeSingle(),
-        state.sb.from("shop_items").select("*").order("sort_order", { ascending: true }).order("id", { ascending: true })
-      ]);
-      if (!settingsRes.error && settingsRes.data?.active_season) {
-        state.activeSeason = String(settingsRes.data.active_season).toLowerCase();
-        localStorage.setItem(SEASON_STORAGE_KEY, state.activeSeason);
-      }
-      if (!itemsRes.error && Array.isArray(itemsRes.data) && itemsRes.data.length) {
-        state.dbItems = itemsRes.data;
-        window.initShopEditor?.(state.dbItems);
-      }
-    }
+      async function createPurchaseRequest(itemId) {
+        const sb = window.portal?.supabase;
+        const statusEl = document.getElementById("shopStatus");
+        const item = allItems.find((x) => String(x.id) === String(itemId));
+        if (!sb || !item) return;
 
-    document.querySelectorAll(".hub-card").forEach((card) => {
-      card.onclick = () => {
-        const key = card.dataset.drawer;
-        state.activeDrawer = state.activeDrawer === key ? null : key;
-        document.querySelectorAll(".hub-card").forEach((c) => c.classList.toggle("open", c.dataset.drawer === state.activeDrawer));
-        renderDrawer();
-      };
-    });
-    document.getElementById("closeDrawerBtn").onclick = () => {
-      state.activeDrawer = null;
-      document.querySelectorAll(".hub-card").forEach((c) => c.classList.remove("open"));
-      renderDrawer();
-    };
-
-    document.getElementById("activeSeasonSelect").onchange = async (e) => {
-      state.activeSeason = e.target.value;
-      localStorage.setItem(SEASON_STORAGE_KEY, state.activeSeason);
-      if (state.sb && isStaffEditMode()) {
-        await state.sb.from("shop_settings").upsert({
-          id: "default",
-          active_season: state.activeSeason,
-          updated_at: new Date().toISOString()
-        });
-      }
-      renderDrawer();
-    };
-
-    const modal = document.getElementById("topupModal");
-    function renderSphereUI() {
-      const tabs = document.getElementById("sphereTabs");
-      const select = document.getElementById("sphereSelect");
-      tabs.innerHTML = Object.entries(SPHERES).map(([k, v]) => `
-        <button type="button" class="sphere-tab ${state.activeSphere === k ? "active" : ""}" data-s="${k}">${v.label}</button>
-      `).join("");
-      select.innerHTML = Object.entries(SPHERES).map(([k, v]) => `
-        <option value="${k}" ${state.activeSphere === k ? "selected" : ""}>${v.label}</option>
-      `).join("");
-
-      const cur = SPHERES[state.activeSphere];
-      document.getElementById("sphereRules").innerHTML = `
-        <strong>${cur.label}</strong>
-        <ul>${cur.rules.map((r) => `<li>${r}</li>`).join("")}</ul>
-      `;
-
-      tabs.querySelectorAll(".sphere-tab").forEach((b) => {
-        b.onclick = () => { state.activeSphere = b.dataset.s; renderSphereUI(); };
-      });
-      select.onchange = () => { state.activeSphere = select.value; renderSphereUI(); };
-    }
-
-    document.getElementById("openTopupBtn").onclick = () => { renderSphereUI(); modal.classList.add("open"); };
-    document.getElementById("closeTopupBtn").onclick = () => modal.classList.remove("open");
-    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
-
-    document.getElementById("topupForm").onsubmit = async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const amount = Number(fd.get("amount") || 1);
-      const sphereLabel = SPHERES[fd.get("sphere")]?.label || "Пополнение";
-      const proofUrl = String(fd.get("proof_url") || "").trim();
-      const note = String(fd.get("note") || "").trim();
-
-      if (state.sb && state.user) {
-        const { error } = await state.sb.from("activity_logs").insert({
-          user_id: state.user.id,
-          kind: "pearls_topup",
-          summary: `[${sphereLabel}] +${amount} жемчужин. ${note} ${proofUrl}`.trim()
-        });
-        if (error) {
-          alert(`Ошибка заявки: ${error.message}`);
+        const user = window.portal?.user || window.portal?.profile;
+        if (!user) {
+          if (statusEl) statusEl.textContent = "Войдите в аккаунт, чтобы отправить запрос на покупку.";
           return;
         }
+
+        const sec = getSection(item);
+        const opts = getOptions(item);
+        let chosen = opts[0];
+        if (sec === "costumes") {
+          const sel = document.querySelector(`.js-opt-select[data-item-id="${CSS.escape(String(item.id))}"]`);
+          const idx = Number(sel?.value ?? 0);
+          chosen = opts[idx] || opts[0];
+        }
+
+        const payload = {
+          type: "shop_purchase",
+          status: "pending",
+          item_id: item.id,
+          item_title: item.title || item.name || "",
+          section: sec,
+          option_label: chosen.label,
+          price: chosen.price,
+          player_id: window.portal?.profile?.id || window.portal?.user?.id || null
+        };
+
+        const { error } = await sb.from(REQUESTS_TABLE).insert(payload);
+        if (statusEl) {
+          statusEl.textContent = error
+            ? `Ошибка отправки запроса: ${error.message}`
+            : `Запрос на покупку «${payload.item_title}» (${payload.option_label}, ${payload.price} ж.) отправлен в очередь.`;
+        }
       }
 
-      state.history.unshift({
-        id: Date.now(),
-        title: `Пополнение (${sphereLabel})`,
-        delta: +amount,
-        status: "pending",
-        date: "только что"
+      document.getElementById("sectionFilters")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-section]");
+        if (!btn) return;
+        sectionFilter = btn.dataset.section;
+        document.querySelectorAll("#sectionFilters .shop-pill").forEach((b) => b.classList.toggle("active", b === btn));
+        renderShop();
       });
-      renderWallet();
-      modal.classList.remove("open");
-      e.target.reset();
-      alert("Заявка на пополнение отправлена на проверку.");
-    };
 
-    document.addEventListener("portal:shop-updated", async (e) => {
-      if (Array.isArray(e.detail)) state.dbItems = e.detail;
-      else await loadShopFromDb();
-      renderDrawer();
-    });
+      document.getElementById("seasonFilter")?.addEventListener("change", (e) => {
+        seasonFilter = e.target.value;
+        renderShop();
+      });
 
-    document.addEventListener("portal:edit-mode-change", () => {
-      renderDrawer();
-    });
-
-    document.addEventListener("DOMContentLoaded", async () => {
-      try {
-        if (typeof initPortalPage === "function") {
-          await initPortalPage("shop");
+      document.getElementById("activeSeasonSelect")?.addEventListener("change", async (e) => {
+        activeSeason = normalizeSeason(e.target.value);
+        localStorage.setItem(SEASON_KEY, activeSeason);
+        const sb = window.portal?.supabase;
+        if (sb) {
+          await sb.from(SETTINGS_TABLE).upsert({ id: "default", active_season: activeSeason, updated_at: new Date().toISOString() });
         }
-        state.sb = window.portal?.supabase || null;
-        state.user = window.portal?.user || null;
-        state.balance = Number(window.portal?.profile?.pearls ?? window.portal?.profile?.balance ?? 0);
-        if (state.sb) {
-          await loadShopFromDb();
-        }
-      } catch (err) {
-        console.warn("shop init:", err);
-        showNotice("Каталог работает в автономном режиме (используются базовые товары).");
-      }
-      renderWallet();
-    });
+        renderShop();
+      });
+
+      document.addEventListener("click", (e) => {
+        const buyBtn = e.target.closest(".js-buy-btn");
+        if (buyBtn) createPurchaseRequest(buyBtn.dataset.itemId);
+      });
+
+      document.addEventListener("portal:shop-updated", (e) => {
+        if (Array.isArray(e.detail)) allItems = e.detail;
+        renderShop();
+      });
+
+      document.addEventListener("portal:edit-mode-change", renderShop);
+      document.addEventListener("DOMContentLoaded", () => setTimeout(loadShop, 150));
+    })();
   </script>
 </body>
 </html>
