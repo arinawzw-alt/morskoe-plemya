@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
+  <script src="./js/medals-ui-copy.js"></script>
   <script src="./js/edit-medals.js" defer></script>
   <style>
     .medals-head { text-align: center; margin: 6px 0 20px; }
@@ -15,6 +16,7 @@
     .medals-sub { margin-top: 4px; color: var(--muted); font-size: 0.95rem; }
 
     .hero-medal-card {
+      position: relative;
       display: flex;
       gap: 18px;
       align-items: center;
@@ -26,240 +28,118 @@
     .hero-medal-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
     .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
-    .medals-toolbar {
-      display: grid;
-      gap: 12px;
-      margin: 16px 0 12px;
-    }
-    .medals-stats-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .stat-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .medals-toolbar { display: grid; gap: 12px; margin: 16px 0 12px; }
+    .medals-stats-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .stat-pills { display: flex; flex-wrap: wrap; gap: 8px; }
     .stat-pill {
-      display: inline-flex;
-      gap: 6px;
-      align-items: center;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      font-size: 0.88rem;
+      display: inline-flex; gap: 6px; align-items: center;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.88rem;
     }
     .stat-pill strong { color: var(--accent-dark); }
-    .search-box {
-      position: relative;
-      flex: 1 1 260px;
-      max-width: 380px;
-    }
-    .search-box input {
-      width: 100%;
-      padding-right: 34px;
-      margin: 0;
-    }
+    .search-box { position: relative; flex: 1 1 260px; max-width: 380px; }
+    .search-box input { width: 100%; padding-right: 34px; margin: 0; }
     .search-clear {
-      position: absolute;
-      right: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 1rem;
-      cursor: pointer;
-      display: none;
-      padding: 2px 6px;
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; color: var(--muted); font-size: 1rem;
+      cursor: pointer; display: none; padding: 2px 6px;
     }
     .search-clear.show { display: block; }
 
     .scale-bar {
-      margin-top: 8px;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      overflow: hidden;
+      margin-top: 8px; height: 10px; border-radius: 999px;
+      background: var(--surface-soft); border: 1px solid var(--border); overflow: hidden;
     }
     .scale-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
     .scale-meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-top: 6px;
-      font-size: 0.78rem;
-      color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-top: 6px; font-size: 0.78rem; color: var(--muted);
     }
-    .scale-counter {
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-    }
+    .scale-counter { font-weight: 700; color: var(--text); white-space: nowrap; }
     .scale-ticks {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      flex: 1 1 auto;
-      font-size: 0.78rem;
-      color: var(--muted);
-      text-align: center;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      flex: 1 1 auto; font-size: 0.78rem; color: var(--muted); text-align: center;
     }
     .scale-ticks .done { color: var(--accent-dark); font-weight: 700; }
 
-    .medal-sections {
-      display: grid;
-      gap: 24px;
-      margin-top: 16px;
+    .unique-badge-row {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      margin-top: 8px; font-size: 0.78rem; color: var(--muted);
     }
+    .unique-chip {
+      padding: 2px 7px; border-radius: 999px;
+      background: var(--surface-soft); border: 1px solid var(--border); color: var(--text);
+    }
+
+    .medal-sections { display: grid; gap: 24px; margin-top: 16px; }
     .medal-section-title {
-      margin: 0 0 12px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
-      font-size: 1.15rem;
-      letter-spacing: 0.02em;
+      margin: 0 0 12px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border); font-size: 1.15rem; letter-spacing: 0.02em;
     }
-    .medal-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
-      gap: 16px;
-    }
+    .medal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 16px; }
     .medal-card-clean {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-      text-align: center;
+      position: relative; display: flex; flex-direction: column;
+      justify-content: space-between; gap: 12px; text-align: center;
     }
-    .medal-card-img {
-      width: 64px;
-      height: 64px;
-      object-fit: contain;
-      margin: 4px auto 8px;
-      display: block;
+    .medal-pencil-btn {
+      position: absolute; top: 8px; right: 8px;
+      padding: 4px 8px; border-radius: 8px; font-size: 0.85rem; line-height: 1;
     }
-    .medal-card-title {
-      font-weight: 700;
-      font-size: 1rem;
-      line-height: 1.3;
-    }
+    .medal-card-img { width: 64px; height: 64px; object-fit: contain; margin: 4px auto 8px; display: block; }
+    .medal-card-title { font-weight: 700; font-size: 1rem; line-height: 1.3; }
     .medal-card-desc {
-      margin-top: 6px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      line-height: 1.45;
-      white-space: pre-line;
-      text-align: left;
+      margin-top: 6px; font-size: 0.82rem; color: var(--muted);
+      line-height: 1.45; white-space: pre-line; text-align: left;
     }
     .medal-badge {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      color: var(--muted);
+      display: inline-block; margin-top: 6px; padding: 2px 8px;
+      border-radius: 999px; font-size: 0.74rem;
+      background: var(--surface-soft); border: 1px solid var(--border); color: var(--muted);
     }
     .medal-card-footer {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      flex-wrap: wrap;
-      min-height: 32px;
-      align-items: center;
+      display: flex; gap: 8px; justify-content: center;
+      flex-wrap: wrap; min-height: 32px; align-items: center;
     }
-    .quick-filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .quick-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .medal-card-claimable {
       border-color: var(--accent);
       box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
     }
-    .search-mark {
-      background: color-mix(in srgb, var(--accent) 28%, transparent);
-      border-radius: 4px;
-      padding: 0 2px;
-    }
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 0.84rem;
-      border-radius: 10px;
-    }
+    .search-mark { background: color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 4px; padding: 0 2px; }
+    .btn-sm { padding: 6px 12px; font-size: 0.84rem; border-radius: 10px; }
 
     .portal-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(36, 17, 6, 0.45);
-      display: none;
-      place-items: center;
-      padding: 16px;
-      z-index: 50;
+      position: fixed; inset: 0; background: rgba(36, 17, 6, 0.45);
+      display: none; place-items: center; padding: 16px; z-index: 50;
     }
     .portal-modal.open { display: grid; }
     .portal-modal-card {
-      width: min(560px, 100%);
-      max-height: 90vh;
-      overflow: auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: var(--shadow);
+      width: min(600px, 100%); max-height: 90vh; overflow: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow);
     }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      align-items: flex-start;
-      margin-bottom: 12px;
-    }
+    .modal-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
     .rules-list { display: grid; gap: 8px; margin: 8px 0 14px; }
     .rule-row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 11px;
-      border-radius: 12px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      font-size: 0.9rem;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 9px 11px; border-radius: 12px;
+      background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.9rem;
     }
-    .rule-row-left {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      cursor: pointer;
-      flex: 1 1 auto;
-    }
+    .rule-row-left { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; flex: 1 1 240px; }
     .rule-row-left input[type="checkbox"] { width: auto; margin: 3px 0 0; flex: 0 0 auto; }
-    .medal-rule-qty {
-      width: 68px;
-      margin: 0;
-      padding: 4px 6px;
-      text-align: center;
-      flex: 0 0 auto;
-    }
+    .rule-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .qty-stepper { display: inline-flex; align-items: center; gap: 4px; }
+    .qty-stepper button { width: 28px; height: 28px; padding: 0; border-radius: 8px; }
+    .medal-rule-qty { width: 58px; margin: 0; padding: 4px 6px; text-align: center; }
+    .rule-target-id { width: 135px; margin: 0; padding: 4px 8px; font-size: 0.84rem; }
     .report-total-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 12px;
-      margin: 8px 0 12px;
-      border-radius: 12px;
-      background: var(--surface-soft);
-      border: 1px solid var(--accent);
-      font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; margin: 8px 0 12px; border-radius: 12px;
+      background: var(--surface-soft); border: 1px solid var(--accent); font-weight: 700;
+    }
+    .req-summary-box {
+      padding: 12px; border-radius: 12px; background: var(--surface-soft);
+      border: 1px solid var(--border); margin-bottom: 12px; font-size: 0.92rem;
     }
   </style>
 </head>
@@ -273,6 +153,7 @@
     </div>
 
     <section class="card hero-medal-card" id="hero-medal-box">
+      <button type="button" class="subtab-btn medal-pencil-btn" data-edit-medal="3256" style="display:none;">✎</button>
       <div class="hero-medal-main">
         <img class="medal-preview" id="hero-icon" src="./medals/3256.png" alt="" onerror="this.style.opacity=0.35" />
         <div class="hero-medal-body">
@@ -285,8 +166,7 @@
       </div>
       <div class="hero-actions">
         <button type="button" class="btn" id="hero-report-btn">Отписать</button>
-        <button type="button" class="subtab-btn" id="hero-request-btn" style="display:none;">Запросить</button>
-        <button type="button" class="subtab-btn" data-edit-medal="3256" style="display:none;">Править</button>
+        <button type="button" class="subtab-btn" id="hero-request-btn">Запросить</button>
       </div>
     </section>
 
@@ -308,18 +188,7 @@
         <button type="button" class="subtab-btn btn-sm" data-quick="owned">Мои медали</button>
         <button type="button" class="subtab-btn btn-sm" data-quick="self">Есть самоотпись</button>
       </div>
-      <div class="subtabs" id="group-filter-tabs" style="margin:0;">
-        <button type="button" class="subtab-btn active" data-group="all">Все</button>
-        <button type="button" class="subtab-btn" data-group="team_medals">Командные</button>
-        <button type="button" class="subtab-btn" data-group="island_medals">Островные</button>
-        <button type="button" class="subtab-btn" data-group="resource_medals">Ресурсы</button>
-        <button type="button" class="subtab-btn" data-group="req_step_medals">Требования (степ.)</button>
-        <button type="button" class="subtab-btn" data-group="non_degree">Нестепенные</button>
-        <button type="button" class="subtab-btn" data-group="squad_medals">Отрядные</button>
-        <button type="button" class="subtab-btn" data-group="merit_medals">За заслуги</button>
-        <button type="button" class="subtab-btn" data-group="event_medals">Ивенты</button>
-        <button type="button" class="subtab-btn" data-group="archive_medals">Архив</button>
-      </div>
+      <div class="subtabs" id="group-filter-tabs" style="margin:0;"></div>
     </section>
 
     <div id="medals-feedback" class="notice" style="display:none;"></div>
@@ -334,13 +203,13 @@
     <div class="portal-modal-card">
       <div class="modal-head">
         <div>
-          <div class="muted" style="font-size:0.85rem;">Отпись и требования</div>
+          <div class="muted" id="report-modal-prefix" style="font-size:0.85rem;">Отпись и требования</div>
           <h3 id="report-modal-title" style="margin:2px 0 0;">Медаль</h3>
         </div>
         <button type="button" class="subtab-btn" data-close-modal="report-modal">Закрыть</button>
       </div>
 
-      <div class="muted" style="margin-bottom:6px;">Отметьте выполненные пункты и укажите количество:</div>
+      <div class="muted" id="report-rules-hint" style="margin-bottom:6px;">Отметьте выполненные пункты и укажите количество:</div>
       <div id="report-rules-box" class="rules-list"></div>
 
       <div class="report-total-bar">
@@ -351,10 +220,10 @@
       <input id="report-delta" type="hidden" value="0" />
       <input id="report-kind" type="hidden" value="medal_progress" />
 
-      <label for="report-proof-link">Ссылка на скриншот или отчёт</label>
+      <label for="report-proof-link" id="report-proof-label">Ссылка на скриншот или отчёт</label>
       <input id="report-proof-link" type="url" placeholder="https://..." />
 
-      <label for="report-summary">Комментарий</label>
+      <label for="report-summary" id="report-comment-label">Комментарий</label>
       <textarea id="report-summary" rows="3" placeholder="Кратко: что выполнено"></textarea>
 
       <button type="button" class="btn" id="report-submit-btn">Отправить отпись</button>
@@ -365,11 +234,13 @@
     <div class="portal-modal-card">
       <div class="modal-head">
         <div>
-          <div class="muted" style="font-size:0.85rem;">Запрос на выдачу</div>
+          <div class="muted" id="request-modal-lead" style="font-size:0.85rem;">Заявка на выдачу медали</div>
           <h3 id="request-modal-title" style="margin:2px 0 0;">Медаль</h3>
         </div>
         <button type="button" class="subtab-btn" data-close-modal="request-modal">Закрыть</button>
       </div>
+
+      <div class="req-summary-box" id="request-player-box"></div>
 
       <label for="request-kind">Тип запроса</label>
       <select id="request-kind">
@@ -384,6 +255,20 @@
       <textarea id="request-details" rows="3" placeholder="Детали заявки"></textarea>
 
       <button type="button" class="btn" id="request-submit-btn">Отправить запрос</button>
+    </div>
+  </div>
+
+  <div class="portal-modal" id="not-ready-modal" aria-hidden="true">
+    <div class="portal-modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="muted" id="not-ready-lead" style="font-size:0.85rem;">До выдачи медали пока не хватает условий:</div>
+          <h3 id="not-ready-title" style="margin:2px 0 0;">Нужно ещё немного постараться</h3>
+        </div>
+        <button type="button" class="subtab-btn" data-close-modal="not-ready-modal">×</button>
+      </div>
+      <div class="req-summary-box" id="not-ready-list"></div>
+      <button type="button" class="btn" id="not-ready-ok-btn">Понятно, продолжу</button>
     </div>
   </div>
 
@@ -411,7 +296,9 @@
       progressMap: new Map(),
       ownedMap: new Map(),
       rulesByMedal: new Map(),
-      sectionSettings: (typeof window.getMedalSectionSettings === "function" ? window.getMedalSectionSettings() : {}),
+      targetIdsByMedal: new Map(),
+      uiCopy: typeof window.getMedalUiCopy === "function" ? window.getMedalUiCopy() : {},
+      sectionSettings: typeof window.getMedalSectionSettings === "function" ? window.getMedalSectionSettings() : {},
       pendingRequestsCount: 0,
       activeGroup: "all",
       quickFilter: "",
@@ -424,21 +311,15 @@
     function safeEscapeHtml(value) {
       if (typeof escapeHtml === "function") return escapeHtml(value);
       return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
     function formatDescriptionLines(text) {
       let s = String(text ?? "").replace(/\r\n/g, "\n").trim();
       if (!s) return "";
-      s = s.replace(/\s*[·•;]\s*/g, "\n");
-      s = s.replace(/\s*\|\s*/g, "\n");
-      s = s.replace(/\s*\/\s*(?=[А-ЯЁA-Z])/g, "\n");
-      s = s.replace(/([.!?])\s+(?=[А-ЯЁA-Z0-9(«—])/g, "$1\n");
-      s = s.replace(/\n{2,}/g, "\n");
+      s = s.replace(/\s*[·•;]\s*/g, "\n").replace(/\s*\|\s*/g, "\n");
+      s = s.replace(/([.!?])\s+(?=[А-ЯЁA-Z0-9(«—])/g, "$1\n").replace(/\n{2,}/g, "\n");
       return s;
     }
 
@@ -446,8 +327,7 @@
       const raw = isDescription ? formatDescriptionLines(text) : String(text ?? "");
       const q = String(query || "").trim();
       if (!q) return safeEscapeHtml(raw);
-      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const re = new RegExp(`(${escaped})`, "gi");
+      const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
       return safeEscapeHtml(raw).replace(re, `<mark class="search-mark">$1</mark>`);
     }
 
@@ -467,8 +347,12 @@
       return ownedSet.has(roman) || ownedSet.has(String(num));
     }
 
-    function canRequestMedal(m, progVal, ownedDegrees) {
-      if (m.group_key === "archive_medals" || m.is_archived) return false;
+    function getMissingRequirements(m, progVal, ownedDegrees, uniqueIds) {
+      const missing = [];
+      if (!m || m.group_key === "archive_medals" || m.is_archived) {
+        missing.push("Медаль находится в архиве и недоступна для запроса.");
+        return missing;
+      }
       const owned = normalizeDegrees(ownedDegrees);
       const t3 = m.tier_3 != null ? Number(m.tier_3) : null;
       const t2 = m.tier_2 != null ? Number(m.tier_2) : null;
@@ -476,31 +360,64 @@
       const hasAnyTier = t3 != null || t2 != null || t1 != null;
 
       if (hasAnyTier) {
-        if (t3 != null && !hasDegree(owned, "III", 3)) return progVal >= t3;
-        if (t2 != null && !hasDegree(owned, "II", 2)) return progVal >= t2;
-        if (t1 != null && !hasDegree(owned, "I", 1)) return progVal >= t1;
-        return false;
+        if (t3 != null && !hasDegree(owned, "III", 3) && progVal < t3) {
+          missing.push(`Баллы для III степени: ${progVal} / ${t3}`);
+        } else if (t2 != null && !hasDegree(owned, "II", 2) && progVal < t2) {
+          missing.push(`Баллы для II степени: ${progVal} / ${t2}`);
+        } else if (t1 != null && !hasDegree(owned, "I", 1) && progVal < t1) {
+          missing.push(`Баллы для I степени: ${progVal} / ${t1}`);
+        }
+      } else {
+        const maxTier = t1 || t2 || t3 || 0;
+        if (maxTier > 0 && progVal < maxTier) {
+          missing.push(`Баллы: ${progVal} / ${maxTier}`);
+        } else if (maxTier === 0 && !m.requestable_without_progress && !ownedDegrees.length) {
+          missing.push("Требуется подтверждение выполнения условий.");
+        }
       }
 
-      const maxTier = t1 || t2 || t3 || 0;
-      if (maxTier > 0) return progVal >= maxTier;
-      return Boolean(m.requestable_without_progress);
+      const uniqTarget = Number(m.unique_entity_target || 0);
+      if (uniqTarget > 0) {
+        const curCount = (uniqueIds || []).length;
+        if (curCount < uniqTarget) {
+          const label = m.unique_entity_label || state.uiCopy.uniqueCounterLabel || "уникальных ID";
+          missing.push(`${label}: ${curCount} / ${uniqTarget}`);
+        }
+      }
+      return missing;
+    }
+
+    function canRequestMedal(m, progVal, ownedDegrees, uniqueIds) {
+      return getMissingRequirements(m, progVal, ownedDegrees, uniqueIds).length === 0;
     }
 
     function showFeedback(text) {
       const el = document.getElementById("medals-feedback");
       if (!el) return;
-      if (!text) {
-        el.style.display = "none";
-        el.textContent = "";
-        return;
-      }
+      if (!text) { el.style.display = "none"; el.textContent = ""; return; }
       el.textContent = text;
       el.style.display = "block";
     }
 
     function closeAllModals() {
       document.querySelectorAll(".portal-modal").forEach((m) => m.classList.remove("open"));
+    }
+
+    function applyUiCopyToDom() {
+      const c = state.uiCopy || {};
+      document.getElementById("hero-report-btn").textContent = c.reportBtn || "Отписать";
+      document.getElementById("hero-request-btn").textContent = c.requestBtn || "Запросить";
+      document.getElementById("report-modal-prefix").textContent = c.reportTitlePrefix || "Отпись и требования";
+      document.getElementById("report-rules-hint").textContent = c.reportRulesHint || "Отметьте выполненные пункты и укажите количество:";
+      document.getElementById("report-proof-label").textContent = c.reportProofLabel || "Ссылка на скриншот или отчёт";
+      document.getElementById("report-comment-label").textContent = c.reportCommentLabel || "Комментарий";
+      document.getElementById("report-summary").placeholder = c.reportCommentPlaceholder || "Кратко: что выполнено";
+      document.getElementById("report-submit-btn").textContent = c.reportSubmitBtn || "Отправить отпись";
+      document.getElementById("request-modal-lead").textContent = c.requestReadyLead || "Все требования выполнены — можно отправить запрос на выдачу.";
+      document.getElementById("request-submit-btn").textContent = c.requestSubmitBtn || "Отправить запрос";
+      document.getElementById("not-ready-title").textContent = c.notReadyTitle || "Нужно ещё немного постараться";
+      document.getElementById("not-ready-lead").textContent = c.notReadyLead || "До выдачи медали пока не хватает условий:";
+      document.getElementById("not-ready-ok-btn").textContent = c.notReadyCloseBtn || "Понятно, продолжу";
     }
 
     function syncEditorUi() {
@@ -517,7 +434,8 @@
         const owned = state.ownedMap.get(code) || [];
         if (owned.length) issued += 1;
         const prog = Number(state.progressMap.get(code) || 0);
-        if (canRequestMedal(m, prog, owned)) claimable += 1;
+        const uniq = state.targetIdsByMedal.get(code) || [];
+        if (canRequestMedal(m, prog, owned, uniq)) claimable += 1;
       });
 
       document.getElementById("stat-claimable").textContent = String(claimable);
@@ -536,12 +454,6 @@
       if (hero?.image_path) document.getElementById("hero-icon").src = hero.image_path;
       document.getElementById("hero-points").textContent = `${heroProg} / ${HERO_GOAL} баллов`;
       document.getElementById("hero-bar").style.width = `${pct}%`;
-
-      const heroReqBtn = document.getElementById("hero-request-btn");
-      const canReqHero = hero
-        ? canRequestMedal(hero, heroProg, state.ownedMap.get(HERO_CODE) || [])
-        : heroProg >= HERO_GOAL;
-      heroReqBtn.style.display = canReqHero ? "" : "none";
     }
 
     function renderMedalCard(m) {
@@ -549,26 +461,18 @@
       const progVal = Number(state.progressMap.get(code) || 0);
       const ownedDegrees = state.ownedMap.get(code) || [];
       const owned = normalizeDegrees(ownedDegrees);
-      const rules = state.rulesByMedal.get(code) || [];
+      const uniqueIds = state.targetIdsByMedal.get(code) || [];
       const isArchive = m.group_key === "archive_medals" || Boolean(m.is_archived);
-      const accrualMode = String(m.accrual_mode || (m.self_reportable ? "self_report" : "commander")).trim().toLowerCase();
-      const canSelfReport = !isArchive && (accrualMode === "self_report" || Boolean(m.self_reportable) || rules.some((r) => r.is_self_report));
-      const canRequest = canRequestMedal(m, progVal, ownedDegrees);
+      const canRequest = canRequestMedal(m, progVal, ownedDegrees, uniqueIds);
       const imgSrc = m.image_path || `./medals/${code}.png`;
 
       const t3 = m.tier_3 != null ? Number(m.tier_3) : null;
       const t2 = m.tier_2 != null ? Number(m.tier_2) : null;
       const t1 = m.tier_1 != null ? Number(m.tier_1) : null;
       const maxTier = t1 || t2 || t3 || 0;
-
-      const pct = maxTier > 0
-        ? Math.min(100, Math.max(0, Math.round((progVal / maxTier) * 100)))
-        : (ownedDegrees.length ? 100 : 0);
-
+      const pct = maxTier > 0 ? Math.min(100, Math.max(0, Math.round((progVal / maxTier) * 100))) : (ownedDegrees.length ? 100 : 0);
       const hasDeg = (n, roman, num) => (n != null && progVal >= n) || hasDegree(owned, roman, num);
-      const counterText = maxTier > 0
-        ? `${progVal}/${maxTier}`
-        : (ownedDegrees.length ? "1/1" : "0/1");
+      const counterText = maxTier > 0 ? `${progVal}/${maxTier}` : (ownedDegrees.length ? "1/1" : "0/1");
 
       const scaleMetaHtml = maxTier > 0
         ? `<div class="scale-meta-row">
@@ -584,43 +488,44 @@
              <span class="scale-counter">${safeEscapeHtml(counterText)}</span>
            </div>`;
 
-      const modeLabel =
-        accrualMode === "island_head" ? "Глава острова" :
-        accrualMode === "commander" ? "Командир" :
-        accrualMode === "edit_only" ? "Ручная правка" : "";
+      const uniqTarget = Number(m.unique_entity_target || 0);
+      const uniqLabel = m.unique_entity_label || state.uiCopy.uniqueCounterLabel || "уникальных ID";
+      const uniqueHtml = (uniqTarget > 0 || uniqueIds.length > 0)
+        ? `<div class="unique-badge-row">
+             <strong>${uniqueIds.length} / ${uniqTarget || "∞"} ${safeEscapeHtml(uniqLabel)}</strong>
+             ${uniqueIds.slice(0, 6).map((id) => `<span class="unique-chip">#${safeEscapeHtml(id)}</span>`).join("")}
+             ${uniqueIds.length > 6 ? `<span class="unique-chip">+${uniqueIds.length - 6}</span>` : ""}
+           </div>`
+        : "";
+
+      const accrualMode = String(m.accrual_mode || (m.self_reportable ? "self_report" : "commander")).trim().toLowerCase();
+      const modeLabel = accrualMode === "island_head" ? "Глава острова" : accrualMode === "commander" ? "Командир" : accrualMode === "edit_only" ? "Ручная правка" : "";
       const officerBadge = isArchive
         ? `<span class="medal-badge">Архив · не выдаётся</span>`
         : (modeLabel ? `<span class="medal-badge">${safeEscapeHtml(modeLabel)}</span>` : "");
 
-      const reportBtn = canSelfReport
-        ? `<button type="button" class="btn btn-sm" data-open-report="${safeEscapeHtml(code)}">Отписать</button>`
-        : "";
-      const requestBtn = canRequest
-        ? `<button type="button" class="subtab-btn btn-sm" data-open-request="${safeEscapeHtml(code)}">Запросить</button>`
-        : "";
-      const editBtn = `<button type="button" class="subtab-btn btn-sm" data-edit-medal="${safeEscapeHtml(code)}" style="display:none;">Править</button>`;
+      const reportLabel = state.uiCopy.reportBtn || "Отписать";
+      const requestLabel = state.uiCopy.requestBtn || "Запросить";
 
-      const claimCls = canRequest ? " medal-card-claimable" : "";
-      const titleHtml = highlightText(m.title, state.searchQuery);
-      const descHtml = m.description ? highlightText(m.description, state.searchQuery, true) : "";
       return `
-        <article class="mini-card medal-card-clean${claimCls}" data-medal-code="${safeEscapeHtml(code)}">
+        <article class="mini-card medal-card-clean${canRequest ? " medal-card-claimable" : ""}" data-medal-code="${safeEscapeHtml(code)}">
+          <button type="button" class="subtab-btn medal-pencil-btn" data-edit-medal="${safeEscapeHtml(code)}" style="display:none;">✎</button>
           <div>
             <img class="medal-card-img" src="${safeEscapeHtml(imgSrc)}" alt="" onerror="this.src='./medals/3265.png'" />
-            <div class="medal-card-title">${titleHtml}</div>
-            ${m.description ? `<div class="medal-card-desc">${descHtml}</div>` : ""}
+            <div class="medal-card-title">${highlightText(m.title, state.searchQuery)}</div>
+            ${m.description ? `<div class="medal-card-desc">${highlightText(m.description, state.searchQuery, true)}</div>` : ""}
             ${officerBadge}
           </div>
 
           <div>
             <div class="scale-bar"><div class="scale-fill" style="width:${pct}%"></div></div>
             ${scaleMetaHtml}
+            ${uniqueHtml}
           </div>
 
           <div class="medal-card-footer">
-            ${reportBtn}
-            ${requestBtn}
-            ${editBtn}
+            <button type="button" class="btn btn-sm" data-open-report="${safeEscapeHtml(code)}">${safeEscapeHtml(reportLabel)}</button>
+            <button type="button" class="subtab-btn btn-sm" data-open-request="${safeEscapeHtml(code)}">${safeEscapeHtml(requestLabel)}</button>
           </div>
         </article>
       `;
@@ -630,8 +535,7 @@
       if (!query) return true;
       const code = String(m.code || "");
       const rulesText = (state.rulesByMedal.get(code) || []).map((r) => r.label || "").join(" ");
-      const hay = `${code} ${m.title || ""} ${m.description || ""} ${m.group_key || ""} ${rulesText}`.toLowerCase();
-      return hay.includes(query);
+      return `${code} ${m.title || ""} ${m.description || ""} ${m.group_key || ""} ${rulesText}`.toLowerCase().includes(query);
     }
 
     function isSectionVisible(key) {
@@ -655,9 +559,7 @@
       for (const [key, label] of GROUP_ORDER) {
         if (!isEditor && !isChipVisible(key)) continue;
         const hiddenTag = isEditor && !isChipVisible(key) ? " · скрыт" : "";
-        chips.push(
-          `<button type="button" class="subtab-btn ${state.activeGroup === key ? "active" : ""}" data-group="${safeEscapeHtml(key)}">${safeEscapeHtml(label + hiddenTag)}</button>`
-        );
+        chips.push(`<button type="button" class="subtab-btn ${state.activeGroup === key ? "active" : ""}" data-group="${safeEscapeHtml(key)}">${safeEscapeHtml(label + hiddenTag)}</button>`);
       }
       box.innerHTML = chips.join("");
     }
@@ -671,16 +573,16 @@
       const baseList = state.medals.filter((m) => {
         if (String(m.code) === HERO_CODE) return false;
         if (!isEditor && !isSectionVisible(m.group_key)) return false;
-        const groupMatch = state.activeGroup === "all" || m.group_key === state.activeGroup;
-        if (!groupMatch) return false;
+        if (state.activeGroup !== "all" && m.group_key !== state.activeGroup) return false;
         const code = String(m.code);
         const owned = state.ownedMap.get(code) || [];
         const prog = Number(state.progressMap.get(code) || 0);
+        const uniq = state.targetIdsByMedal.get(code) || [];
         const rules = state.rulesByMedal.get(code) || [];
         const isArchive = m.group_key === "archive_medals" || Boolean(m.is_archived);
         const accrualMode = String(m.accrual_mode || (m.self_reportable ? "self_report" : "commander")).trim().toLowerCase();
         const canSelf = !isArchive && (accrualMode === "self_report" || Boolean(m.self_reportable) || rules.some((r) => r.is_self_report));
-        if (state.quickFilter === "claimable" && !canRequestMedal(m, prog, owned)) return false;
+        if (state.quickFilter === "claimable" && !canRequestMedal(m, prog, owned, uniq)) return false;
         if (state.quickFilter === "owned" && !owned.length) return false;
         if (state.quickFilter === "self" && !canSelf) return false;
         return matchesSearch(m, q);
@@ -689,9 +591,7 @@
       if (!baseList.length) {
         const msg = state.loadError
           ? `Не удалось загрузить медали: ${safeEscapeHtml(state.loadError)}`
-          : q
-            ? `По запросу «${safeEscapeHtml(state.searchQuery)}» ничего не найдено.`
-            : "В этой группе пока нет медалей.";
+          : q ? `По запросу «${safeEscapeHtml(state.searchQuery)}» ничего не найдено.` : "В этой группе пока нет медалей.";
         grid.innerHTML = `<div class="mini-card muted">${msg}</div>`;
         syncEditorUi();
         return;
@@ -700,42 +600,24 @@
       if (state.activeGroup !== "all") {
         const label = GROUP_ORDER.find(([k]) => k === state.activeGroup)?.[1] || "Медали";
         const badge = isEditor && !isSectionVisible(state.activeGroup) ? " (скрыт)" : "";
-        grid.innerHTML = `
-          <section>
-            <h2 class="medal-section-title">${safeEscapeHtml(label + badge)}</h2>
-            <div class="medal-grid">${baseList.map(renderMedalCard).join("")}</div>
-          </section>
-        `;
+        grid.innerHTML = `<section><h2 class="medal-section-title">${safeEscapeHtml(label + badge)}</h2><div class="medal-grid">${baseList.map(renderMedalCard).join("")}</div></section>`;
         syncEditorUi();
         return;
       }
 
       const sections = [];
       const knownKeys = new Set(GROUP_ORDER.map(([k]) => k));
-
       for (const [key, label] of GROUP_ORDER) {
         if (!isEditor && !isSectionVisible(key)) continue;
         const items = baseList.filter((m) => m.group_key === key);
         if (!items.length) continue;
         const badge = isEditor && !isSectionVisible(key) ? " (скрыт)" : "";
-        sections.push(`
-          <section>
-            <h2 class="medal-section-title">${safeEscapeHtml(label + badge)}</h2>
-            <div class="medal-grid">${items.map(renderMedalCard).join("")}</div>
-          </section>
-        `);
+        sections.push(`<section><h2 class="medal-section-title">${safeEscapeHtml(label + badge)}</h2><div class="medal-grid">${items.map(renderMedalCard).join("")}</div></section>`);
       }
-
       const otherItems = baseList.filter((m) => !knownKeys.has(m.group_key));
       if (otherItems.length) {
-        sections.push(`
-          <section>
-            <h2 class="medal-section-title">Другие</h2>
-            <div class="medal-grid">${otherItems.map(renderMedalCard).join("")}</div>
-          </section>
-        `);
+        sections.push(`<section><h2 class="medal-section-title">Другие</h2><div class="medal-grid">${otherItems.map(renderMedalCard).join("")}</div></section>`);
       }
-
       grid.innerHTML = sections.join("") || `<div class="medal-grid">${baseList.map(renderMedalCard).join("")}</div>`;
       syncEditorUi();
     }
@@ -744,39 +626,20 @@
       const rulesBox = document.getElementById("report-rules-box");
       const total = [...rulesBox.querySelectorAll(".medal-rule-chk:checked")].reduce((sum, chk) => {
         const row = chk.closest(".rule-row");
-        const qtyInput = row?.querySelector(".medal-rule-qty");
-        const qty = Math.max(0.5, Number(qtyInput?.value || 1));
+        const qty = Math.max(0.5, Number(row?.querySelector(".medal-rule-qty")?.value || 1));
         return sum + Number(chk.dataset.points || 0) * qty;
       }, 0);
-
       const rounded = Math.round(total * 100) / 100;
       document.getElementById("report-delta").value = String(rounded);
       document.getElementById("report-delta-label").textContent = `+${rounded}`;
-      const hintEl = document.getElementById("report-tier-hint");
-      const m = state.medals.find((x) => String(x.code) === String(state.activeMedalCode));
-      if (hintEl && m) {
-        const curProg = Number(state.progressMap.get(String(m.code)) || 0) + rounded;
-        const tiers = [
-          ["III ст.", m.tier_3],
-          ["II ст.", m.tier_2],
-          ["I ст.", m.tier_1]
-        ].filter(([, v]) => v != null && Number(v) > 0);
-        if (tiers.length) {
-          const nextTier = tiers.find(([, v]) => curProg < Number(v));
-          hintEl.textContent = nextTier
-            ? `После начисления будет ~${curProg}. До ${nextTier[0]} не хватает ${Math.max(0, Number(nextTier[1]) - curProg)}.`
-            : `После начисления будет ~${curProg} — все пороги достигнуты.`;
-        } else {
-          hintEl.textContent = "";
-        }
-      }
     }
 
     function openReportModal(code) {
       state.activeMedalCode = String(code);
       const m = state.medals.find((x) => String(x.code) === state.activeMedalCode);
-
       closeAllModals();
+      applyUiCopyToDom();
+
       document.getElementById("report-modal-title").textContent = m?.title || "Медаль";
       document.getElementById("report-kind").value = m?.group_key === "resource_medals" ? "resources" : "medal_progress";
       document.getElementById("report-delta").value = "0";
@@ -786,52 +649,53 @@
 
       const rules = state.rulesByMedal.get(state.activeMedalCode) || [];
       const rulesBox = document.getElementById("report-rules-box");
-      const fallbackLines = !rules.length
-        ? String(m?.description || "")
-            .replace(/\r\n/g, "\n")
-            .split(/\n+|\s*[·•;]\s*|\s*\/\s*(?=[А-ЯЁA-Z])/)
-            .map((x) => x.trim())
-            .filter(Boolean)
-        : [];
 
-      if (!rules.length && fallbackLines.length) {
-        rulesBox.innerHTML = fallbackLines.map((line, idx) => `
-          <div class="rule-row">
-            <label class="rule-row-left">
-              <input type="checkbox" class="medal-rule-chk" data-rule-id="desc_${idx}" data-points="0" />
-              <span><strong>${safeEscapeHtml(line)}</strong></span>
-            </label>
-            <input type="number" class="medal-rule-qty" min="0.5" step="0.5" value="1" aria-label="Количество" />
-          </div>
-        `).join("");
-        rulesBox.querySelectorAll(".medal-rule-chk").forEach((chk) => {
-          chk.addEventListener("change", recalcReportDelta);
-        });
-        rulesBox.querySelectorAll(".medal-rule-qty").forEach((inp) => {
-          inp.addEventListener("input", recalcReportDelta);
-        });
-      } else if (!rules.length) {
-        rulesBox.innerHTML = '<div class="muted">Для этой медали правила не заданы — укажите ссылку и комментарий.</div>';
+      if (!rules.length) {
+        rulesBox.innerHTML = '<div class="muted">Для этой медали правила не заданы — укажите комментарий.</div>';
       } else {
-        rulesBox.innerHTML = rules.map((r) => {
-          const pts = Number(r.points || 0);
-          const unit = r.unit || "шт.";
+        rulesBox.innerHTML = rules.map((r, idx) => {
+          if (r.rule_type === "note") {
+            return `<div class="rule-row"><span class="muted">${safeEscapeHtml(r.label)}</span></div>`;
+          }
+          const ruleId = r.id ?? `${state.activeMedalCode}_${r.sort_order ?? idx + 1}`;
+          const pts = Number(r.points ?? r.points_min ?? 0);
+          const unit = r.points_or_value || r.unit || "шт.";
+          const needsId = Boolean(r.requires_target_id);
           return `
             <div class="rule-row">
               <label class="rule-row-left">
-                <input type="checkbox" class="medal-rule-chk" data-rule-id="${safeEscapeHtml(r.id)}" data-points="${pts}" />
-                <span><strong>${safeEscapeHtml(r.label)}</strong> <span class="muted">(${pts} / ${safeEscapeHtml(unit)})</span></span>
+                <input type="checkbox" class="medal-rule-chk" data-rule-id="${safeEscapeHtml(ruleId)}" data-points="${pts}" />
+                <span><strong>${safeEscapeHtml(r.label)}</strong> <span class="muted">(${safeEscapeHtml(unit)})</span></span>
               </label>
-              <input type="number" class="medal-rule-qty" min="0.5" step="0.5" value="1" aria-label="Количество" />
+              <div class="rule-controls">
+                <div class="qty-stepper">
+                  <button type="button" class="subtab-btn qty-dec">−</button>
+                  <input type="number" class="medal-rule-qty" min="0.5" step="0.5" value="1" />
+                  <button type="button" class="subtab-btn qty-inc">+</button>
+                </div>
+                ${needsId ? `<input type="text" class="rule-target-id" placeholder="${safeEscapeHtml(state.uiCopy.targetIdPlaceholder || "ID")}" />` : ""}
+              </div>
             </div>
           `;
         }).join("");
 
-        rulesBox.querySelectorAll(".medal-rule-chk").forEach((chk) => {
-          chk.addEventListener("change", recalcReportDelta);
+        rulesBox.querySelectorAll(".qty-dec").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const inp = btn.parentElement.querySelector(".medal-rule-qty");
+            inp.value = String(Math.max(0.5, Number(inp.value || 1) - 0.5));
+            recalcReportDelta();
+          });
         });
-        rulesBox.querySelectorAll(".medal-rule-qty").forEach((inp) => {
-          inp.addEventListener("input", recalcReportDelta);
+        rulesBox.querySelectorAll(".qty-inc").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const inp = btn.parentElement.querySelector(".medal-rule-qty");
+            inp.value = String(Number(inp.value || 1) + 0.5);
+            recalcReportDelta();
+          });
+        });
+        rulesBox.querySelectorAll(".medal-rule-chk, .medal-rule-qty").forEach((el) => {
+          el.addEventListener("change", recalcReportDelta);
+          el.addEventListener("input", recalcReportDelta);
         });
       }
 
@@ -841,22 +705,45 @@
     function openRequestModal(code) {
       state.activeMedalCode = String(code);
       const m = state.medals.find((x) => String(x.code) === state.activeMedalCode);
+      const prog = Number(state.progressMap.get(state.activeMedalCode) || 0);
+      const owned = state.ownedMap.get(state.activeMedalCode) || [];
+      const uniq = state.targetIdsByMedal.get(state.activeMedalCode) || [];
+      const missing = getMissingRequirements(m, prog, owned, uniq);
 
       closeAllModals();
-      document.getElementById("request-modal-title").textContent = m?.title || "Медаль";
+      applyUiCopyToDom();
+
+      if (missing.length > 0) {
+        document.getElementById("not-ready-list").innerHTML =
+          `<div><strong>${safeEscapeHtml(m?.title || "")} (#${safeEscapeHtml(state.activeMedalCode)})</strong></div>` +
+          `<ul style="margin:8px 0 0 18px;">${missing.map((x) => `<li>${safeEscapeHtml(x)}</li>`).join("")}</ul>`;
+        document.getElementById("not-ready-modal").classList.add("open");
+        return;
+      }
+
+      const profile = window.portal?.profile || {};
+      const playerName = profile.nickname || profile.name || state.user?.email || "Игрок";
+      const playerId = profile.catwar_id || profile.id || state.user?.id || "—";
+
+      document.getElementById("request-modal-title").textContent = `${m?.title || "Медаль"} (#${state.activeMedalCode})`;
       document.getElementById("request-kind").value = "medal";
       document.getElementById("request-target").value = state.activeMedalCode;
-      document.getElementById("request-details").value = "";
-
+      document.getElementById("request-player-box").innerHTML = `
+        <div><strong>Игрок:</strong> ${safeEscapeHtml(playerName)} (ID: ${safeEscapeHtml(playerId)})</div>
+        <div><strong>Медаль:</strong> ${safeEscapeHtml(m?.title || "")} (#${safeEscapeHtml(state.activeMedalCode)})</div>
+        ${uniq.length ? `<div><strong>Уникальные ID:</strong> ${uniq.map((id) => `#${safeEscapeHtml(id)}`).join(", ")}</div>` : ""}
+      `;
+      document.getElementById("request-details").value = uniq.length ? `ID: ${uniq.join(", ")}` : "";
       document.getElementById("request-modal").classList.add("open");
     }
 
     async function refreshUserStats() {
       if (!state.sb || !state.user) return;
-      const [userMedalsRes, progressRes, pendingRes] = await Promise.all([
+      const [userMedalsRes, progressRes, pendingRes, targetsRes] = await Promise.all([
         state.sb.from("user_medals").select("medal_code,degree").eq("user_id", state.user.id),
         state.sb.from("medal_progress").select("medal_code,progress").eq("user_id", state.user.id),
-        state.sb.from("requests").select("id", { count: "exact", head: true }).eq("user_id", state.user.id).eq("status", "pending")
+        state.sb.from("requests").select("id", { count: "exact", head: true }).eq("user_id", state.user.id).eq("status", "pending"),
+        state.sb.from("medal_target_ids").select("medal_code,target_id").eq("user_id", state.user.id)
       ]);
       state.ownedMap = new Map();
       (userMedalsRes.data || []).forEach((row) => {
@@ -869,6 +756,16 @@
         (progressRes.data || []).map((r) => [String(r.medal_code), Number(r.progress || 0)])
       );
       state.pendingRequestsCount = pendingRes.error ? 0 : Number(pendingRes.count || 0);
+
+      state.targetIdsByMedal = new Map();
+      if (!targetsRes.error) {
+        (targetsRes.data || []).forEach((row) => {
+          const key = String(row.medal_code);
+          const set = state.targetIdsByMedal.get(key) || new Set();
+          if (row.target_id) set.add(String(row.target_id).trim());
+          state.targetIdsByMedal.set(key, [...set]);
+        });
+      }
     }
 
     async function loadCatalog(notifyEditor = true) {
@@ -881,17 +778,12 @@
           state.sb.from("medals").select("*").order("code").limit(300),
           state.sb.from("medal_requirement_rules").select("*").limit(1000)
         ]);
-
-        if (medalsRes.error) {
-          throw new Error(`medals: ${medalsRes.error.message}`);
-        }
-        state.medals = medalsRes.data || [];
+        if (medalsRes.error) throw new Error(`medals: ${medalsRes.error.message}`);
+        const norm = typeof window.normalizeMedalRecord === "function" ? window.normalizeMedalRecord : (x) => x;
+        state.medals = (medalsRes.data || []).map(norm);
 
         state.rulesByMedal = new Map();
-        if (rulesRes.error) {
-          console.warn("medal_requirement_rules:", rulesRes.error.message);
-          showFeedback(`Правила отписи временно недоступны (${rulesRes.error.message}). Ручной комментарий работает.`);
-        } else {
+        if (!rulesRes.error) {
           (rulesRes.data || [])
             .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
             .forEach((r) => {
@@ -903,6 +795,7 @@
         }
 
         await refreshUserStats();
+        applyUiCopyToDom();
         renderHero();
         updateStats();
         renderGrid();
@@ -916,24 +809,12 @@
       }
     }
 
-    async function insertActivityLog(kind, summary, meta) {
-      let { error } = await state.sb.from("activity_logs").insert({
-        user_id: state.user.id,
-        kind,
-        summary,
-        meta
-      });
-      if (error && /meta/i.test(error.message)) {
-        ({ error } = await state.sb.from("activity_logs").insert({
-          user_id: state.user.id,
-          kind,
-          summary
-        }));
-      }
-      return error;
-    }
-
     function bindEvents() {
+      document.addEventListener("portal:medal-copy-updated", (e) => {
+        state.uiCopy = e.detail || {};
+        applyUiCopyToDom();
+        renderGrid();
+      });
       document.addEventListener("portal:medals-updated", async () => {
         if (!state.sb) return;
         try {
@@ -943,7 +824,6 @@
           showFeedback(`Ошибка обновления: ${err?.message || err}`);
         }
       });
-
       document.addEventListener("portal:edit-mode-change", () => { syncEditorUi(); renderGrid(); });
       document.addEventListener("portal:sections-updated", (e) => { state.sectionSettings = e.detail || {}; renderGrid(); });
 
@@ -974,11 +854,8 @@
         renderGrid();
       });
       searchClear.addEventListener("click", () => {
-        searchInput.value = "";
-        state.searchQuery = "";
-        searchClear.classList.remove("show");
-        renderGrid();
-        searchInput.focus();
+        searchInput.value = ""; state.searchQuery = ""; searchClear.classList.remove("show");
+        renderGrid(); searchInput.focus();
       });
 
       document.getElementById("hero-report-btn").addEventListener("click", () => openReportModal(HERO_CODE));
@@ -987,32 +864,39 @@
       document.addEventListener("click", (e) => {
         const reportBtn = e.target.closest("[data-open-report]");
         if (reportBtn) return openReportModal(reportBtn.dataset.openReport);
-
         const requestBtn = e.target.closest("[data-open-request]");
         if (requestBtn) return openRequestModal(requestBtn.dataset.openRequest);
-
         const closeBtn = e.target.closest("[data-close-modal]");
-        if (closeBtn) {
-          document.getElementById(closeBtn.dataset.closeModal)?.classList.remove("open");
-          return;
-        }
-
-        if (e.target.classList.contains("portal-modal")) {
-          e.target.classList.remove("open");
-        }
+        if (closeBtn) { document.getElementById(closeBtn.dataset.closeModal)?.classList.remove("open"); return; }
+        if (e.target.classList.contains("portal-modal")) e.target.classList.remove("open");
       });
 
       document.getElementById("report-submit-btn").addEventListener("click", async () => {
         if (!state.user) return alert("Сначала войдите в аккаунт.");
 
-        const selectedItems = [...document.querySelectorAll(".medal-rule-chk:checked")].map((el) => {
-          const row = el.closest(".rule-row");
-          const qty = Math.max(0.5, Number(row?.querySelector(".medal-rule-qty")?.value || 1));
-          return {
-            rule_id: el.dataset.ruleId,
-            points: Number(el.dataset.points || 0),
-            qty
-          };
+        const selectedItems = [];
+        const enteredTargetIds = [];
+        let duplicateFound = false;
+        const existingSet = new Set(state.targetIdsByMedal.get(state.activeMedalCode) || []);
+
+        document.querySelectorAll("#report-rules-box .rule-row").forEach((row) => {
+          const chk = row.querySelector(".medal-rule-chk");
+          if (!chk?.checked) return;
+          const qty = Math.max(0.5, Number(row.querySelector(".medal-rule-qty")?.value || 1));
+          const targetId = String(row.querySelector(".rule-target-id")?.value || "").trim();
+          if (targetId) {
+            if (existingSet.has(targetId) || enteredTargetIds.includes(targetId)) {
+              duplicateFound = true;
+            } else {
+              enteredTargetIds.push(targetId);
+            }
+          }
+          selectedItems.push({
+            rule_id: chk.dataset.ruleId,
+            points: Number(chk.dataset.points || 0),
+            qty,
+            target_id: targetId || null
+          });
         });
 
         const delta = Number(document.getElementById("report-delta").value || 0);
@@ -1020,18 +904,10 @@
         const proofLink = document.getElementById("report-proof-link").value.trim();
         const rawSummary = document.getElementById("report-summary").value.trim();
 
-        const ruleNote = selectedItems.length
-          ? ` [пункты: ${selectedItems.map((i) => `${i.rule_id}×${i.qty}`).join(", ")}]`
-          : "";
+        const idNote = enteredTargetIds.length ? ` [ID: ${enteredTargetIds.join(", ")}]` : "";
+        const ruleNote = selectedItems.length ? ` [пункты: ${selectedItems.map((i) => `${i.rule_id}×${i.qty}`).join(", ")}]` : "";
         const proofNote = proofLink ? ` | ${proofLink}` : "";
-        const summary = `[#${state.activeMedalCode}] ${rawSummary}${proofNote}${ruleNote} (+${delta})`.trim();
-        const meta = {
-          medal_code: state.activeMedalCode,
-          delta,
-          selected_items: selectedItems,
-          proof_link: proofLink || null,
-          requested_kind: kind
-        };
+        const summary = `[#${state.activeMedalCode}] ${rawSummary}${idNote}${proofNote}${ruleNote} (+${delta})`.trim();
 
         let { error } = await state.sb.from("medal_progress_logs").insert({
           user_id: state.user.id,
@@ -1043,11 +919,27 @@
           status: "pending"
         });
         if (error) {
-          error = await insertActivityLog(kind, summary, meta);
+          ({ error } = await state.sb.from("activity_logs").insert({
+            user_id: state.user.id, kind, summary,
+            meta: { medal_code: state.activeMedalCode, delta, target_ids: enteredTargetIds, selected_items: selectedItems }
+          }));
         }
         if (error) return alert(`Ошибка отписи: ${error.message}`);
+
+        if (enteredTargetIds.length) {
+          const rows = enteredTargetIds.map((tid) => ({
+            user_id: state.user.id,
+            medal_code: state.activeMedalCode,
+            target_id: tid
+          }));
+          await state.sb.from("medal_target_ids").upsert(rows, { onConflict: "user_id,medal_code,target_id" });
+        }
+
         closeAllModals();
-        showFeedback(`Отпись по медали #${state.activeMedalCode} отправлена на проверку.`);
+        const msg = duplicateFound
+          ? (state.uiCopy.uniqueDuplicateMsg || "Этот ID уже учтён по медали — дубли не добавляются.")
+          : `Отпись по медали #${state.activeMedalCode} отправлена на проверку.`;
+        showFeedback(msg);
         await refreshUserStats();
         renderHero();
         updateStats();
@@ -1061,10 +953,7 @@
         const details = document.getElementById("request-details").value.trim();
 
         const { error } = await state.sb.from("requests").insert({
-          user_id: state.user.id,
-          kind,
-          target_id: targetId,
-          details
+          user_id: state.user.id, kind, target_id: targetId, details
         });
         if (error) return alert(`Ошибка запроса: ${error.message}`);
         closeAllModals();
@@ -1077,18 +966,11 @@
     document.addEventListener("DOMContentLoaded", async () => {
       bindEvents();
       try {
-        if (typeof initPortalPage === "function") {
-          await initPortalPage("medals");
-        }
+        if (typeof initPortalPage === "function") await initPortalPage("medals");
         state.sb = window.portal?.supabase || null;
         state.user = window.portal?.user || null;
-
-        if (!state.sb) {
-          throw new Error("Не найден клиент Supabase в app.js.");
-        }
-
+        if (!state.sb) throw new Error("Не найден клиент Supabase в app.js.");
         await loadCatalog(true);
-
         if (!state.user) {
           showFeedback("Вы просматриваете каталог как гость. Войдите, чтобы отмечать требования и отправлять запросы.");
         }
@@ -1096,11 +978,10 @@
         console.error(err);
         state.loadError = err?.message || String(err);
         showFeedback(`Ошибка загрузки: ${state.loadError}`);
-        renderHero();
-        updateStats();
-        renderGrid();
+        renderHero(); updateStats(); renderGrid();
       }
     });
   </script>
 </body>
 </html>
+```[cite: 5]
