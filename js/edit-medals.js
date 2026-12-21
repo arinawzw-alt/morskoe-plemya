@@ -525,4 +525,3 @@
     initMedalsEditor(medalsCache, rulesByMedalCache);
   });
 })();
-```[cite: 7]
