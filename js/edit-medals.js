@@ -29,6 +29,7 @@
 
   const BUCKET_CANDIDATES = ["medals", "medal-icons", "medal_icons", "images", "public", "avatars"];
   const ARCHIVE_MEM_KEY = "morskoe_medals_archive_prev_group_v1";
+  const SECTION_SETTINGS_KEY = "morskoe_medals_section_settings_v1";
 
   let medalsList = [];
   let rulesMap = new Map();
@@ -61,6 +62,79 @@
     try {
       localStorage.setItem(ARCHIVE_MEM_KEY, JSON.stringify(map));
     } catch (_) {}
+  }
+
+  function defaultSectionSettings() {
+    const out = {};
+    for (const [key] of GROUP_OPTIONS) {
+      out[key] = { visible: true, showInChips: true };
+    }
+    return out;
+  }
+
+  function loadSectionSettings() {
+    const base = defaultSectionSettings();
+    try {
+      const raw = JSON.parse(localStorage.getItem(SECTION_SETTINGS_KEY) || "{}");
+      if (raw && typeof raw === "object") {
+        for (const [key, val] of Object.entries(raw)) {
+          if (!base[key]) base[key] = { visible: true, showInChips: true };
+          if (typeof val?.visible === "boolean") base[key].visible = val.visible;
+          if (typeof val?.showInChips === "boolean") base[key].showInChips = val.showInChips;
+        }
+      }
+    } catch (_) {}
+    return base;
+  }
+
+  function saveSectionSettings(next) {
+    try {
+      localStorage.setItem(SECTION_SETTINGS_KEY, JSON.stringify(next));
+    } catch (_) {}
+    window.portalMedalSections = next;
+    document.dispatchEvent(new CustomEvent("portal:sections-updated", { detail: next }));
+  }
+
+  async function syncSectionSettingsToDb(next) {
+    const sb = window.portal?.supabase;
+    if (!sb) return;
+    const rows = Object.entries(next).map(([group_key, cfg], idx) => ({
+      group_key,
+      sort_order: idx + 1,
+      is_visible: cfg.visible !== false,
+      is_chip_visible: cfg.showInChips !== false
+    }));
+    const { error } = await sb
+      .from("medal_section_settings")
+      .upsert(rows, { onConflict: "group_key" });
+    if (error && !/does not exist|relation/i.test(error.message)) {
+      console.warn("medal_section_settings upsert:", error.message);
+    }
+  }
+
+  async function loadSectionSettingsFromDb() {
+    const sb = window.portal?.supabase;
+    const local = loadSectionSettings();
+    window.portalMedalSections = local;
+    if (!sb) return local;
+    const { data, error } = await sb
+      .from("medal_section_settings")
+      .select("group_key,is_visible,is_chip_visible");
+    if (error || !Array.isArray(data) || !data.length) return local;
+    const merged = { ...local };
+    for (const row of data) {
+      const k = String(row.group_key);
+      merged[k] = {
+        visible: row.is_visible !== false,
+        showInChips: row.is_chip_visible !== false
+      };
+    }
+    try {
+      localStorage.setItem(SECTION_SETTINGS_KEY, JSON.stringify(merged));
+    } catch (_) {}
+    window.portalMedalSections = merged;
+    document.dispatchEvent(new CustomEvent("portal:sections-updated", { detail: merged }));
+    return merged;
   }
 
   function isEditModeActive() {
@@ -142,6 +216,7 @@
         });
       rulesMap = nextMap;
     }
+    await loadSectionSettingsFromDb();
   }
 
   function parseNullableNum(val) {
@@ -151,7 +226,28 @@
     return Number.isFinite(n) ? n : null;
   }
 
-  async function uploadMedalImage(file, medalCode) {
+  function extractStorageLocation(urlOrPath) {
+    const s = String(urlOrPath || "").trim();
+    if (!s || s.startsWith("./") || s.startsWith("../")) return null;
+    for (const bucket of BUCKET_CANDIDATES) {
+      const marker = `/storage/v1/object/public/${bucket}/`;
+      const idx = s.indexOf(marker);
+      if (idx !== -1) {
+        return { bucket, path: decodeURIComponent(s.slice(idx + marker.length).split("?")[0]) };
+      }
+    }
+    return null;
+  }
+
+  async function removeStorageObject(loc) {
+    const sb = window.portal?.supabase;
+    if (!sb || !loc?.bucket || !loc?.path) return;
+    try {
+      await sb.storage.from(loc.bucket).remove([loc.path]);
+    } catch (_) {}
+  }
+
+  async function uploadMedalImage(file, medalCode, previousImageUrl = "") {
     const sb = window.portal?.supabase;
     if (!sb || !file) return { error: new Error("Нет клиента Supabase или файла.") };
 
@@ -166,6 +262,10 @@
         upsert: true
       });
       if (!error) {
+        const prevLoc = extractStorageLocation(previousImageUrl);
+        if (prevLoc && !(prevLoc.bucket === bucket && prevLoc.path === filePath)) {
+          await removeStorageObject(prevLoc);
+        }
         const { data } = sb.storage.from(bucket).getPublicUrl(filePath);
         return { url: data?.publicUrl || "", bucket, path: filePath };
       }
@@ -175,6 +275,14 @@
     return {
       error: lastErr || new Error("Не удалось загрузить файл ни в один бакет Storage.")
     };
+  }
+
+  function makeRuleId(medalCode) {
+    const safe = String(medalCode || "medal").replace(/[^a-zA-Z0-9_-]/g, "");
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return `rule_${safe}_${crypto.randomUUID().slice(0, 8)}`;
+    }
+    return `rule_${safe}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   }
 
   async function archiveMedal(medal, archive = true) {
@@ -223,6 +331,7 @@
     const isArchived = m?.group_key === "archive_medals" || Boolean(m?.is_archived);
     const codeVal = m?.code ?? "";
     const titleVal = m?.title ?? "";
+    const descVal = m?.description ?? "";
     const groupVal = m?.group_key ?? "team_medals";
     const imgVal = uploadedImagePath || m?.image_path || (codeVal ? `./medals/${codeVal}.png` : "");
     const t3Val = m?.tier_3 ?? "";
@@ -231,6 +340,7 @@
     const selfRep = Boolean(m?.self_reportable);
     const reqNoProg = Boolean(m?.requestable_without_progress);
     const rules = m ? rulesMap.get(String(m.code)) || [] : [];
+    const sections = loadSectionSettings();
 
     const groupOpts = GROUP_OPTIONS.map(
       ([val, label]) =>
@@ -257,18 +367,40 @@
       ? rules
           .map(
             (r) => `
-              <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);font-size:0.86rem;">
-                <div>
-                  <strong>${esc(r.label || "Правило")}</strong>
-                  <span class="muted">· ${esc(r.points ?? 0)} / ${esc(r.unit || "шт.")}</span>
-                  ${r.is_self_report ? `<span class="muted">· самоотпись</span>` : `<span class="muted">· командир</span>`}
-                </div>
+              <div data-rule-row="${esc(r.id)}" style="display:grid;grid-template-columns:2fr 80px 80px auto auto auto;gap:6px;align-items:center;padding:7px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);font-size:0.86rem;">
+                <input type="text" class="mr-edit-label" value="${esc(r.label || "")}" placeholder="Текст пункта" style="margin:0;" />
+                <input type="number" step="any" class="mr-edit-points" value="${esc(r.points ?? 0)}" placeholder="Баллы" style="margin:0;" />
+                <input type="text" class="mr-edit-unit" value="${esc(r.unit || "шт.")}" placeholder="Ед." style="margin:0;" />
+                <label style="display:flex;gap:4px;align-items:center;margin:0;font-size:0.8rem;white-space:nowrap;">
+                  <input type="checkbox" class="mr-edit-self" ${r.is_self_report ? "checked" : ""} />
+                  <span>самоотпись</span>
+                </label>
+                <button type="button" class="subtab-btn btn-sm" data-save-rule-id="${esc(r.id)}">Сохранить</button>
                 <button type="button" class="subtab-btn btn-sm" data-del-rule-id="${esc(r.id)}">Удалить</button>
               </div>
             `
           )
           .join("")
       : `<div class="muted" style="font-size:0.85rem;">Правил для этой медали пока нет.</div>`;
+
+    const sectionRows = GROUP_OPTIONS.map(([key, label]) => {
+      const cfg = sections[key] || { visible: true, showInChips: true };
+      return `
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);font-size:0.85rem;">
+          <strong>${esc(label)}</strong>
+          <div style="display:flex;gap:12px;align-items:center;">
+            <label style="display:flex;gap:5px;align-items:center;margin:0;">
+              <input type="checkbox" class="sec-chip-chk" data-sec-key="${esc(key)}" ${cfg.showInChips !== false ? "checked" : ""} />
+              <span>Чипс</span>
+            </label>
+            <label style="display:flex;gap:5px;align-items:center;margin:0;">
+              <input type="checkbox" class="sec-list-chk" data-sec-key="${esc(key)}" ${cfg.visible !== false ? "checked" : ""} />
+              <span>Список</span>
+            </label>
+          </div>
+        </div>
+      `;
+    }).join("");
 
     host.innerHTML = `
       <div class="card" style="margin-top:18px;border:1px solid var(--accent);background:var(--surface);">
@@ -294,6 +426,11 @@
             <select id="me-group">${groupOpts}</select>
           </label>
 
+          <label style="grid-column:1 / -1;">
+            Описание и условия
+            <textarea id="me-desc" rows="2" placeholder="Краткое описание медали">${esc(descVal)}</textarea>
+          </label>
+
           <div style="grid-column:1 / -1;display:grid;gap:8px;padding:10px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--border);">
             <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
               <img id="me-img-preview" src="${esc(imgVal)}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);" onerror="this.style.opacity=0.3" />
@@ -305,6 +442,7 @@
                 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                   <input type="file" id="me-img-file" accept="image/*" style="max-width:280px;" />
                   <button type="button" class="subtab-btn btn-sm" id="me-upload-img-btn">Загрузить картинку</button>
+                  <button type="button" class="subtab-btn btn-sm" id="me-clear-img-btn">Удалить картинку</button>
                   <span class="muted" id="me-upload-status" style="font-size:0.8rem;"></span>
                 </div>
               </div>
@@ -327,7 +465,7 @@
           <div style="display:flex;flex-wrap:wrap;gap:14px;grid-column:1 / -1;align-items:center;">
             <label class="rule-row" style="margin:0;">
               <input type="checkbox" id="me-self-report" ${selfRep ? "checked" : ""} />
-              <span>Игрок может отписывать сам (self_reportable)</span>
+              <span>Самоотпись (вкл / выкл)</span>
             </label>
             <label class="rule-row" style="margin:0;">
               <input type="checkbox" id="me-req-no-prog" ${reqNoProg ? "checked" : ""} />
@@ -357,6 +495,14 @@
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
           <span class="muted" style="font-size:0.82rem;">В архиве (${archivedList.length}):</span>
           ${archivedChips}
+        </div>
+
+        <hr style="margin:16px 0;border:none;border-top:1px solid var(--border);" />
+        <div style="display:grid;gap:8px;">
+          <strong>Разделы каталога (чипсы сверху и блоки списка)</strong>
+          <div id="sec-settings-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px;">
+            ${sectionRows}
+          </div>
         </div>
 
         ${
@@ -410,9 +556,10 @@
         return;
       }
       const codeForName = String(document.getElementById("me-code")?.value || codeVal || "medal").trim();
+      const prevUrl = String(imgInput?.value || m?.image_path || "").trim();
       if (uploadStatus) uploadStatus.textContent = "Загрузка...";
 
-      const res = await uploadMedalImage(file, codeForName);
+      const res = await uploadMedalImage(file, codeForName, prevUrl);
       if (res.error) {
         if (uploadStatus) uploadStatus.textContent = `Ошибка: ${res.error.message}`;
         return;
@@ -427,6 +574,33 @@
       if (uploadStatus) uploadStatus.textContent = `Загружено в ${res.bucket}`;
     });
 
+    document.getElementById("me-clear-img-btn")?.addEventListener("click", async () => {
+      const currentUrl = String(imgInput?.value || m?.image_path || "").trim();
+      const loc = extractStorageLocation(currentUrl);
+      if (loc) await removeStorageObject(loc);
+      uploadedImagePath = "";
+      const fallback = codeVal ? `./medals/${codeVal}.png` : "";
+      if (imgInput) imgInput.value = fallback;
+      if (imgPreview) {
+        imgPreview.src = fallback;
+        imgPreview.style.opacity = fallback ? "1" : "0.3";
+      }
+      if (uploadStatus) uploadStatus.textContent = loc ? "Файл удалён из Storage." : "Ссылка сброшена.";
+    });
+
+    document.querySelectorAll("#sec-settings-list .sec-chip-chk, #sec-settings-list .sec-list-chk").forEach((chk) => {
+      chk.addEventListener("change", async () => {
+        const key = chk.getAttribute("data-sec-key");
+        if (!key) return;
+        const next = loadSectionSettings();
+        if (!next[key]) next[key] = { visible: true, showInChips: true };
+        if (chk.classList.contains("sec-chip-chk")) next[key].showInChips = chk.checked;
+        if (chk.classList.contains("sec-list-chk")) next[key].visible = chk.checked;
+        saveSectionSettings(next);
+        await syncSectionSettingsToDb(next);
+      });
+    });
+
     document.getElementById("medal-edit-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const sb = window.portal?.supabase;
@@ -436,6 +610,7 @@
       const payload = {
         code,
         title: String(document.getElementById("me-title").value || "").trim(),
+        description: String(document.getElementById("me-desc")?.value || "").trim(),
         group_key: document.getElementById("me-group").value,
         image_path: String(document.getElementById("me-img").value || "").trim() || `./medals/${code}.png`,
         tier_3: parseNullableNum(document.getElementById("me-t3").value),
@@ -510,6 +685,8 @@
         if (statusEl) statusEl.textContent = `Ошибка удаления: ${error.message}`;
         return;
       }
+      const loc = extractStorageLocation(m.image_path);
+      if (loc) await removeStorageObject(loc);
       editingCode = null;
       forceCreateMode = false;
       uploadedImagePath = "";
@@ -538,6 +715,7 @@
       const isSelf = Boolean(document.getElementById("mr-self")?.checked);
 
       const { error } = await sb.from("medal_requirement_rules").insert({
+        id: makeRuleId(m.code),
         medal_code: String(m.code),
         label,
         points,
@@ -552,6 +730,33 @@
       await refreshData();
       renderPanel();
       document.dispatchEvent(new CustomEvent("portal:medals-updated"));
+    });
+
+    host.querySelectorAll("[data-save-rule-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const sb = window.portal?.supabase;
+        const ruleId = btn.getAttribute("data-save-rule-id");
+        const row = host.querySelector(`[data-rule-row="${CSS.escape(ruleId)}"]`);
+        if (!sb || !ruleId || !row || !canEditMedals()) return;
+
+        const label = String(row.querySelector(".mr-edit-label")?.value || "").trim();
+        const points = Number(row.querySelector(".mr-edit-points")?.value || 0);
+        const unit = String(row.querySelector(".mr-edit-unit")?.value || "шт.").trim() || "шт.";
+        const is_self_report = Boolean(row.querySelector(".mr-edit-self")?.checked);
+
+        const { error } = await sb
+          .from("medal_requirement_rules")
+          .update({ label, points, unit, is_self_report })
+          .eq("id", ruleId);
+
+        if (error) {
+          if (statusEl) statusEl.textContent = `Ошибка правила: ${error.message}`;
+          return;
+        }
+        await refreshData();
+        renderPanel();
+        document.dispatchEvent(new CustomEvent("portal:medals-updated"));
+      });
     });
 
     host.querySelectorAll("[data-del-rule-id]").forEach((btn) => {
@@ -631,13 +836,16 @@
   window.initMedalsEditor = async function initMedalsEditor(rows, rulesByMedal) {
     if (Array.isArray(rows)) medalsList = rows;
     if (rulesByMedal instanceof Map) rulesMap = rulesByMedal;
+    await loadSectionSettingsFromDb();
     bindOnce();
     await syncAll(true);
   };
 
   window.syncMedalsEditorButtons = syncButtons;
+  window.getMedalSectionSettings = loadSectionSettings;
 
   document.addEventListener("DOMContentLoaded", () => {
+    loadSectionSettingsFromDb();
     bindOnce();
     setTimeout(() => syncAll(true), 400);
   });
