@@ -35,8 +35,171 @@
       align-items: center;
       margin-bottom: 12px;
     }
+
+    .players-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .players-header h2 {
+      margin: 0;
+      color: var(--accent-dark);
+    }
+
+    .players-search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #fff5f9 0%, #ffe8f2 100%);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .players-search-wrap {
+      position: relative;
+      flex: 1 1 280px;
+    }
+    .players-search-wrap input {
+      margin-bottom: 0;
+      padding-left: 36px;
+      background: #ffffff;
+      border-radius: 999px;
+    }
+    .players-search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.9rem;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+    .players-count-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .players-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .player-row-card {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      background: linear-gradient(180deg, #ffffff 0%, #fff7fb 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: 0 6px 18px rgba(229, 107, 159, 0.08);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .player-row-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 24px rgba(229, 107, 159, 0.15);
+    }
+    .player-row-card.is-creator {
+      border-left: 4px solid var(--accent-dark);
+      background: linear-gradient(135deg, #fff8fb 0%, #ffeef6 100%);
+    }
+
+    .player-avatar-thumb {
+      width: 58px;
+      height: 86px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface-soft);
+      flex: 0 0 58px;
+      box-shadow: 0 4px 10px rgba(196, 74, 126, 0.12);
+    }
+
+    .player-row-main {
+      flex: 1 1 320px;
+      min-width: 0;
+    }
+    .player-row-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      align-items: center;
+    }
+    .player-name {
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .player-id-tag {
+      font-size: 0.82rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .role-badge-creator {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .player-row-quote {
+      margin: 7px 0 0;
+      padding-left: 10px;
+      border-left: 2px solid var(--border);
+      font-style: italic;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: var(--text);
+      max-width: none;
+    }
+    .player-row-quote.empty {
+      border-left-color: transparent;
+      padding-left: 0;
+      font-style: normal;
+    }
+
+    .player-row-side {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-left: auto;
+    }
+    .vk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .vk-pill:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
     .player-controls {
-      margin-top: 8px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -45,8 +208,23 @@
     .player-controls select {
       width: auto;
       margin: 0;
-      padding: 6px 10px;
-      font-size: 0.86rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #ffffff;
+    }
+
+    @media (max-width: 720px) {
+      .player-row-card {
+        padding: 12px 14px;
+        gap: 12px;
+      }
+      .player-row-side {
+        width: 100%;
+        margin-left: 0;
+        justify-content: flex-start;
+      }
     }
   </style>
 </head>
@@ -54,7 +232,22 @@
   <header id="site-header"></header>
   <main>
     <div class="card">
-      <h2>Игроки племени</h2>
+      <div class="players-header">
+        <h2>Игроки племени</h2>
+        <span class="muted">Порядок — по дате добавления на сайт</span>
+      </div>
+      <div class="players-search-bar">
+        <div class="players-search-wrap">
+          <span class="players-search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="players-search-input"
+            placeholder="Поиск по имени или ID..."
+            autocomplete="off"
+          />
+        </div>
+        <span class="players-count-pill" id="players-count">Загрузка...</span>
+      </div>
       <div id="players-list" class="muted">Загрузка...</div>
     </div>
 
@@ -82,10 +275,129 @@
     let profilesCache = [];
     let avatarReqByUser = new Map();
     let activeReview = null;
+    let searchQuery = "";
 
     function closeReviewModal() {
       document.getElementById("player-review-modal")?.classList.remove("open");
       activeReview = null;
+    }
+
+    async function fetchProfilesOrdered() {
+      const baseCols = "id,nickname,catwar_id,vk_url,role,pearls,avatar_url,quote_approved,quote_pending,quote_status";
+      let res = await sb
+        .from("profiles")
+        .select(`${baseCols},created_at`)
+        .order("created_at", { ascending: true })
+        .limit(200);
+
+      if (res.error && /created_at/i.test(res.error.message || "")) {
+        res = await sb
+          .from("profiles")
+          .select(baseCols)
+          .limit(200);
+      }
+      return res;
+    }
+
+    function filterProfiles(list, query) {
+      const q = String(query || "").trim().toLowerCase();
+      if (!q) return list;
+      return list.filter((p) => {
+        const nick = String(p.nickname || "").toLowerCase();
+        const cid = String(p.catwar_id || "").toLowerCase();
+        return nick.includes(q) || cid.includes(q);
+      });
+    }
+
+    function renderFilteredPlayers() {
+      const box = document.getElementById("players-list");
+      const countEl = document.getElementById("players-count");
+      if (!box) return;
+
+      const canStaff = isStaffRole(window.portal.role || window.portal.profile?.role);
+      const editMode = canStaff && window.isEditMode();
+      const filtered = filterProfiles(profilesCache, searchQuery);
+
+      if (countEl) {
+        countEl.textContent = searchQuery.trim()
+          ? `Найдено: ${filtered.length} из ${profilesCache.length}`
+          : `Игроков: ${profilesCache.length}`;
+      }
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="notice">${
+          searchQuery.trim()
+            ? "Никто не найден по такому имени или ID."
+            : "Пока нет записей игроков."
+        }</div>`;
+        return;
+      }
+
+      box.innerHTML = `<div class="players-stack">${filtered.map((p) => {
+        const vk = normalizeVkUrl(p.vk_url);
+        const av = escapeHtml(p.avatar_url || BLANK_AVATAR);
+        const avReq = avatarReqByUser.get(p.id);
+        const hasPendingQuote = p.quote_status === "pending" && Boolean(p.quote_pending);
+        const pendingCount = (avReq ? 1 : 0) + (hasPendingQuote ? 1 : 0);
+        const normalizedRole = p.role === "создатель" ? "создатель" : "member";
+        const isCreator = normalizedRole === "создатель";
+
+        const roleControl = editMode
+          ? `<select class="role-select" data-user-id="${escapeHtml(p.id)}">
+               ${ROLE_OPTIONS.map((r) => `<option value="${escapeHtml(r)}" ${normalizedRole === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}
+             </select>`
+          : `<span class="badge ${isCreator ? "role-badge-creator" : ""}">${escapeHtml(normalizedRole)}</span>`;
+
+        const reviewBtn = editMode && pendingCount > 0
+          ? `<button type="button" class="btn" style="padding:6px 12px;font-size:0.84rem;border-radius:999px;" data-review-user="${escapeHtml(p.id)}">На проверке (${pendingCount})</button>`
+          : "";
+
+        return `
+          <article class="player-row-card ${isCreator ? "is-creator" : ""}">
+            <img
+              src="${av}"
+              alt="Аватар ${escapeHtml(p.nickname || "игрока")}"
+              class="player-avatar-thumb"
+              onerror="this.style.opacity=0.35"
+            />
+            <div class="player-row-main">
+              <div class="player-row-top">
+                <span class="player-name">${escapeHtml(p.nickname || "Без ника")}</span>
+                <span class="player-id-tag">ID ${escapeHtml(p.catwar_id || "—")}</span>
+              </div>
+              <blockquote class="player-row-quote ${p.quote_approved ? "" : "empty"}">${
+                p.quote_approved
+                  ? `«${escapeHtml(p.quote_approved)}»`
+                  : '<span class="muted">Цитата не задана</span>'
+              }</blockquote>
+            </div>
+            <div class="player-row-side">
+              ${vk
+                ? `<a class="vk-pill" href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK ↗</a>`
+                : `<span class="muted" style="font-size:0.85rem;">VK не указан</span>`}
+              <div class="player-controls">
+                ${roleControl}
+                ${reviewBtn}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("")}</div>`;
+
+      box.querySelectorAll(".role-select").forEach((sel) => {
+        sel.addEventListener("change", async () => {
+          const { error: uErr } = await sb
+            .from("profiles")
+            .update({ role: sel.value })
+            .eq("id", sel.dataset.userId);
+          if (uErr) alert(`Ошибка смены роли: ${uErr.message}`);
+          else await renderPlayers();
+        });
+      });
+
+      box.querySelectorAll("[data-review-user]").forEach((btn) => {
+        btn.addEventListener("click", () => openReviewModal(btn.dataset.reviewUser));
+      });
     }
 
     async function renderPlayers() {
@@ -93,13 +405,7 @@
       if (!sb) return;
 
       const canStaff = isStaffRole(window.portal.role || window.portal.profile?.role);
-      const editMode = canStaff && window.isEditMode();
-
-      const { data: profiles, error } = await sb
-        .from("profiles")
-        .select("id,nickname,catwar_id,vk_url,role,pearls,avatar_url,quote_approved,quote_pending,quote_status")
-        .order("nickname", { ascending: true })
-        .limit(200);
+      const { data: profiles, error } = await fetchProfilesOrdered();
 
       if (error) {
         box.textContent = `Ошибка загрузки: ${error.message}`;
@@ -122,60 +428,7 @@
         });
       }
 
-      if (!profilesCache.length) {
-        box.textContent = "Пока нет записей игроков.";
-        return;
-      }
-
-      box.innerHTML = `<div class="cards-grid">${profilesCache.map((p) => {
-        const vk = normalizeVkUrl(p.vk_url);
-        const av = escapeHtml(p.avatar_url || BLANK_AVATAR);
-        const avReq = avatarReqByUser.get(p.id);
-        const hasPendingQuote = p.quote_status === "pending" && Boolean(p.quote_pending);
-        const pendingCount = (avReq ? 1 : 0) + (hasPendingQuote ? 1 : 0);
-        const normalizedRole = p.role === "создатель" ? "создатель" : "member";
-
-        const roleControl = editMode
-          ? `<select class="role-select" data-user-id="${escapeHtml(p.id)}">
-               ${ROLE_OPTIONS.map((r) => `<option value="${escapeHtml(r)}" ${normalizedRole === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}
-             </select>`
-          : `<span class="badge">${escapeHtml(normalizedRole)}</span>`;
-
-        const reviewBtn = editMode && pendingCount > 0
-          ? `<button type="button" class="btn" style="padding:6px 12px;font-size:0.84rem;" data-review-user="${escapeHtml(p.id)}">Ждёт одобрения (${pendingCount})</button>`
-          : "";
-
-        return `
-          <div class="mini-card" style="display:flex;gap:12px;align-items:flex-start;">
-            <img src="${av}" alt="" class="avatar-100x150" style="width:54px;height:80px;flex:0 0 54px;background:#ffe8f2;" onerror="this.style.opacity=0.35" />
-            <div style="min-width:0;flex:1;">
-              <div><strong>${escapeHtml(p.nickname || "Без ника")}</strong></div>
-              <div class="muted" style="margin-top:4px;">ID: ${escapeHtml(p.catwar_id || "—")} · 🫧 ${Number(p.pearls ?? 0)}</div>
-              ${p.quote_approved ? `<blockquote class="quote" style="margin:6px 0 0;font-size:0.88rem;">${escapeHtml(p.quote_approved)}</blockquote>` : ""}
-              ${vk ? `<div style="margin-top:4px;"><a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK</a></div>` : ""}
-              <div class="player-controls">
-                ${roleControl}
-                ${reviewBtn}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("")}</div>`;
-
-      box.querySelectorAll(".role-select").forEach((sel) => {
-        sel.addEventListener("change", async () => {
-          const { error: uErr } = await sb
-            .from("profiles")
-            .update({ role: sel.value })
-            .eq("id", sel.dataset.userId);
-          if (uErr) alert(`Ошибка смены роли: ${uErr.message}`);
-          else await renderPlayers();
-        });
-      });
-
-      box.querySelectorAll("[data-review-user]").forEach((btn) => {
-        btn.addEventListener("click", () => openReviewModal(btn.dataset.reviewUser));
-      });
+      renderFilteredPlayers();
     }
 
     async function openReviewModal(userId) {
@@ -246,13 +499,17 @@
       sb = window.portal.supabase;
       currentUser = window.portal.user;
 
+      document.getElementById("players-search-input").addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        renderFilteredPlayers();
+      });
       document.getElementById("close-player-review-btn").addEventListener("click", closeReviewModal);
       document.getElementById("player-review-modal").addEventListener("click", (e) => {
         if (e.target.id === "player-review-modal") closeReviewModal();
       });
       document.getElementById("player-approve-btn").addEventListener("click", () => decideReview(true));
       document.getElementById("player-reject-btn").addEventListener("click", () => decideReview(false));
-      document.addEventListener("portal:edit-mode-change", renderPlayers);
+      document.addEventListener("portal:edit-mode-change", renderFilteredPlayers);
 
       await renderPlayers();
     });
