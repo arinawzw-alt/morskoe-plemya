@@ -74,9 +74,17 @@ function syncBodyModeClasses() {
   document.body.classList.toggle("profile-plain", canStaff && window.isProfilePlainMode());
 }
 
+window.renderSiteFooter = function () {
+  const footer = document.getElementById("site-footer");
+  if (!footer) return;
+  footer.innerHTML = `
+    <div class="footer-title-metal">ОКЕАН, ПОМОГИ</div>
+    <div class="footer-credit-sub">создано Лавиной</div>
+  `;
+};
+
 function renderShell(activePage) {
   const header = document.getElementById("site-header");
-  const footer = document.getElementById("site-footer");
 
   const navItems = [
     { id: "auth", label: "Вход / Регистрация", href: "./auth.html", authOnlyHide: true },
@@ -140,14 +148,7 @@ function renderShell(activePage) {
     });
   }
 
-  if (footer) {
-    footer.innerHTML = `
-      <div class="ocean-help">ОКЕАН ПОМОГИ</div>
-      <div class="muted" style="margin-top:8px;font-size:0.84rem;">
-        Сайт создан Лавиной · при поддержке Океана и Малого круга · дизайн разрабатывал Карп · верил в нас Вереск
-      </div>
-    `;
-  }
+  window.renderSiteFooter();
 }
 
 window.initPortalPage = async function (activePage, options = {}) {
