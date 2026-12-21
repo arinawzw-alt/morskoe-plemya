@@ -4,9 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Главная</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Stalinist+One&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
+  <style>
+    #site-footer {
+      margin-top: 32px;
+      padding: 20px 16px;
+      text-align: center;
+    }
+
+    .footer-ocean-help {
+      font-family: "Stalinist One", system-ui, sans-serif;
+      line-height: 1.5;
+      letter-spacing: 0.04em;
+    }
+
+    .footer-ocean-line-main {
+      font-size: 1.05rem;
+    }
+
+    .footer-ocean-line-sub {
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+  </style>
 </head>
 <body>
   <header id="site-header"></header>
@@ -24,7 +50,28 @@
   </main>
   <footer id="site-footer"></footer>
   <script>
-    document.addEventListener("DOMContentLoaded", () => initPortalPage("home"));
+    function applyOceanFooter() {
+      const footer = document.getElementById("site-footer");
+      if (!footer) return;
+      footer.innerHTML = `
+        <div class="footer-ocean-help">
+          <div class="footer-ocean-line-main">ОКЕАН, ПОМОГИ</div>
+          <div class="footer-ocean-line-sub">создано Лавиной</div>
+        </div>
+      `;
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof window.initPortalPage === "function") {
+        try {
+          await window.initPortalPage("home");
+        } catch (err) {
+          console.error("initPortalPage('home') failed:", err);
+        }
+      }
+      applyOceanFooter();
+      setTimeout(applyOceanFooter, 150);
+    });
   </script>
 </body>
 </html>
