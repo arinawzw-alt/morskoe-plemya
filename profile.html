@@ -10,520 +10,683 @@
   <script src="./app.js"></script>
   <script src="./js/status-boards.js"></script>
   <style>
-    .profile-wrap { max-width: 1020px; margin: 24px auto; padding: 0 16px 48px; }
-    .profile-card {
-      background: #fff8fa;
-      border: 2px solid #f0d4df;
-      border-radius: 20px;
-      padding: 22px;
-      box-shadow: 0 8px 24px rgba(180, 76, 115, 0.08);
-    }
-    .profile-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 12px;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-    .profile-grid {
+    .profile-card-grid {
       display: grid;
-      grid-template-columns: 160px 1fr;
+      grid-template-columns: 220px minmax(0, 1fr);
       gap: 20px;
       align-items: start;
     }
     @media (max-width: 720px) {
-      .profile-grid { grid-template-columns: 1fr; }
+      .profile-card-grid { grid-template-columns: 1fr; }
     }
-    .avatar-box { display: grid; gap: 8px; }
-    .avatar-preview {
-      width: 150px;
-      height: 220px;
-      object-fit: cover;
-      border-radius: 14px;
-      border: 2px solid #f0d4df;
-      background: #fdf2f6;
-    }
-    .boards-panel { margin-top: 22px; display: grid; gap: 12px; }
-    .board-slot {
-      background: #fff;
-      border: 1px solid #f0d4df;
-      border-radius: 16px;
-      padding: 12px 14px;
-    }
-    .board-slot-title { font-weight: 700; margin-bottom: 8px; color: #3c2630; }
-    .board-slot-body { display: flex; align-items: center; min-height: 56px; overflow-x: auto; }
-    .board-slot-body canvas,
-    .board-slot-body img { max-width: 100%; height: auto; border-radius: 10px; }
-    .btn-primary {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 16px;
-      background: #d96b94;
-      color: #fff;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-primary:hover { background: #b44c73; }
-    .btn-secondary {
-      border: 1px solid #f0d4df;
-      border-radius: 12px;
-      padding: 9px 14px;
-      background: #fff;
-      color: #3c2630;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(45, 22, 33, 0.45);
-      display: none;
+    .profile-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
       align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 999;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
-      width: min(920px, 100%);
-      max-height: 90vh;
-      overflow: auto;
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 14px;
       background: #fff8fa;
-      border: 2px solid #f0d4df;
-      border-radius: 20px;
-      padding: 20px;
+      border: 1px solid var(--border, #f0d4df);
+    }
+    .profile-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .profile-sections-2col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .profile-box {
+      padding: 14px;
+      border-radius: 16px;
+      background: #fff8fa;
+      border: 1px solid var(--border, #f0d4df);
+    }
+    .boards-stack {
       display: grid;
       gap: 14px;
+      margin-top: 10px;
     }
-    .picker-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 12px;
-    }
-    .picker-box {
-      background: #fff;
-      border: 1px solid #f0d4df;
-      border-radius: 14px;
+    .board-card {
       padding: 12px;
-      display: grid;
-      gap: 8px;
+      border-radius: 16px;
+      background: #fff8fa;
+      border: 1px solid var(--border, #f0d4df);
     }
-    .picker-box h4 { margin: 0; font-size: 0.95rem; }
-    .picker-row {
+    .board-card-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 0.88rem;
+      margin-bottom: 8px;
+      font-weight: 600;
     }
-    .picker-row select {
-      border: 1px solid #f0d4df;
-      border-radius: 8px;
-      padding: 4px 6px;
-      background: #fff8fa;
-      color: #3c2630;
-      font: inherit;
-    }
-    .modal-card textarea {
-      width: 100%;
-      min-height: 76px;
-      border: 1px solid #f0d4df;
-      border-radius: 12px;
-      padding: 10px;
-      background: #fff;
-      color: #3c2630;
-      font: inherit;
-      resize: vertical;
-    }
-    .preview-stack { display: grid; gap: 8px; }
-    .preview-box {
-      background: #fff;
-      border: 1px solid #f0d4df;
-      border-radius: 12px;
-      padding: 10px;
+    .board-preview-wrap {
       overflow-x: auto;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.7);
+      padding: 6px;
     }
-    .preview-box canvas { max-width: 100%; height: auto; display: block; }
-    .status-msg { font-size: 0.9rem; color: #7a5c68; margin: 0; }
+    .board-preview-wrap img,
+    .board-preview-wrap canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+    .status-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 22, 32, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .status-modal-backdrop.open { display: flex; }
+    .status-modal {
+      width: 100%;
+      max-width: 780px;
+      max-height: 92vh;
+      overflow: auto;
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      border: 2px solid var(--border, #f0d4df);
+      box-shadow: 0 18px 44px rgba(60, 38, 48, 0.22);
+    }
+    .picker-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .picker-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: #fff8fa;
+      border: 1px solid var(--border, #f0d4df);
+    }
+    .check-list {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .check-list label {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      cursor: pointer;
+      margin: 0;
+      font-weight: normal;
+    }
+    .check-list input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+    .team-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .team-row select {
+      max-width: 145px;
+    }
   </style>
 </head>
 <body>
   <header id="site-header"></header>
-
-  <main class="profile-wrap">
-    <section class="profile-card">
-      <div class="profile-top">
+  <main>
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;">
         <h2 style="margin:0;">Профиль участника</h2>
-        <button type="button" class="btn-primary" id="openStatusModalBtn">Запросить обновление статуса</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <button type="button" class="btn" id="open-status-modal-btn">Запросить обновление статуса</button>
+          <div id="staff-plain-toggle-wrap" style="display:none;">
+            <label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-size:0.9rem;">
+              <input type="checkbox" id="plain-profile-toggle" style="width:auto;margin:0;" />
+              <span>Вид игрока</span>
+            </label>
+          </div>
+        </div>
       </div>
 
-      <div class="profile-grid">
-        <div class="avatar-box">
-          <img id="profileAvatar" class="avatar-preview" alt="Аватарка игрока" />
-          <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/webp" />
-          <button type="button" class="btn-secondary" id="uploadAvatarBtn">Отправить аватарку</button>
-          <p class="status-msg" id="avatarStatus"></p>
-        </div>
-
+      <div class="profile-card-grid">
         <div>
-          <h3 id="profileName" style="margin:0 0 6px;">Загрузка...</h3>
-          <p class="status-msg" id="profileMeta"></p>
-          <p class="status-msg" id="profileVk" style="margin-top:6px;"></p>
+          <img id="profile-avatar" class="avatar-100x150" src="./avatars/default.png" alt="Иконка игрока 100x150" onerror="this.style.background='#ffe8f2'" />
+          <div class="profile-box" style="margin-top:10px;">
+            <label for="avatar-file">Аватарка на проверку (до 1 МБ)</label>
+            <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" />
+            <button type="button" class="subtab-btn" id="send-avatar-btn" style="margin-top:8px;width:100%;">Отправить на проверку</button>
+            <p id="avatar-status" class="muted" style="margin:6px 0 0;"></p>
+          </div>
+        </div>
+
+        <div style="min-width:0;">
+          <div class="profile-meta-bar">
+            <div><strong>Имя:</strong> <span id="p-name">Гость</span></div>
+            <div><strong>ID CatWar:</strong> <span id="p-cwid">—</span></div>
+            <div><span id="p-vk">VK не указан</span></div>
+            <div><strong>Жемчуг:</strong> <span id="p-pearls">0</span></div>
+          </div>
+
+          <div class="profile-box" style="margin-top:12px;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <strong>Цитата:</strong>
+              <span id="p-quote-status" class="badge">не задана</span>
+            </div>
+            <blockquote id="p-quote-approved" class="quote" style="margin:8px 0 0;">Пока нет одобренной цитаты</blockquote>
+          </div>
+
+          <div class="profile-sections-2col">
+            <div class="profile-box">
+              <h3 style="margin:0 0 10px;font-size:1rem;">Данные профиля</h3>
+              <div style="display:grid;gap:8px;">
+                <div>
+                  <label for="profile-name">Имя / ник</label>
+                  <input id="profile-name" type="text" placeholder="Лавина" />
+                </div>
+                <div>
+                  <label for="profile-cwid">ID CatWar</label>
+                  <input id="profile-cwid" type="text" placeholder="1715172" />
+                </div>
+                <div>
+                  <label for="profile-vk">Ссылка на VK</label>
+                  <input id="profile-vk" type="url" placeholder="https://vk.com/..." />
+                </div>
+              </div>
+              <div class="profile-actions-row">
+                <button type="button" class="btn" id="save-profile-btn">Сохранить профиль</button>
+                <span id="profile-status" class="muted"></span>
+              </div>
+            </div>
+
+            <div class="profile-box">
+              <h3 style="margin:0 0 10px;font-size:1rem;">Цитата на модерацию</h3>
+              <label for="profile-quote-pending">Новая цитата</label>
+              <textarea id="profile-quote-pending" rows="4" maxlength="240" placeholder="Напишите цитату для карточки..."></textarea>
+              <div class="profile-actions-row">
+                <button type="button" class="subtab-btn" id="send-quote-btn">Отправить цитату</button>
+                <span id="quote-status-msg" class="muted"></span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="boards-panel">
-        <h3 style="margin:0;">Доски статусов</h3>
-        <div class="board-slot">
-          <div class="board-slot-title">Остров Юности</div>
-          <div class="board-slot-body" id="boardYouthView"></div>
+      <div style="margin-top:20px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div class="status-banners-title" style="margin:0;">Доски статусов</div>
+          <span id="board-sync-badge" class="badge">автосборка</span>
         </div>
-        <div class="board-slot">
-          <div class="board-slot-title">Команды</div>
-          <div class="board-slot-body" id="boardTeamsView"></div>
-        </div>
-        <div class="board-slot">
-          <div class="board-slot-title">Острова</div>
-          <div class="board-slot-body" id="boardIslandsView"></div>
+
+        <div class="boards-stack" id="profile-boards-stack">
+          <div class="board-card">
+            <div class="board-card-head"><span>Остров Юности</span><span class="muted" id="board-youth-meta"></span></div>
+            <div class="board-preview-wrap" id="board-youth-wrap"></div>
+          </div>
+          <div class="board-card">
+            <div class="board-card-head"><span>Команды</span><span class="muted" id="board-teams-meta"></span></div>
+            <div class="board-preview-wrap" id="board-teams-wrap"></div>
+          </div>
+          <div class="board-card">
+            <div class="board-card-head"><span>Острова</span><span class="muted" id="board-islands-meta"></span></div>
+            <div class="board-preview-wrap" id="board-islands-wrap"></div>
+          </div>
         </div>
       </div>
-    </section>
+    </div>
+
+    <div class="card">
+      <h3>Полка медалей</h3>
+      <div id="profile-medals-shelf" class="shelf-grid">
+        <div class="mini-card muted">Медали участника появятся здесь после выдачи.</div>
+      </div>
+    </div>
   </main>
 
-  <div class="modal-backdrop" id="statusModal" aria-hidden="true">
-    <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <h3 style="margin:0;">Запрос и сборка досок статуса</h3>
-        <button type="button" class="btn-secondary" id="closeStatusModalBtn">Закрыть</button>
+  <div class="status-modal-backdrop" id="status-request-modal" aria-hidden="true">
+    <div class="status-modal" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <h3 id="status-modal-title" style="margin:0;">Запрос и сборка досок статуса</h3>
+        <button type="button" class="subtab-btn" id="close-status-modal-btn">Закрыть</button>
       </div>
 
-      <div class="picker-grid">
+      <div class="picker-grid-3">
         <div class="picker-box">
-          <h4>Остров Юности</h4>
-          <div id="youthSquadsList"></div>
-          <label class="picker-row">
+          <strong>Остров Юности</strong>
+          <div class="check-list" id="youth-squads-list"></div>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer;">
+            <input type="checkbox" id="youth-bingo-check" style="width:auto;margin:0;" />
             <span>Бинго выполнено</span>
-            <input type="checkbox" id="youthBingoInput" />
           </label>
         </div>
 
         <div class="picker-box">
-          <h4>Команды (название — должность)</h4>
-          <div id="teamsPickerList"></div>
+          <strong>Команды (название — должность)</strong>
+          <div id="teams-picker-list"></div>
         </div>
 
         <div class="picker-box">
-          <h4>Острова</h4>
-          <div id="islandsPickerList"></div>
+          <strong>Острова</strong>
+          <div class="check-list" id="islands-picker-list"></div>
         </div>
       </div>
 
-      <div>
-        <label for="statusRequestNote" style="display:block;font-weight:600;margin-bottom:4px;">Текст заявки</label>
-        <textarea id="statusRequestNote"></textarea>
+      <div style="margin-top:12px;">
+        <label for="req-status-preview">Текст заявки</label>
+        <textarea id="req-status-preview" rows="2" readonly></textarea>
       </div>
 
-      <div class="preview-stack">
-        <div class="preview-box">
-          <div class="board-slot-title">Превью: Остров Юности</div>
-          <div id="previewYouth"></div>
+      <div class="boards-stack" style="margin-top:12px;">
+        <div class="board-card">
+          <div class="board-card-head"><span>Превью: Остров Юности</span><span class="muted" id="preview-youth-size"></span></div>
+          <div class="board-preview-wrap" id="preview-youth-wrap"></div>
         </div>
-        <div class="preview-box">
-          <div class="board-slot-title">Превью: Команды</div>
-          <div id="previewTeams"></div>
+        <div class="board-card">
+          <div class="board-card-head"><span>Превью: Команды</span><span class="muted" id="preview-teams-size"></span></div>
+          <div class="board-preview-wrap" id="preview-teams-wrap"></div>
         </div>
-        <div class="preview-box">
-          <div class="board-slot-title">Превью: Острова</div>
-          <div id="previewIslands"></div>
+        <div class="board-card">
+          <div class="board-card-head"><span>Превью: Острова</span><span class="muted" id="preview-islands-size"></span></div>
+          <div class="board-preview-wrap" id="preview-islands-wrap"></div>
         </div>
       </div>
 
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-        <button type="button" class="btn-primary" id="submitStatusRequestBtn">Собрать и отправить на модерацию</button>
-        <button type="button" class="btn-secondary" id="copyRequestTextBtn">Скопировать текст</button>
-        <p class="status-msg" id="modalStatusMsg"></p>
+      <div class="profile-actions-row">
+        <button type="button" class="btn" id="submit-status-request-btn">Собрать и отправить на модерацию</button>
+        <button type="button" class="subtab-btn" id="copy-status-request-btn">Скопировать текст</button>
+        <span id="status-request-msg" class="muted"></span>
       </div>
     </div>
   </div>
 
   <footer id="site-footer"></footer>
-
   <script>
-    (function () {
-      const PENDING_BUCKET = "status-boards-pending";
-      let sb = null;
-      let user = null;
-      let profile = null;
-      let lastRendered = null;
-      let noteManuallyEdited = false;
+    const QUOTE_STATUS_LABELS = {
+      none: "не задана",
+      pending: "на модерации",
+      approved: "одобрена",
+      rejected: "отклонена"
+    };
+    const PENDING_BUCKET = "status-boards-pending";
 
-      function getCurrentSelection() {
-        const youthSquads = [...document.querySelectorAll('input[name="youthSquad"]:checked')].map((el) => el.value);
-        const youthBingo = Boolean(document.getElementById("youthBingoInput")?.checked);
+    function esc(v) {
+      if (typeof window.escapeHtml === "function") return window.escapeHtml(v);
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
-        const teams = {};
-        document.querySelectorAll('select[data-team-id]').forEach((sel) => {
-          teams[sel.dataset.teamId] = sel.value || "NET";
-        });
+    function normalizeVk(raw) {
+      if (typeof window.normalizeVkUrl === "function") return window.normalizeVkUrl(raw);
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      if (/^https?:\/\//i.test(val)) return val;
+      return `https://${val.replace(/^\/+/, "")}`;
+    }
 
-        const islands = {};
-        document.querySelectorAll('input[data-island-id]').forEach((cb) => {
-          islands[cb.dataset.islandId] = Boolean(cb.checked);
-        });
+    function applyProfileViewMode(canStaff) {
+      const wrap = document.getElementById("staff-plain-toggle-wrap");
+      const toggle = document.getElementById("plain-profile-toggle");
+      const plain = Boolean(canStaff && window.isProfilePlainMode?.());
 
-        return { youthSquads, youthBingo, teams, islands };
-      }
-
-      function applySelectionToControls(sel) {
-        const s = sel || {};
-        const squads = new Set(Array.isArray(s.youthSquads) ? s.youthSquads : []);
-        document.querySelectorAll('input[name="youthSquad"]').forEach((cb) => {
-          cb.checked = squads.has(cb.value);
-        });
-
-        const bingoEl = document.getElementById("youthBingoInput");
-        if (bingoEl) bingoEl.checked = Boolean(s.youthBingo);
-
-        const teams = s.teams || {};
-        document.querySelectorAll('select[data-team-id]').forEach((selEl) => {
-          selEl.value = teams[selEl.dataset.teamId] || "NET";
-        });
-
-        const islands = s.islands || {};
-        document.querySelectorAll('input[data-island-id]').forEach((cb) => {
-          cb.checked = Boolean(islands[cb.dataset.islandId]);
-        });
-      }
-
-      function buildPickerControls() {
-        const cfg = window.StatusBoards?.config;
-        if (!cfg) return;
-
-        const youthBox = document.getElementById("youthSquadsList");
-        if (youthBox) {
-          youthBox.innerHTML = cfg.youth.squads.map((sq) => `
-            <label class="picker-row">
-              <span>${sq.label}</span>
-              <input type="checkbox" name="youthSquad" value="${sq.id}" />
-            </label>
-          `).join("");
-        }
-
-        const teamsBox = document.getElementById("teamsPickerList");
-        if (teamsBox) {
-          const rankOpts = cfg.teams.ranks.map((r) => `<option value="${r.id}">${r.label}</option>`).join("");
-          teamsBox.innerHTML = cfg.teams.items.map((item) => `
-            <label class="picker-row">
-              <span>${item.label}</span>
-              <select data-team-id="${item.id}">${rankOpts}</select>
-            </label>
-          `).join("");
-        }
-
-        const islandsBox = document.getElementById("islandsPickerList");
-        if (islandsBox) {
-          islandsBox.innerHTML = cfg.islands.items.map((item) => `
-            <label class="picker-row">
-              <span>${item.label}</span>
-              <input type="checkbox" data-island-id="${item.id}" />
-            </label>
-          `).join("");
-        }
-      }
-
-      function putCanvas(containerId, boardResult) {
-        const box = document.getElementById(containerId);
-        if (!box || !boardResult?.canvas) return;
-        box.innerHTML = "";
-        box.appendChild(boardResult.canvas);
-      }
-
-      async function refreshModalPreview(forceNote = false) {
-        if (!window.StatusBoards) return;
-        const selection = getCurrentSelection();
-
-        const noteEl = document.getElementById("statusRequestNote");
-        if (noteEl && (forceNote || !noteManuallyEdited)) {
-          noteEl.value = window.StatusBoards.formatRequestText({
-            name: profile?.nickname || "Игрок",
-            catwarId: profile?.catwar_id || "—",
-            teams: selection.teams,
-            islands: selection.islands
-          });
-        }
-
-        const built = await window.StatusBoards.renderAllBoards(selection);
-        lastRendered = { selection, built };
-
-        putCanvas("previewYouth", built.youth);
-        putCanvas("previewTeams", built.teams);
-        putCanvas("previewIslands", built.islands);
-      }
-
-      function renderApprovedImage(containerId, url) {
-        const box = document.getElementById(containerId);
-        if (!box) return;
-        if (!url) {
-          box.innerHTML = '<span class="status-msg">Пока не одобрено</span>';
-          return;
-        }
-        const sep = url.includes("?") ? "&" : "?";
-        box.innerHTML = `<img src="${url}${sep}v=${Date.now()}" alt="Доска статуса" />`;
-      }
-
-      async function loadProfileAndBoards() {
-        const { data: prof } = await sb
-          .from("profiles")
-          .select("id,nickname,catwar_id,vk_url,avatar_url")
-          .eq("id", user.id)
-          .single();
-        profile = prof || { id: user.id };
-
-        document.getElementById("profileName").textContent = profile.nickname || "Без ника";
-        document.getElementById("profileMeta").textContent = profile.catwar_id ? `CatWar ID: ${profile.catwar_id}` : "";
-        document.getElementById("profileVk").textContent = profile.vk_url ? `VK: ${profile.vk_url}` : "";
-
-        const avatarEl = document.getElementById("profileAvatar");
-        avatarEl.src = profile.avatar_url || "./assets/default-avatar.png";
-        avatarEl.onerror = () => {
-          avatarEl.onerror = null;
-          avatarEl.style.background = "#fdf2f6";
-        };
-
-        const { data: st } = await sb
-          .from("player_statuses")
-          .select("youth_unlocked,youth_bingo_done,teams_state,islands_unlocked,approved_youth_url,approved_teams_url,approved_islands_url")
-          .eq("user_id", user.id)
-          .maybeSingle();
-
-        renderApprovedImage("boardYouthView", st?.approved_youth_url);
-        renderApprovedImage("boardTeamsView", st?.approved_teams_url);
-        renderApprovedImage("boardIslandsView", st?.approved_islands_url);
-
-        if (st) {
-          const teams = {};
-          const ts = st.teams_state || {};
-          for (const key of ["IS", "SOB", "STR", "NAD"]) {
-            const entry = ts[key];
-            if (!entry || !entry.unlocked) teams[key] = "NET";
-            else if (entry.is_leader) teams[key] = "KOM";
-            else teams[key] = entry.rank || "NET";
-          }
-          const islands = {};
-          (Array.isArray(st.islands_unlocked) ? st.islands_unlocked : []).forEach((k) => {
-            islands[k] = true;
-          });
-          applySelectionToControls({
-            youthSquads: Array.isArray(st.youth_unlocked) ? st.youth_unlocked : [],
-            youthBingo: Boolean(st.youth_bingo_done),
-            teams,
-            islands
-          });
-        }
-      }
-
-      async function submitStatusRequest() {
-        const msgEl = document.getElementById("modalStatusMsg");
-        const btn = document.getElementById("submitStatusRequestBtn");
-        if (!lastRendered?.built) await refreshModalPreview(false);
-
-        const { selection, built } = lastRendered || {};
-        if (!built) return;
-
-        const missingBlob = ["youth", "teams", "islands"].filter((k) => built[k]?.fallback || !built[k]?.blob);
-        if (missingBlob.length) {
-          msgEl.textContent = `Не собраны слои в ./doski/ для: ${missingBlob.join(", ")}. Проверьте файлы PNG.`;
-          return;
-        }
-
-        btn.disabled = true;
-        msgEl.textContent = "Загружаем PNG на модерацию...";
-
-        try {
-          const stamp = Date.now();
-          const pendingPaths = {};
-
-          for (const branch of ["youth", "teams", "islands"]) {
-            const path = `${user.id}/${stamp}_${branch}.png`;
-            const { error: upErr } = await sb.storage
-              .from(PENDING_BUCKET)
-              .upload(path, built[branch].blob, { upsert: true, contentType: "image/png" });
-            if (upErr) throw upErr;
-            pendingPaths[branch] = path;
-          }
-
-          const note = (document.getElementById("statusRequestNote")?.value || "").trim();
-          const { error: reqErr } = await sb.from("requests").insert({
-            user_id: user.id,
-            kind: "status_update",
-            type: "status_update",
-            status: "pending",
-            note,
-            payload: {
-              pending_bucket: PENDING_BUCKET,
-              pending_paths: pendingPaths,
-              selection
-            }
-          });
-          if (reqErr) throw reqErr;
-
-          msgEl.textContent = "Заявка отправлена на модерацию!";
-        } catch (err) {
-          msgEl.textContent = `Ошибка отправки: ${err.message || err}`;
-        } finally {
-          btn.disabled = false;
-        }
-      }
-
-      document.addEventListener("DOMContentLoaded", async () => {
-        buildPickerControls();
-
-        if (typeof initPortalPage === "function") {
-          await initPortalPage("profile", { requireAuth: true });
-        }
-        sb = window.portal?.supabase;
-        user = window.portal?.user;
-        if (!sb || !user) return;
-
-        await loadProfileAndBoards();
-
-        const modal = document.getElementById("statusModal");
-        document.getElementById("openStatusModalBtn")?.addEventListener("click", async () => {
-          noteManuallyEdited = false;
-          modal.classList.add("open");
-          modal.setAttribute("aria-hidden", "false");
-          await refreshModalPreview(true);
-        });
-
-        document.getElementById("closeStatusModalBtn")?.addEventListener("click", () => {
-          modal.classList.remove("open");
-          modal.setAttribute("aria-hidden", "true");
-        });
-
-        modal.addEventListener("change", (e) => {
-          if (e.target.closest(".picker-grid")) refreshModalPreview(false);
-        });
-
-        document.getElementById("statusRequestNote")?.addEventListener("input", () => {
-          noteManuallyEdited = true;
-        });
-
-        document.getElementById("copyRequestTextBtn")?.addEventListener("click", async () => {
-          const text = document.getElementById("statusRequestNote")?.value || "";
-          try {
-            await navigator.clipboard.writeText(text);
-            document.getElementById("modalStatusMsg").textContent = "Текст скопирован.";
-          } catch (_) {
-            document.getElementById("modalStatusMsg").textContent = "Не удалось скопировать автоматически.";
-          }
-        });
-
-        document.getElementById("submitStatusRequestBtn")?.addEventListener("click", submitStatusRequest);
+      if (wrap) wrap.style.display = canStaff ? "" : "none";
+      if (toggle) toggle.checked = plain;
+      document.querySelectorAll(".staff-only").forEach((el) => {
+        el.style.display = (!canStaff || plain) ? "none" : "";
       });
-    })();
+    }
+
+    function buildPickerControls(initialSelection) {
+      const cfg = window.StatusBoards?.config;
+      if (!cfg) return;
+
+      const youthWrap = document.getElementById("youth-squads-list");
+      const youthSet = new Set(initialSelection?.youthSquads || []);
+      youthWrap.innerHTML = cfg.youth.squads.map((s) => `
+        <label>
+          <input type="checkbox" class="youth-squad-cb" value="${esc(s.id)}" ${youthSet.has(s.id) ? "checked" : ""} />
+          <span>${esc(s.label)}</span>
+        </label>
+      `).join("");
+      document.getElementById("youth-bingo-check").checked = Boolean(initialSelection?.youthBingo);
+
+      const teamsWrap = document.getElementById("teams-picker-list");
+      const teamsInit = initialSelection?.teams || {};
+      teamsWrap.innerHTML = cfg.teams.items.map((item) => {
+        const cur = teamsInit[item.id] || "NET";
+        const opts = cfg.teams.ranks.map((r) =>
+          `<option value="${esc(r.id)}" ${cur === r.id ? "selected" : ""}>${esc(r.label)}</option>`
+        ).join("");
+        return `
+          <div class="team-row">
+            <span>${esc(item.label)}</span>
+            <select class="team-rank-select" data-team="${esc(item.id)}">${opts}</select>
+          </div>
+        `;
+      }).join("");
+
+      const islandsWrap = document.getElementById("islands-picker-list");
+      const islandsInit = initialSelection?.islands || {};
+      islandsWrap.innerHTML = cfg.islands.items.map((item) => `
+        <label>
+          <input type="checkbox" class="island-cb" value="${esc(item.id)}" ${islandsInit[item.id] ? "checked" : ""} />
+          <span>${esc(item.label)}</span>
+        </label>
+      `).join("");
+    }
+
+    function readPickerSelection() {
+      const youthSquads = [...document.querySelectorAll(".youth-squad-cb:checked")].map((el) => el.value);
+      const youthBingo = Boolean(document.getElementById("youth-bingo-check")?.checked);
+      const teams = {};
+      document.querySelectorAll(".team-rank-select").forEach((sel) => {
+        teams[sel.dataset.team] = sel.value || "NET";
+      });
+      const islands = {};
+      document.querySelectorAll(".island-cb").forEach((cb) => {
+        islands[cb.value] = cb.checked;
+      });
+      return { youthSquads, youthBingo, teams, islands };
+    }
+
+    function selectionFromStatusRow(row) {
+      const teamsState = row?.teams_state || {};
+      const teams = {};
+      for (const key of ["IS", "SOB", "STR", "NAD"]) {
+        const info = teamsState[key];
+        if (info?.is_leader) teams[key] = "KOM";
+        else if (info?.rank) teams[key] = info.rank;
+        else teams[key] = "NET";
+      }
+      const islands = {};
+      const islandSet = new Set(row?.islands_unlocked || []);
+      for (const key of ["BOM", "OPA", "OPO", "UN", "VES"]) {
+        islands[key] = islandSet.has(key);
+      }
+      return {
+        youthSquads: row?.youth_unlocked || [],
+        youthBingo: Boolean(row?.youth_bingo_done),
+        teams,
+        islands
+      };
+    }
+
+    async function renderBoardsIntoContainers(selection, targets, approvedUrls) {
+      const sbApi = window.StatusBoards;
+      if (!sbApi) return null;
+
+      const rendered = await sbApi.renderAllBoards(selection);
+      const keys = ["youth", "teams", "islands"];
+
+      for (const k of keys) {
+        const wrap = document.getElementById(targets[k].wrapId);
+        const meta = document.getElementById(targets[k].metaId);
+        if (!wrap) continue;
+
+        const item = rendered[k];
+        if (meta) meta.textContent = `${item.width}×${item.height}`;
+
+        const approvedUrl = approvedUrls?.[k];
+        if (approvedUrl) {
+          const sep = approvedUrl.includes("?") ? "&" : "?";
+          wrap.innerHTML = `<img src="${esc(`${approvedUrl}${sep}v=${Date.now()}`)}" alt="${esc(k)}" />`;
+        } else {
+          wrap.innerHTML = "";
+          wrap.appendChild(item.canvas);
+        }
+      }
+      return rendered;
+    }
+
+    async function loadMedalsShelf(sb, targetUserId) {
+      const shelf = document.getElementById("profile-medals-shelf");
+      if (!shelf || !sb || !targetUserId) return;
+
+      const { data: grants, error } = await sb
+        .from("requests")
+        .select("target_id,status,created_at")
+        .eq("user_id", targetUserId)
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+      if (error) return;
+
+      const codes = [...new Set(
+        (grants || [])
+          .map((r) => String(r.target_id || "").trim())
+          .filter((code) => /^\d+$/.test(code))
+      )];
+      if (!codes.length) return;
+
+      const { data: medals } = await sb.from("medals").select("code,title,icon_url").in("code", codes);
+      const medalMap = new Map((medals || []).map((m) => [String(m.code), m]));
+
+      shelf.innerHTML = codes.map((code) => {
+        const info = medalMap.get(code);
+        const title = info?.title || `Медаль #${code}`;
+        const icon = info?.icon_url ? `<img src="${esc(info.icon_url)}" alt="${esc(title)}" class="medal-icon" />` : "";
+        return `<div class="mini-card">${icon}<div><strong>#${esc(code)}</strong> ${esc(title)}</div></div>`;
+      }).join("");
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof window.initPortalPage === "function") {
+        try { await window.initPortalPage("profile"); } catch (_) {}
+      }
+
+      const sb = window.portal?.supabase;
+      const user = window.portal?.user;
+      const p = window.portal?.profile;
+      const isStaff = typeof window.isStaffRole === "function"
+        ? window.isStaffRole(window.portal?.role || p?.role)
+        : false;
+
+      applyProfileViewMode(isStaff);
+      document.getElementById("plain-profile-toggle")?.addEventListener("change", (e) => {
+        window.setProfilePlainMode?.(e.target.checked);
+        applyProfileViewMode(isStaff);
+      });
+
+      if (p) {
+        document.getElementById("p-name").textContent = p.nickname || user?.email || "Гость";
+        document.getElementById("p-cwid").textContent = p.catwar_id || "—";
+        document.getElementById("p-pearls").textContent = String(Number(p.pearls ?? 0));
+        document.getElementById("profile-name").value = p.nickname || "";
+        document.getElementById("profile-cwid").value = p.catwar_id || "";
+        document.getElementById("profile-vk").value = p.vk_url || "";
+
+        const vk = normalizeVk(p.vk_url);
+        document.getElementById("p-vk").innerHTML = vk
+          ? `<a href="${esc(vk)}" target="_blank" rel="noopener noreferrer">VK</a>`
+          : "VK не указан";
+
+        if (p.avatar_url) {
+          const sep = p.avatar_url.includes("?") ? "&" : "?";
+          document.getElementById("profile-avatar").src = `${p.avatar_url}${sep}v=${Date.now()}`;
+        }
+
+        const qStatus = p.quote_status || "none";
+        document.getElementById("p-quote-status").textContent = QUOTE_STATUS_LABELS[qStatus] || qStatus;
+        document.getElementById("p-quote-approved").textContent = p.quote_approved || "Пока нет одобренной цитаты";
+        if (qStatus === "pending" && p.quote_pending) {
+          document.getElementById("profile-quote-pending").value = p.quote_pending;
+          document.getElementById("quote-status-msg").textContent = "Заявка уже отправлена и ждёт проверки.";
+        }
+      }
+
+      const targetId = p?.id || user?.id;
+      let statusRow = null;
+      if (sb && targetId) {
+        const [{ data: stData }] = await Promise.all([
+          sb.from("player_statuses").select("*").eq("user_id", targetId).maybeSingle(),
+          loadMedalsShelf(sb, targetId)
+        ]);
+        statusRow = stData || null;
+      }
+
+      const initialSelection = selectionFromStatusRow(statusRow);
+      buildPickerControls(initialSelection);
+
+      const approvedUrls = {
+        youth: statusRow?.approved_youth_url || "",
+        teams: statusRow?.approved_teams_url || "",
+        islands: statusRow?.approved_islands_url || ""
+      };
+      document.getElementById("board-sync-badge").textContent =
+        (approvedUrls.youth || approvedUrls.teams || approvedUrls.islands) ? "одобрено" : "автосборка";
+
+      await renderBoardsIntoContainers(initialSelection, {
+        youth: { wrapId: "board-youth-wrap", metaId: "board-youth-meta" },
+        teams: { wrapId: "board-teams-wrap", metaId: "board-teams-meta" },
+        islands: { wrapId: "board-islands-wrap", metaId: "board-islands-meta" }
+      }, approvedUrls);
+
+      const modal = document.getElementById("status-request-modal");
+      const previewText = document.getElementById("req-status-preview");
+      let latestRendered = null;
+
+      const refreshModalPreview = async () => {
+        const sel = readPickerSelection();
+        const name = (document.getElementById("profile-name")?.value || p?.nickname || user?.email || "Игрок").trim();
+        const catwarId = (document.getElementById("profile-cwid")?.value || p?.catwar_id || "—").trim();
+        previewText.value = window.StatusBoards.formatRequestText({
+          name,
+          catwarId,
+          teams: sel.teams,
+          islands: sel.islands
+        });
+        latestRendered = await renderBoardsIntoContainers(sel, {
+          youth: { wrapId: "preview-youth-wrap", metaId: "preview-youth-size" },
+          teams: { wrapId: "preview-teams-wrap", metaId: "preview-teams-size" },
+          islands: { wrapId: "preview-islands-wrap", metaId: "preview-islands-size" }
+        });
+      };
+
+      document.getElementById("open-status-modal-btn")?.addEventListener("click", async () => {
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        await refreshModalPreview();
+      });
+
+      const closeModal = () => {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+      };
+      document.getElementById("close-status-modal-btn")?.addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+      modal.addEventListener("change", refreshModalPreview);
+      ["profile-name", "profile-cwid"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("input", refreshModalPreview);
+      });
+
+      document.getElementById("copy-status-request-btn")?.addEventListener("click", async () => {
+        const msg = document.getElementById("status-request-msg");
+        try {
+          await navigator.clipboard.writeText(previewText.value);
+          msg.textContent = "Текст скопирован.";
+        } catch (_) {
+          msg.textContent = "Не удалось скопировать.";
+        }
+      });
+
+      document.getElementById("submit-status-request-btn")?.addEventListener("click", async () => {
+        const msg = document.getElementById("status-request-msg");
+        if (!sb || !user) {
+          msg.textContent = "Сначала войдите в аккаунт.";
+          return;
+        }
+        msg.textContent = "Собираем PNG и загружаем...";
+        const sel = readPickerSelection();
+        const built = latestRendered || await window.StatusBoards.renderAllBoards(sel);
+        const stamp = Date.now();
+        const pendingPaths = {};
+
+        for (const key of ["youth", "teams", "islands"]) {
+          const blob = built[key]?.blob;
+          if (!blob) continue;
+          const path = `${user.id}/${stamp}_${key}.png`;
+          const { error: upErr } = await sb.storage
+            .from(PENDING_BUCKET)
+            .upload(path, blob, { upsert: false, contentType: "image/png" });
+          if (upErr) {
+            msg.textContent = `Ошибка загрузки (${key}): ${upErr.message}`;
+            return;
+          }
+          pendingPaths[key] = path;
+        }
+
+        const { error: dbErr } = await sb.from("requests").insert({
+          kind: "status_update",
+          type: "status_update",
+          status: "pending",
+          user_id: user.id,
+          item_title: "Обновление досок статуса",
+          note: previewText.value,
+          payload: {
+            selection: sel,
+            pending_bucket: PENDING_BUCKET,
+            pending_paths: pendingPaths
+          }
+        });
+
+        msg.textContent = dbErr ? `Ошибка заявки: ${dbErr.message}` : "Доски и заявка отправлены на модерацию.";
+      });
+
+      document.getElementById("save-profile-btn").addEventListener("click", async () => {
+        const statusEl = document.getElementById("profile-status");
+        if (!user || !sb) return (statusEl.textContent = "Сначала войдите.");
+        const nickname = document.getElementById("profile-name").value.trim();
+        const catwar_id = document.getElementById("profile-cwid").value.trim();
+        const vk_url = normalizeVk(document.getElementById("profile-vk").value);
+        const { error } = await sb.from("profiles").update({ nickname, catwar_id, vk_url }).eq("id", user.id);
+        statusEl.textContent = error ? `Ошибка: ${error.message}` : "Профиль сохранён.";
+        if (!error && typeof window.initPortalPage === "function") await window.initPortalPage("profile");
+      });
+
+      document.getElementById("send-quote-btn").addEventListener("click", async () => {
+        const msgEl = document.getElementById("quote-status-msg");
+        if (!user || !sb) return (msgEl.textContent = "Сначала войдите.");
+        const quote_pending = document.getElementById("profile-quote-pending").value.trim();
+        if (!quote_pending) return (msgEl.textContent = "Введите текст цитаты.");
+        const { error } = await sb.from("profiles").update({ quote_pending, quote_status: "pending" }).eq("id", user.id);
+        if (error) return (msgEl.textContent = `Ошибка: ${error.message}`);
+        document.getElementById("p-quote-status").textContent = QUOTE_STATUS_LABELS.pending;
+        msgEl.textContent = "Цитата отправлена на модерацию.";
+      });
+
+      document.getElementById("send-avatar-btn").addEventListener("click", async () => {
+        const statusEl = document.getElementById("avatar-status");
+        const input = document.getElementById("avatar-file");
+        const file = input?.files?.[0];
+        if (!user || !sb) return (statusEl.textContent = "Сначала войдите.");
+        if (!file) return (statusEl.textContent = "Выберите PNG, JPG или WEBP.");
+        if (file.size > 1024 * 1024) return (statusEl.textContent = "Файл больше 1 МБ.");
+
+        const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+        const path = `${user.id}/${Date.now()}.${ext}`;
+        statusEl.textContent = "Загружаем на проверку...";
+
+        const { error: upErr } = await sb.storage.from("avatar-pending").upload(path, file, { upsert: false, contentType: file.type });
+        if (upErr) return (statusEl.textContent = `Ошибка загрузки: ${upErr.message}`);
+
+        const { error: dbErr } = await sb.from("avatar_requests").insert({ user_id: user.id, pending_path: path });
+        statusEl.textContent = dbErr ? `Ошибка заявки: ${dbErr.message}` : "Отправлено на модерацию.";
+        input.value = "";
+      });
+    });
   </script>
 </body>
 </html>
