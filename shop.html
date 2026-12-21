@@ -8,73 +8,14 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root {
-      --bg: #fdf2f6;
-      --card: #fff8fa;
-      --ink: #3c2630;
-      --muted: #7a5c68;
-      --accent: #d96b94;
-      --accent-dark: #b44c73;
-      --border: #f0d4df;
-      --ok: #2f7d5b;
-      --wait: #a8701a;
-      --bad: #a8384b;
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.5;
-    }
-
-    /* Стилизуем шапку, которую собирает app.js в #site-header */
-    #site-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 24px;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    #site-header a {
-      text-decoration: none;
-      color: var(--ink);
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--bg);
-      font-size: 0.92rem;
-    }
-    #site-header a:hover, #site-header a.active {
-      background: var(--accent);
-      color: #fff;
-    }
-    #site-header button {
-      border: 1px solid var(--border);
-      background: #fff8fa;
-      color: var(--ink);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font: inherit;
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-
-    .container { max-width: 1060px; margin: 24px auto; padding: 0 16px 48px; }
+    .container { max-width: 1060px; margin: 0 auto; padding: 8px 0 32px; }
 
     .wallet-banner {
-      background: var(--card);
+      background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 20px;
       padding: 20px 24px;
-      box-shadow: 0 8px 24px rgba(180, 76, 115, 0.08);
+      box-shadow: var(--shadow);
     }
     .wallet-top {
       display: flex;
@@ -88,29 +29,21 @@
     .balance-label { font-size: 0.85rem; color: var(--muted); }
     .balance-value { font-size: 2rem; font-weight: 800; line-height: 1.1; }
 
-    .btn {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 18px;
-      font-weight: 600;
-      cursor: pointer;
-      background: var(--accent);
-      color: #fff;
-      font: inherit;
-      transition: transform 0.12s ease, background 0.15s ease;
-    }
-    .btn:hover { background: var(--accent-dark); transform: translateY(-1px); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
     .btn-ghost {
-      background: #fff;
-      color: var(--ink);
+      background: var(--surface);
+      color: var(--text);
       border: 1px solid var(--border);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-soft);
+      color: var(--text);
     }
     .btn-mini {
       padding: 6px 10px;
       font-size: 0.82rem;
       border-radius: 10px;
     }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .history {
       margin-top: 18px;
@@ -124,18 +57,17 @@
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 8px;
-      background: #fff;
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 8px 12px;
       font-size: 0.9rem;
     }
-    .delta-plus { color: var(--ok); font-weight: 700; }
-    .delta-minus { color: var(--bad); font-weight: 700; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; background: var(--bg); }
-    .badge.pending { color: var(--wait); }
-    .badge.approved { color: var(--ok); }
-    .badge.rejected { color: var(--bad); }
+    .delta-plus { color: #2f7d5b; font-weight: 700; }
+    .delta-minus { color: #a8384b; font-weight: 700; }
+    .badge.pending { color: #a8701a; }
+    .badge.approved { color: #2f7d5b; }
+    .badge.rejected { color: #a8384b; }
 
     .hub-grid {
       display: grid;
@@ -144,7 +76,7 @@
       margin-top: 26px;
     }
     .hub-card {
-      background: var(--card);
+      background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 20px;
       padding: 22px;
@@ -162,7 +94,7 @@
 
     .drawer {
       margin-top: 22px;
-      background: #fff;
+      background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 20px;
       padding: 22px;
@@ -181,7 +113,8 @@
       padding: 6px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--surface-soft);
+      color: var(--text);
       font-size: 0.88rem;
       cursor: pointer;
       font: inherit;
@@ -202,7 +135,7 @@
       padding: 2px 9px;
       border-radius: 999px;
       background: #e6f5ee;
-      color: var(--ok);
+      color: #2f7d5b;
     }
     .season-block.locked .tag { background: #f2edf0; color: var(--muted); }
     .season-block.locked .items-grid { opacity: 0.65; }
@@ -216,7 +149,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 14px;
-      background: var(--card);
+      background: #fffafd;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -254,7 +187,7 @@
       max-width: 680px;
       max-height: 90vh;
       overflow: auto;
-      background: #fff;
+      background: var(--surface);
       border-radius: 20px;
       padding: 22px;
       border: 2px solid var(--border);
@@ -264,14 +197,15 @@
       padding: 6px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--surface-soft);
+      color: var(--text);
       cursor: pointer;
       font-size: 0.88rem;
       font: inherit;
     }
     .sphere-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .rules-box {
-      background: var(--card);
+      background: #fffafd;
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px 14px;
@@ -280,20 +214,8 @@
     }
     .rules-box ul { margin: 6px 0 0; padding-left: 18px; }
     .form-grid { display: grid; gap: 10px; }
-    .form-grid label { display: grid; gap: 4px; font-size: 0.88rem; font-weight: 600; }
-    .form-grid input, .form-grid select, .form-grid textarea {
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      font: inherit;
-    }
-
-    #site-footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.86rem;
-      padding: 28px 16px 40px;
-    }
+    .form-grid label { display: grid; gap: 4px; font-size: 0.88rem; font-weight: 600; margin-bottom: 0; }
+    .form-grid input, .form-grid select, .form-grid textarea { margin-bottom: 0; }
   </style>
 </head>
 <body>
@@ -303,16 +225,16 @@
     <section class="wallet-banner">
       <div class="wallet-top">
         <div class="balance-box">
-          <img src="./assets/жемчуг.png" alt="Жемчуг" onerror="this.style.display='none'" />
+          <img id="pearlIcon" src="" alt="Жемчуг" onerror="this.style.display='none'" />
           <div>
             <div class="balance-label">Ваш баланс жемчужин</div>
             <div class="balance-value" id="balanceValue">0</div>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-          <label style="font-size:0.88rem;font-weight:600;">
+          <label style="font-size:0.88rem;font-weight:600;margin:0;">
             Активный сезон:
-            <select id="activeSeasonSelect" style="padding:7px 10px;border-radius:10px;border:1px solid var(--border);background:#fff;font:inherit;"></select>
+            <select id="activeSeasonSelect" style="width:auto;margin:0;padding:7px 10px;"></select>
           </label>
           <button class="btn" id="openTopupBtn">+ Пополнить</button>
         </div>
@@ -326,12 +248,12 @@
 
     <section class="hub-grid">
       <div class="hub-card open" data-drawer="costumes">
-        <img src="./assets/костюмы.png" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
+        <img id="costumesHubImg" src="" alt="Открыть сундучок с костюмами" onerror="this.style.display='none'" />
         <h2>Открыть сундучок с костюмами</h2>
         <p>Сезонные костюмы с выбором срока выдачи</p>
       </div>
       <div class="hub-card" data-drawer="boards">
-        <img src="./assets/дощечка.png" alt="Украсить дощечку" onerror="this.style.display='none'" />
+        <img id="boardsHubImg" src="" alt="Украсить дощечку" onerror="this.style.display='none'" />
         <h2>Украсить дощечку</h2>
         <p>Сезонные статусы и оформление плашек</p>
       </div>
@@ -382,9 +304,7 @@
     </div>
   </div>
 
-  <footer id="site-footer">
-    Сайт создан Лавиной · при поддержке Океана и Малого круга · дизайн разрабатывал Карп · верил в нас Вереск
-  </footer>
+  <footer id="site-footer"></footer>
 
   <script src="./app.js"></script>
   <script src="./js/edit-shop.js"></script>
@@ -394,6 +314,14 @@
       const SETTINGS_TABLE = "shop_settings";
       const REQUESTS_TABLE = "requests";
       const SEASON_KEY = "morskoe_shop_active_season_v1";
+
+      const ASSET_PEARL = encodeURI("./assets/альб.png");
+      const ASSET_COSTUMES = encodeURI("./assets/сундук костюм.png");
+      const ASSET_BOARDS = encodeURI("./assets/доскамагаз.png");
+
+      document.getElementById("pearlIcon").src = ASSET_PEARL;
+      document.getElementById("costumesHubImg").src = ASSET_COSTUMES;
+      document.getElementById("boardsHubImg").src = ASSET_BOARDS;
 
       const SEASONS = [
         { id: "winter", label: "Зима" },
@@ -453,6 +381,12 @@
         activeSphere: "teams"
       };
 
+      function esc(v) {
+        return typeof window.escapeHtml === "function"
+          ? window.escapeHtml(v)
+          : String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
       function normalizeSeason(raw) {
         const s = String(raw || "").trim().toLowerCase();
         if (s === "spring" || s === "весна") return "spring";
@@ -479,10 +413,10 @@
         list.innerHTML = state.history.length
           ? state.history.map((h) => `
               <div class="history-item">
-                <div><strong>${h.title}</strong> <span style="color:var(--muted)">· ${h.date}</span></div>
+                <div><strong>${esc(h.title)}</strong> <span style="color:var(--muted)">· ${esc(h.date)}</span></div>
                 <div style="display:flex;align-items:center;gap:8px;">
                   <span class="${h.delta >= 0 ? "delta-plus" : "delta-minus"}">${h.delta >= 0 ? "+" : ""}${h.delta}</span>
-                  <span class="badge ${h.status}">${statusLabel[h.status] || h.status}</span>
+                  <span class="badge ${esc(h.status)}">${esc(statusLabel[h.status] || h.status)}</span>
                 </div>
               </div>
             `).join("")
@@ -542,7 +476,7 @@
           return `
             <div class="season-block ${isCurrent ? "" : "locked"}">
               <div class="season-header">
-                <span>${season.label}</span>
+                <span>${esc(season.label)}</span>
                 <span class="tag">${isCurrent ? "★ Текущий сезон в закрепе" : "Сезон"}</span>
               </div>
               <div class="items-grid">
@@ -553,7 +487,7 @@
                   const buttons = opts
                     ? opts.map((opt) => `
                         <button class="btn" onclick="window.requestPurchase(${JSON.stringify(item.title || item.name || "")}, ${JSON.stringify(opt.label || "")}, ${Number(opt.price ?? basePrice)}, ${JSON.stringify(item.id)})">
-                          ${opt.label} · ${Number(opt.price ?? basePrice)}
+                          ${esc(opt.label)} · ${Number(opt.price ?? basePrice)}
                         </button>
                       `).join("")
                     : `<button class="btn" onclick="window.requestPurchase(${JSON.stringify(item.title || item.name || "")}, '', ${basePrice}, ${JSON.stringify(item.id)})">Запросить · ${basePrice}</button>`;
@@ -561,18 +495,18 @@
                   return `
                     <div class="item-card">
                       <div>
-                        ${img ? `<img class="item-thumb" src="${img}" alt="" onerror="this.style.display='none'" />` : ""}
-                        <div class="item-title">${item.title || item.name || "Без названия"}</div>
-                        <div class="item-meta">${item.code_or_desc || item.description || ""}</div>
+                        ${img ? `<img class="item-thumb" src="${esc(encodeURI(img))}" alt="" onerror="this.style.display='none'" />` : ""}
+                        <div class="item-title">${esc(item.title || item.name || "Без названия")}</div>
+                        <div class="item-meta">${esc(item.code_or_desc || item.description || "")}</div>
                       </div>
                       <div>
                         <div class="price-row" style="margin-bottom:8px;">
-                          <img src="./assets/жемчуг.png" alt="" onerror="this.style.display='none'" />
+                          <img src="${ASSET_PEARL}" alt="" onerror="this.style.display='none'" />
                           <span>${opts ? opts.map((o) => Number(o.price ?? basePrice)).join(" / ") : basePrice}</span>
                         </div>
                         <div class="buy-actions">
                           ${buttons}
-                          <button type="button" class="btn btn-ghost btn-mini" data-edit-shop-id="${item.id}" style="display:none;">✎</button>
+                          <button type="button" class="btn btn-ghost btn-mini" data-edit-shop-id="${esc(item.id)}" style="display:none;">✎</button>
                         </div>
                       </div>
                     </div>
@@ -588,19 +522,10 @@
 
       window.requestPurchase = async function (title, optLabel, price, itemId) {
         const labelText = optLabel ? `${title} (${optLabel})` : title;
-        state.history.unshift({
-          id: Date.now(),
-          title: `Заявка на покупку: ${labelText}`,
-          delta: -Number(price || 0),
-          status: "pending",
-          date: "только что"
-        });
-        renderWallet();
-
         const sb = window.portal?.supabase;
         const user = window.portal?.user;
         if (sb && user) {
-          await sb.from(REQUESTS_TABLE).insert({
+          const { error } = await sb.from(REQUESTS_TABLE).insert({
             kind: "shop_purchase",
             type: "shop_purchase",
             status: "pending",
@@ -610,7 +535,19 @@
             option_label: optLabel || null,
             price: Number(price || 0)
           });
+          if (error) {
+            alert(`Ошибка отправки заявки: ${error.message}`);
+            return;
+          }
         }
+        state.history.unshift({
+          id: Date.now(),
+          title: `Заявка на покупку: ${labelText}`,
+          delta: -Number(price || 0),
+          status: "pending",
+          date: "только что"
+        });
+        renderWallet();
         alert(`Заявка на «${labelText}» отправлена в очередь.`);
       };
 
@@ -666,7 +603,12 @@
         localStorage.setItem(SEASON_KEY, activeSeason);
         const sb = window.portal?.supabase;
         if (sb) {
-          await sb.from(SETTINGS_TABLE).upsert({ id: "default", active_season: activeSeason, updated_at: new Date().toISOString() });
+          const { error } = await sb.from(SETTINGS_TABLE).upsert({
+            id: "default",
+            active_season: activeSeason,
+            updated_at: new Date().toISOString()
+          });
+          if (error) console.warn("shop_settings upsert:", error.message);
         }
         renderDrawer();
       });
@@ -676,15 +618,15 @@
         const tabs = document.getElementById("sphereTabs");
         const select = document.getElementById("sphereSelect");
         tabs.innerHTML = Object.entries(SPHERES).map(([k, v]) => `
-          <button type="button" class="sphere-tab ${state.activeSphere === k ? "active" : ""}" data-s="${k}">${v.label}</button>
+          <button type="button" class="sphere-tab ${state.activeSphere === k ? "active" : ""}" data-s="${k}">${esc(v.label)}</button>
         `).join("");
         select.innerHTML = Object.entries(SPHERES).map(([k, v]) => `
-          <option value="${k}" ${state.activeSphere === k ? "selected" : ""}>${v.label}</option>
+          <option value="${k}" ${state.activeSphere === k ? "selected" : ""}>${esc(v.label)}</option>
         `).join("");
         const cur = SPHERES[state.activeSphere];
         document.getElementById("sphereRules").innerHTML = `
-          <strong>${cur.label}</strong>
-          <ul>${cur.rules.map((r) => `<li>${r}</li>`).join("")}</ul>
+          <strong>${esc(cur.label)}</strong>
+          <ul>${cur.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
         `;
         tabs.querySelectorAll(".sphere-tab").forEach((b) => {
           b.onclick = () => { state.activeSphere = b.dataset.s; renderSphereUI(); };
@@ -705,6 +647,21 @@
         const note = String(fd.get("note") || "").trim();
         const proofUrl = String(fd.get("proof_url") || "").trim();
 
+        const sb = window.portal?.supabase;
+        const user = window.portal?.user;
+        if (sb && user) {
+          const { error } = await sb.from("activity_logs").insert({
+            user_id: user.id,
+            kind: sphere,
+            summary: [note, proofUrl].filter(Boolean).join(" · ") || sphereLabel,
+            pearls_delta: amount,
+            status: "pending"
+          });
+          if (error) {
+            alert(`Ошибка отправки заявки: ${error.message}`);
+            return;
+          }
+        }
         state.history.unshift({
           id: Date.now(),
           title: `Пополнение (${sphereLabel})`,
@@ -713,18 +670,6 @@
           date: "только что"
         });
         renderWallet();
-
-        const sb = window.portal?.supabase;
-        const user = window.portal?.user;
-        if (sb && user) {
-          await sb.from("activity_logs").insert({
-            user_id: user.id,
-            kind: sphere,
-            summary: [note, proofUrl].filter(Boolean).join(" · ") || sphereLabel,
-            pearls_delta: amount,
-            status: "pending"
-          });
-        }
         modal.classList.remove("open");
         e.target.reset();
         alert("Заявка на пополнение отправлена на проверку.");
