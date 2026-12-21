@@ -74,7 +74,8 @@
   </main>
   <footer id="site-footer"></footer>
   <script>
-    const ROLE_OPTIONS = ["member", "ответственный", "командир", "хранитель моря", "глава", "создатель"];
+    const ROLE_OPTIONS = ["member", "создатель"];
+    const BLANK_AVATAR = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
     let sb = null;
     let currentUser = null;
@@ -128,16 +129,17 @@
 
       box.innerHTML = `<div class="cards-grid">${profilesCache.map((p) => {
         const vk = normalizeVkUrl(p.vk_url);
-        const av = escapeHtml(p.avatar_url || "./avatars/default.png");
+        const av = escapeHtml(p.avatar_url || BLANK_AVATAR);
         const avReq = avatarReqByUser.get(p.id);
         const hasPendingQuote = p.quote_status === "pending" && Boolean(p.quote_pending);
         const pendingCount = (avReq ? 1 : 0) + (hasPendingQuote ? 1 : 0);
+        const normalizedRole = p.role === "создатель" ? "создатель" : "member";
 
         const roleControl = editMode
           ? `<select class="role-select" data-user-id="${escapeHtml(p.id)}">
-               ${ROLE_OPTIONS.map((r) => `<option value="${escapeHtml(r)}" ${(p.role || "member") === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}
+               ${ROLE_OPTIONS.map((r) => `<option value="${escapeHtml(r)}" ${normalizedRole === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}
              </select>`
-          : `<span class="badge">${escapeHtml(p.role || "member")}</span>`;
+          : `<span class="badge">${escapeHtml(normalizedRole)}</span>`;
 
         const reviewBtn = editMode && pendingCount > 0
           ? `<button type="button" class="btn" style="padding:6px 12px;font-size:0.84rem;" data-review-user="${escapeHtml(p.id)}">Ждёт одобрения (${pendingCount})</button>`
@@ -145,7 +147,7 @@
 
         return `
           <div class="mini-card" style="display:flex;gap:12px;align-items:flex-start;">
-            <img src="${av}" alt="" class="avatar-100x150" style="width:54px;height:80px;flex:0 0 54px;" onerror="this.style.opacity=0.35" />
+            <img src="${av}" alt="" class="avatar-100x150" style="width:54px;height:80px;flex:0 0 54px;background:#ffe8f2;" onerror="this.style.opacity=0.35" />
             <div style="min-width:0;flex:1;">
               <div><strong>${escapeHtml(p.nickname || "Без ника")}</strong></div>
               <div class="muted" style="margin-top:4px;">ID: ${escapeHtml(p.catwar_id || "—")} · 🫧 ${Number(p.pearls ?? 0)}</div>
