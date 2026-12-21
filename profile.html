@@ -460,8 +460,31 @@
     async function loadMedalsShelf(sb, targetUserId) {
       const shelf = document.getElementById("profile-medals-shelf");
       if (!shelf || !sb || !targetUserId) return;
-      // Запрос к requests временно отключён из-за 404 по схеме таблицы;
-      // вернём после сверки колонок в Supabase Table Editor.
+
+      const { data, error } = await sb
+        .from("user_medals")
+        .select("medal_code,degree")
+        .eq("user_id", targetUserId);
+
+      if (error || !Array.isArray(data) || !data.length) return;
+
+      const codes = [...new Set(data.map((r) => String(r.medal_code)))];
+      const { data: medals } = await sb.from("medals").select("code,title,image_path").in("code", codes);
+      const titleMap = new Map((medals || []).map((m) => [String(m.code), m]));
+
+      shelf.innerHTML = data.map((row) => {
+        const info = titleMap.get(String(row.medal_code)) || {};
+        const img = info.image_path || `./medals/${row.medal_code}.png`;
+        return `
+          <div class="mini-card" style="display:flex;gap:10px;align-items:center;">
+            <img src="${esc(img)}" alt="" class="medal-preview" onerror="this.style.opacity=0.35" />
+            <div>
+              <div><strong>${esc(info.title || `Медаль #${row.medal_code}`)}</strong></div>
+              <div class="muted">${esc(row.degree ? `${row.degree} ст.` : "Выдана")}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
