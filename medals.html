@@ -153,7 +153,9 @@
       margin-top: 6px;
       font-size: 0.82rem;
       color: var(--muted);
-      line-height: 1.35;
+      line-height: 1.45;
+      white-space: pre-line;
+      text-align: left;
     }
     .medal-badge {
       display: inline-block;
@@ -429,8 +431,19 @@
         .replace(/'/g, "&#39;");
     }
 
-    function highlightText(text, query) {
-      const raw = String(text ?? "");
+    function formatDescriptionLines(text) {
+      let s = String(text ?? "").replace(/\r\n/g, "\n").trim();
+      if (!s) return "";
+      s = s.replace(/\s*[·•;]\s*/g, "\n");
+      s = s.replace(/\s*\|\s*/g, "\n");
+      s = s.replace(/\s*\/\s*(?=[А-ЯЁA-Z])/g, "\n");
+      s = s.replace(/([.!?])\s+(?=[А-ЯЁA-Z0-9(«—])/g, "$1\n");
+      s = s.replace(/\n{2,}/g, "\n");
+      return s;
+    }
+
+    function highlightText(text, query, isDescription = false) {
+      const raw = isDescription ? formatDescriptionLines(text) : String(text ?? "");
       const q = String(query || "").trim();
       if (!q) return safeEscapeHtml(raw);
       const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -538,7 +551,8 @@
       const owned = normalizeDegrees(ownedDegrees);
       const rules = state.rulesByMedal.get(code) || [];
       const isArchive = m.group_key === "archive_medals" || Boolean(m.is_archived);
-      const canSelfReport = !isArchive && Boolean(m.self_reportable || rules.some((r) => r.is_self_report));
+      const accrualMode = String(m.accrual_mode || (m.self_reportable ? "self_report" : "commander")).trim().toLowerCase();
+      const canSelfReport = !isArchive && (accrualMode === "self_report" || Boolean(m.self_reportable) || rules.some((r) => r.is_self_report));
       const canRequest = canRequestMedal(m, progVal, ownedDegrees);
       const imgSrc = m.image_path || `./medals/${code}.png`;
 
@@ -570,11 +584,13 @@
              <span class="scale-counter">${safeEscapeHtml(counterText)}</span>
            </div>`;
 
+      const modeLabel =
+        accrualMode === "island_head" ? "Глава острова" :
+        accrualMode === "commander" ? "Командир" :
+        accrualMode === "edit_only" ? "Ручная правка" : "";
       const officerBadge = isArchive
         ? `<span class="medal-badge">Архив · не выдаётся</span>`
-        : !canSelfReport
-          ? `<span class="medal-badge">Ведёт командир / глава</span>`
-          : "";
+        : (modeLabel ? `<span class="medal-badge">${safeEscapeHtml(modeLabel)}</span>` : "");
 
       const reportBtn = canSelfReport
         ? `<button type="button" class="btn btn-sm" data-open-report="${safeEscapeHtml(code)}">Отписать</button>`
@@ -586,7 +602,7 @@
 
       const claimCls = canRequest ? " medal-card-claimable" : "";
       const titleHtml = highlightText(m.title, state.searchQuery);
-      const descHtml = m.description ? highlightText(m.description, state.searchQuery) : "";
+      const descHtml = m.description ? highlightText(m.description, state.searchQuery, true) : "";
       return `
         <article class="mini-card medal-card-clean${claimCls}" data-medal-code="${safeEscapeHtml(code)}">
           <div>
@@ -662,7 +678,8 @@
         const prog = Number(state.progressMap.get(code) || 0);
         const rules = state.rulesByMedal.get(code) || [];
         const isArchive = m.group_key === "archive_medals" || Boolean(m.is_archived);
-        const canSelf = !isArchive && Boolean(m.self_reportable || rules.some((r) => r.is_self_report));
+        const accrualMode = String(m.accrual_mode || (m.self_reportable ? "self_report" : "commander")).trim().toLowerCase();
+        const canSelf = !isArchive && (accrualMode === "self_report" || Boolean(m.self_reportable) || rules.some((r) => r.is_self_report));
         if (state.quickFilter === "claimable" && !canRequestMedal(m, prog, owned)) return false;
         if (state.quickFilter === "owned" && !owned.length) return false;
         if (state.quickFilter === "self" && !canSelf) return false;
@@ -769,7 +786,31 @@
 
       const rules = state.rulesByMedal.get(state.activeMedalCode) || [];
       const rulesBox = document.getElementById("report-rules-box");
-      if (!rules.length) {
+      const fallbackLines = !rules.length
+        ? String(m?.description || "")
+            .replace(/\r\n/g, "\n")
+            .split(/\n+|\s*[·•;]\s*|\s*\/\s*(?=[А-ЯЁA-Z])/)
+            .map((x) => x.trim())
+            .filter(Boolean)
+        : [];
+
+      if (!rules.length && fallbackLines.length) {
+        rulesBox.innerHTML = fallbackLines.map((line, idx) => `
+          <div class="rule-row">
+            <label class="rule-row-left">
+              <input type="checkbox" class="medal-rule-chk" data-rule-id="desc_${idx}" data-points="0" />
+              <span><strong>${safeEscapeHtml(line)}</strong></span>
+            </label>
+            <input type="number" class="medal-rule-qty" min="0.5" step="0.5" value="1" aria-label="Количество" />
+          </div>
+        `).join("");
+        rulesBox.querySelectorAll(".medal-rule-chk").forEach((chk) => {
+          chk.addEventListener("change", recalcReportDelta);
+        });
+        rulesBox.querySelectorAll(".medal-rule-qty").forEach((inp) => {
+          inp.addEventListener("input", recalcReportDelta);
+        });
+      } else if (!rules.length) {
         rulesBox.innerHTML = '<div class="muted">Для этой медали правила не заданы — укажите ссылку и комментарий.</div>';
       } else {
         rulesBox.innerHTML = rules.map((r) => {
