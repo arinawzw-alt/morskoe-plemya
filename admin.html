@@ -95,6 +95,9 @@
       font: inherit;
       font-weight: 600;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
     }
     .queue-section-title {
       margin: 18px 0 10px;
@@ -107,6 +110,15 @@
       height: 100px;
       object-fit: cover;
       border-radius: 10px;
+      border: 1px solid #f0d4df;
+      background: #fdf2f6;
+    }
+    .board-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .board-thumb-item { display: grid; gap: 6px; font-size: 0.8rem; }
+    .board-thumb-item img {
+      max-width: 260px;
+      height: auto;
+      border-radius: 8px;
       border: 1px solid #f0d4df;
       background: #fdf2f6;
     }
@@ -141,6 +153,10 @@
   <script>
     (function () {
       const TABS = ["moderation", "medals", "purchases"];
+      const STATUS_PENDING_BUCKET = "status-boards-pending";
+      const STATUS_APPROVED_BUCKET = "status-boards";
+      const BOARD_BRANCHES = ["youth", "teams", "islands"];
+
       let sb = null;
       let user = null;
       let profilesMap = new Map();
@@ -210,6 +226,42 @@
         return k.includes("shop") || k.includes("purch") || k.includes("покуп");
       }
 
+      function isStatusBoardRequest(r) {
+        const k = String(r.kind || r.type || "").toLowerCase();
+        return k === "status_update" || k.includes("status_board");
+      }
+
+      function selectionToPlayerStatuses(userId, selection, approvedUrls) {
+        const sel = selection || {};
+        const teamsSel = sel.teams || {};
+        const teamsState = {};
+
+        for (const key of ["IS", "SOB", "STR", "NAD"]) {
+          const rank = teamsSel[key] || "NET";
+          teamsState[key] = {
+            unlocked: rank !== "NET",
+            rank: rank === "KOM" ? null : rank,
+            is_leader: rank === "KOM"
+          };
+        }
+
+        const islandsUnlocked = Object.entries(sel.islands || {})
+          .filter(([, active]) => Boolean(active))
+          .map(([key]) => key);
+
+        return {
+          user_id: userId,
+          youth_unlocked: Array.isArray(sel.youthSquads) ? sel.youthSquads : [],
+          youth_bingo_done: Boolean(sel.youthBingo),
+          teams_state: teamsState,
+          islands_unlocked: islandsUnlocked,
+          approved_youth_url: approvedUrls.youth || null,
+          approved_teams_url: approvedUrls.teams || null,
+          approved_islands_url: approvedUrls.islands || null,
+          updated_at: new Date().toISOString()
+        };
+      }
+
       function populateMedalSelect() {
         const sel = document.getElementById("mod-medal-select");
         const onlyNonSelf = document.getElementById("mod-only-non-self")?.checked ?? true;
@@ -264,7 +316,8 @@
           ...avatars.map((x) => x.user_id)
         ]);
 
-        await renderModerationTab(pearlLogs, progLogs, avatars);
+        const boardReqs = reqs.filter(isStatusBoardRequest);
+        await renderModerationTab(pearlLogs, progLogs, avatars, boardReqs);
         renderMedalsTab(reqs.filter(isMedalRequest));
         renderPurchasesTab(reqs.filter(isPurchaseRequest));
 
@@ -272,7 +325,51 @@
         setStatus(errs.length ? `Часть очередей не загрузилась: ${errs[0].message}` : "");
       }
 
-      async function renderModerationTab(pearlLogs, progLogs, avatars) {
+      async function renderStatusBoardRequests(rows) {
+        if (!rows.length) {
+          return '<p class="empty-note">Нет заявок на обновление досок статуса.</p>';
+        }
+
+        const cards = await Promise.all(rows.map(async (r) => {
+          const uid = r.user_id || r.player_id;
+          const payload = r.payload || {};
+          const bucket = payload.pending_bucket || STATUS_PENDING_BUCKET;
+          const paths = payload.pending_paths || {};
+
+          const items = await Promise.all(BOARD_BRANCHES.map(async (branch) => {
+            const path = paths[branch];
+            if (!path) return "";
+            const { data: signed } = await sb.storage.from(bucket).createSignedUrl(path, 3600);
+            const url = signed?.signedUrl || "";
+            return `
+              <div class="board-thumb-item">
+                ${url ? `<img src="${esc(url)}" alt="${esc(branch)}" />` : ""}
+                ${url
+                  ? `<a class="btn-reject" href="${esc(url)}" download="${esc(`${uid}_${branch}.png`)}">Скачать ${esc(branch)}</a>`
+                  : `<span class="queue-meta">${esc(path)}</span>`}
+              </div>
+            `;
+          }));
+
+          return `
+            <div class="queue-card">
+              <div style="flex:1 1 420px;min-width:0;">
+                <strong>${esc(playerLabel(uid))}</strong> · доски статуса
+                <div class="queue-meta">${esc(r.note || r.item_title || "")}</div>
+                <div class="board-thumbs">${items.join("")}</div>
+              </div>
+              <div class="queue-actions">
+                <button type="button" class="btn-approve" data-act="board-ok" data-id="${esc(r.id)}">Одобрить</button>
+                <button type="button" class="btn-reject" data-act="board-no" data-id="${esc(r.id)}">Отклонить</button>
+              </div>
+            </div>
+          `;
+        }));
+
+        return cards.join("");
+      }
+
+      async function renderModerationTab(pearlLogs, progLogs, avatars, boardReqs) {
         const box = document.getElementById("tab-moderation");
 
         const playerOpts = allProfiles.map((p) => {
@@ -321,6 +418,8 @@
             </div>
           </div>
         `;
+
+        const boardHtml = await renderStatusBoardRequests(boardReqs);
 
         const pearlHtml = pearlLogs.length
           ? pearlLogs.map((r) => `
@@ -377,6 +476,8 @@
         const avHtml = avCards.length ? avCards.join("") : '<p class="empty-note">Нет аватарок на проверке.</p>';
         box.innerHTML = `
           ${grantHtml}
+          <h3 class="queue-section-title">Доски статусов</h3>
+          ${boardHtml}
           <h3 class="queue-section-title">Отписи (ресурсы / жемчуг)</h3>
           ${pearlHtml}
           <h3 class="queue-section-title">Прогресс медалей</h3>
@@ -507,7 +608,63 @@
         const path = actBtn.dataset.path || "";
 
         try {
-          if (act === "prog-ok" || act === "prog-no") {
+          if (act === "board-ok" || act === "board-no") {
+            const { data: reqRow, error: fetchErr } = await sb
+              .from("requests")
+              .select("*")
+              .eq("id", id)
+              .single();
+            if (fetchErr || !reqRow) throw fetchErr || new Error("Заявка не найдена");
+
+            const uid = reqRow.user_id || reqRow.player_id;
+            const payload = reqRow.payload || {};
+            const pendingBucket = payload.pending_bucket || STATUS_PENDING_BUCKET;
+            const pendingPaths = payload.pending_paths || {};
+
+            if (act === "board-ok") {
+              const approvedUrls = {};
+              for (const branch of BOARD_BRANCHES) {
+                const pendingPath = pendingPaths[branch];
+                if (!pendingPath) continue;
+                const { data: blob, error: dlErr } = await sb.storage.from(pendingBucket).download(pendingPath);
+                if (dlErr || !blob) throw dlErr || new Error(`Не удалось скачать ${branch}`);
+
+                const targetPath = `${uid}/${branch}.png`;
+                const { error: upErr } = await sb.storage
+                  .from(STATUS_APPROVED_BUCKET)
+                  .upload(targetPath, blob, { upsert: true, contentType: "image/png" });
+                if (upErr) throw upErr;
+
+                const { data: pub } = sb.storage.from(STATUS_APPROVED_BUCKET).getPublicUrl(targetPath);
+                approvedUrls[branch] = pub?.publicUrl || "";
+              }
+
+              const statusPayload = selectionToPlayerStatuses(uid, payload.selection, approvedUrls);
+              const { error: stErr } = await sb
+                .from("player_statuses")
+                .upsert(statusPayload, { onConflict: "user_id" });
+              if (stErr) throw stErr;
+
+              const { error: updErr } = await sb.from("requests").update({
+                status: "approved",
+                reviewed_by: user.id,
+                reviewed_at: new Date().toISOString()
+              }).eq("id", id);
+              if (updErr) throw updErr;
+            } else {
+              const { error: updErr } = await sb.from("requests").update({
+                status: "rejected",
+                reviewed_by: user.id,
+                reviewed_at: new Date().toISOString()
+              }).eq("id", id);
+              if (updErr) throw updErr;
+            }
+
+            const toRemove = BOARD_BRANCHES.map((b) => pendingPaths[b]).filter(Boolean);
+            if (toRemove.length) {
+              await sb.storage.from(pendingBucket).remove(toRemove).catch(() => {});
+            }
+          } else if (act === "prog-ok" || act === "prog-no") {
             const rpc = act === "prog-ok" ? "approve_medal_progress_log" : "reject_medal_progress_log";
             const { error } = await sb.rpc(rpc, { p_log_id: Number(id) });
             if (error) throw error;
