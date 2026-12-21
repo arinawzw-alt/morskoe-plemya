@@ -21,8 +21,10 @@
     ["resource_medals", "Ресурсы"],
     ["req_step_medals", "Требования (степенные)"],
     ["non_degree", "Нестепенные"],
-    ["event_medals", "Событийные (скрыты в каталоге)"],
-    ["archive_medals", "Архивные (скрыты от игроков)"]
+    ["squad_medals", "Отрядные"],
+    ["merit_medals", "За заслуги перед племенем"],
+    ["event_medals", "Ивенты"],
+    ["archive_medals", "Архив"]
   ];
 
   const BUCKET_CANDIDATES = ["medals", "medal-icons", "medal_icons", "images", "public", "avatars"];
@@ -186,10 +188,8 @@
     if (!archive) {
       targetGroup = mem[codeStr] || "team_medals";
       delete mem[codeStr];
-    } else {
-      if (medal.group_key && medal.group_key !== "archive_medals") {
-        mem[codeStr] = medal.group_key;
-      }
+    } else if (medal.group_key && medal.group_key !== "archive_medals") {
+      mem[codeStr] = medal.group_key;
     }
     saveArchiveMap(mem);
 
@@ -261,7 +261,7 @@
                 <div>
                   <strong>${esc(r.label || "Правило")}</strong>
                   <span class="muted">· ${esc(r.points ?? 0)} / ${esc(r.unit || "шт.")}</span>
-                  ${r.is_self_report ? `<span class="muted">· самоотпись</span>` : ""}
+                  ${r.is_self_report ? `<span class="muted">· самоотпись</span>` : `<span class="muted">· командир</span>`}
                 </div>
                 <button type="button" class="subtab-btn btn-sm" data-del-rule-id="${esc(r.id)}">Удалить</button>
               </div>
@@ -327,7 +327,7 @@
           <div style="display:flex;flex-wrap:wrap;gap:14px;grid-column:1 / -1;align-items:center;">
             <label class="rule-row" style="margin:0;">
               <input type="checkbox" id="me-self-report" ${selfRep ? "checked" : ""} />
-              <span>Разрешить отпись (self_reportable)</span>
+              <span>Игрок может отписывать сам (self_reportable)</span>
             </label>
             <label class="rule-row" style="margin:0;">
               <input type="checkbox" id="me-req-no-prog" ${reqNoProg ? "checked" : ""} />
@@ -341,7 +341,7 @@
               m
                 ? isArchived
                   ? `<button type="button" class="subtab-btn" id="me-unarchive-btn">Вернуть из архива</button>`
-                  : `<button type="button" class="subtab-btn" id="me-archive-btn">В архив (скрыть)</button>`
+                  : `<button type="button" class="subtab-btn" id="me-archive-btn">В архив</button>`
                 : ""
             }
             ${
