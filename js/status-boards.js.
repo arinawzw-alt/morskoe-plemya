@@ -28,166 +28,166 @@
         { id: "KOM", label: "командир" }
       ],
       items: [
-        { id: "IS", label: "Исследователи", prefix: "DOSKA_IS_" },
-        { id: "SOB", label: "Собиратели", prefix: "DOSKA_SOB_" },
-        { id: "STR", label: "Стражи", prefix: "DOSKA_STR_" },
-        { id: "NAD", label: "Надежды", prefix: "DOSKA_NAD_" }
+        { id: "IS", label: "Исследователи", prefix: "DOSKA_IS" },
+        { id: "SOB", label: "Собиратели", prefix: "DOSKA_SOB" },
+        { id: "STR", label: "Стражи", prefix: "DOSKA_STR" },
+        { id: "NAD", label: "Надзиратели", prefix: "DOSKA_NAD" }
       ]
     },
     islands: {
       title: "Острова",
       base: `${BOARD_BASE}/DOSKA_OSTROVA.png`,
       items: [
-        { id: "BOM", label: "Боевой остров", yes: "DOSKA_BOM_ES.png", no: "DOSKA_BOM_NO.png" },
-        { id: "OPA", label: "Остров Памяти", yes: "DOSKA_OPA_ES.png", no: "DOSKA_OPA_NO.png" },
-        { id: "OPO", label: "Остров Порядка", yes: "DOSKA_OPO_ES.png", no: "DOSKA_OPO_NO.png" },
-        { id: "UN", label: "Остров Юности", yes: "DOSKA_UN_ES.png", no: "DOSKA_UN_NO.png" },
-        { id: "VES", label: "Остров Веселья", yes: "DOSKA_VES_ES.png", no: "DOSKA_VES_NO.png" }
+        { id: "BOM", label: "Бомбей", yes: "DOSKA_BOM_ES.png", no: "DOSKA_BOM_NO.png" },
+        { id: "OPA", label: "Опал", yes: "DOSKA_OPA_ES.png", no: "DOSKA_OPA_NO.png" },
+        { id: "OPO", label: "Опора", yes: "DOSKA_OPO_ES.png", no: "DOSKA_OPO_NO.png" },
+        { id: "UN", label: "Юность", yes: "DOSKA_UN_ES.png", no: "DOSKA_UN_NO.png" },
+        { id: "VES", label: "Весна", yes: "DOSKA_VES_ES.png", no: "DOSKA_VES_NO.png" }
       ]
     }
   };
 
   function loadImage(src) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = "anonymous";
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error(`Не загрузилось: ${src}`));
+      img.onload = () => resolve({ ok: true, img, src });
+      img.onerror = () => resolve({ ok: false, img: null, src });
       img.src = src;
     });
   }
 
-  function createFallbackBoard(label = "Доска") {
-    const width = 600;
-    const height = 140;
+  function canvasToBlob(canvas) {
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve(blob || null), "image/png");
+    });
+  }
+
+  function createFallbackCanvas(width, height, text) {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
-
-    ctx.fillStyle = "#f4eaf0";
+    ctx.fillStyle = "#fff1f5";
     ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = "#d3a8bd";
+    ctx.strokeStyle = "#f0d4df";
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, width - 2, height - 2);
-
-    ctx.fillStyle = "#6c4a5c";
-    ctx.font = "600 16px sans-serif";
+    ctx.fillStyle = "#7a5c68";
+    ctx.font = "14px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${label}: слои в ./doski/ ещё не загружены`, width / 2, height / 2);
-
-    return { canvas, blob: null, width, height, fallback: true };
+    ctx.fillText(text, width / 2, height / 2);
+    return canvas;
   }
 
-  function getBoardLayers(selection) {
-    const youthSquads = Array.isArray(selection?.youthSquads) ? selection.youthSquads : [];
-    const youthBingo = Boolean(selection?.youthBingo);
-    const teams = selection?.teams || {};
-    const islands = selection?.islands || {};
-
-    const youth = [
-      STATUS_CONFIG.youth.base,
-      ...youthSquads
-        .map((id) => STATUS_CONFIG.youth.squads.find((s) => s.id === id))
-        .filter(Boolean)
-        .map((s) => `${BOARD_BASE}/${s.file}`),
-      youthBingo ? STATUS_CONFIG.youth.bingo.yes : STATUS_CONFIG.youth.bingo.no
-    ];
-
-    const teamsLayers = [
-      STATUS_CONFIG.teams.base,
-      ...STATUS_CONFIG.teams.items.map((item) => {
-        const rank = teams[item.id] || "NET";
-        return `${BOARD_BASE}/${item.prefix}${rank}.png`;
-      })
-    ];
-
-    const islandsLayers = [
-      STATUS_CONFIG.islands.base,
-      ...STATUS_CONFIG.islands.items.map((item) => {
-        const active = Boolean(islands[item.id]);
-        return `${BOARD_BASE}/${active ? item.yes : item.no}`;
-      })
-    ];
-
-    return { youth, teams: teamsLayers, islands: islandsLayers };
-  }
-
-  async function renderBoardFromLayers(layerUrls, fallbackLabel = "Доска") {
-    if (!Array.isArray(layerUrls) || !layerUrls.length) {
-      return createFallbackBoard(fallbackLabel);
+  async function composeLayers(title, baseUrl, layerUrls) {
+    const baseRes = await loadImage(baseUrl);
+    if (!baseRes.ok) {
+      const canvas = createFallbackCanvas(520, 120, `Нет базового файла: ${baseUrl}`);
+      return { canvas, blob: null, width: canvas.width, height: canvas.height, fallback: true };
     }
-
-    let baseImg;
-    try {
-      baseImg = await loadImage(layerUrls[0]);
-    } catch (_) {
-      return createFallbackBoard(fallbackLabel);
-    }
-
-    const width = baseImg.naturalWidth || 600;
-    const height = baseImg.naturalHeight || 140;
 
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = baseRes.img.naturalWidth || 520;
+    canvas.height = baseRes.img.naturalHeight || 120;
     const ctx = canvas.getContext("2d");
+    ctx.drawImage(baseRes.img, 0, 0, canvas.width, canvas.height);
 
-    ctx.drawImage(baseImg, 0, 0, width, height);
-
-    for (let i = 1; i < layerUrls.length; i += 1) {
-      try {
-        const layerImg = await loadImage(layerUrls[i]);
-        ctx.drawImage(layerImg, 0, 0, width, height);
-      } catch (_) {
-        // Пропускаем отсутствующий слой, чтобы сборка не падала целиком
+    let missingCount = 0;
+    for (const url of layerUrls) {
+      const layerRes = await loadImage(url);
+      if (layerRes.ok && layerRes.img) {
+        ctx.drawImage(layerRes.img, 0, 0, canvas.width, canvas.height);
+      } else {
+        missingCount += 1;
+        console.warn(`[StatusBoards] Не найден слой (${title}): ${url}`);
       }
     }
 
-    let blob = null;
-    try {
-      blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-    } catch (_) {
-      blob = null;
+    const blob = await canvasToBlob(canvas);
+    return {
+      canvas,
+      blob,
+      width: canvas.width,
+      height: canvas.height,
+      fallback: missingCount > 0 || !blob
+    };
+  }
+
+  async function renderYouthBoard(selection) {
+    const cfg = STATUS_CONFIG.youth;
+    const selected = new Set(Array.isArray(selection?.youthSquads) ? selection.youthSquads : []);
+    const layers = [];
+
+    for (const sq of cfg.squads) {
+      if (selected.has(sq.id)) layers.push(`${BOARD_BASE}/${sq.file}`);
+    }
+    layers.push(selection?.youthBingo ? cfg.bingo.yes : cfg.bingo.no);
+
+    return composeLayers(cfg.title, cfg.base, layers);
+  }
+
+  async function renderTeamsBoard(selection) {
+    const cfg = STATUS_CONFIG.teams;
+    const teamsState = selection?.teams || {};
+    const layers = [];
+
+    for (const item of cfg.items) {
+      const rank = teamsState[item.id] || "NET";
+      layers.push(`${BOARD_BASE}/${item.prefix}_${rank}.png`);
     }
 
-    return { canvas, blob, width, height, fallback: false };
+    return composeLayers(cfg.title, cfg.base, layers);
+  }
+
+  async function renderIslandsBoard(selection) {
+    const cfg = STATUS_CONFIG.islands;
+    const islandsState = selection?.islands || {};
+    const layers = [];
+
+    for (const item of cfg.items) {
+      const unlocked = Boolean(islandsState[item.id]);
+      layers.push(`${BOARD_BASE}/${unlocked ? item.yes : item.no}`);
+    }
+
+    return composeLayers(cfg.title, cfg.base, layers);
   }
 
   async function renderAllBoards(selection) {
-    const layers = getBoardLayers(selection);
     const [youth, teams, islands] = await Promise.all([
-      renderBoardFromLayers(layers.youth, STATUS_CONFIG.youth.title),
-      renderBoardFromLayers(layers.teams, STATUS_CONFIG.teams.title),
-      renderBoardFromLayers(layers.islands, STATUS_CONFIG.islands.title)
+      renderYouthBoard(selection),
+      renderTeamsBoard(selection),
+      renderIslandsBoard(selection)
     ]);
     return { youth, teams, islands };
   }
 
   function formatRequestText({ name, catwarId, teams, islands }) {
-    const teamsParts = STATUS_CONFIG.teams.items
+    const rankMap = new Map(STATUS_CONFIG.teams.ranks.map((r) => [r.id, r.label]));
+    const activeTeams = STATUS_CONFIG.teams.items
       .map((item) => {
         const rankId = teams?.[item.id] || "NET";
         if (rankId === "NET") return null;
-        const rankLabel = STATUS_CONFIG.teams.ranks.find((r) => r.id === rankId)?.label || rankId;
-        return `${item.label} - ${rankLabel}`;
+        return `${item.label} — ${rankMap.get(rankId) || rankId}`;
       })
       .filter(Boolean);
 
-    const islandsParts = STATUS_CONFIG.islands.items
+    const activeIslands = STATUS_CONFIG.islands.items
       .filter((item) => Boolean(islands?.[item.id]))
       .map((item) => item.label);
 
-    const teamsText = teamsParts.length ? teamsParts.join(", ") : "нет";
-    const islandsText = islandsParts.length ? islandsParts.join(", ") : "нет";
-    return `Я, ${name || "Игрок"}, (${catwarId || "—"}), прошу обновить информацию в статусе. Команды: ${teamsText}. Острова: ${islandsText}.`;
+    const teamsPart = activeTeams.length ? activeTeams.join(", ") : "нет";
+    const islandsPart = activeIslands.length ? activeIslands.join(", ") : "нет";
+
+    return `Заявка от ${name || "Игрок"} (ID: ${catwarId || "—"}). Команды: ${teamsPart}. Острова: ${islandsPart}.`;
   }
 
   window.StatusBoards = {
     config: STATUS_CONFIG,
-    getBoardLayers,
-    renderBoardFromLayers,
+    renderYouthBoard,
+    renderTeamsBoard,
+    renderIslandsBoard,
     renderAllBoards,
     formatRequestText
   };
