@@ -5,12 +5,7 @@ const MP_EDIT_MODE_KEY = "mp_edit_mode";
 const MP_PROFILE_PLAIN_KEY = "mp_profile_plain";
 
 const STAFF_ROLES = new Set([
-  "admin",
-  "создатель",
-  "хранитель моря",
-  "командир",
-  "глава",
-  "ответственный"
+  "создатель"
 ]);
 
 function normalizePortalRole(role) {
@@ -20,6 +15,9 @@ function normalizePortalRole(role) {
 function isStaffRole(role) {
   return STAFF_ROLES.has(normalizePortalRole(role));
 }
+
+window.STAFF_ROLES = STAFF_ROLES;
+window.isStaffRole = isStaffRole;
 
 window.isEditMode = function () {
   return localStorage.getItem(MP_EDIT_MODE_KEY) === "1";
@@ -143,7 +141,12 @@ function renderShell(activePage) {
   }
 
   if (footer) {
-    footer.innerHTML = `<div class="ocean-help">ОКЕАН ПОМОГИ</div>`;
+    footer.innerHTML = `
+      <div class="ocean-help">ОКЕАН ПОМОГИ</div>
+      <div class="muted" style="margin-top:8px;font-size:0.84rem;">
+        Сайт создан Лавиной · при поддержке Океана и Малого круга · дизайн разрабатывал Карп · верил в нас Вереск
+      </div>
+    `;
   }
 }
 
