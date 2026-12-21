@@ -163,7 +163,7 @@
 
       <div class="profile-card-grid">
         <div>
-          <img id="profile-avatar" class="avatar-100x150" src="./avatars/default.png" alt="Иконка игрока 100x150" onerror="this.style.background='#ffe8f2'" />
+          <img id="profile-avatar" class="avatar-100x150" alt="Иконка игрока 100x150" style="background:#ffe8f2;" />
           <div class="profile-box" style="margin-top:10px;">
             <label for="avatar-file">Аватарка на проверку (до 1 МБ)</label>
             <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" />
@@ -320,6 +320,7 @@
       rejected: "отклонена"
     };
     const PENDING_BUCKET = "status-boards-pending";
+    const BOARD_KEYS = ["youth", "teams", "islands"];
 
     function esc(v) {
       if (typeof window.escapeHtml === "function") return window.escapeHtml(v);
@@ -352,7 +353,7 @@
 
     function buildPickerControls(initialSelection) {
       const cfg = window.StatusBoards?.config;
-      if (!cfg) return;
+      if (!cfg) return false;
 
       const youthWrap = document.getElementById("youth-squads-list");
       const youthSet = new Set(initialSelection?.youthSquads || []);
@@ -387,6 +388,7 @@
           <span>${esc(item.label)}</span>
         </label>
       `).join("");
+      return true;
     }
 
     function readPickerSelection() {
@@ -427,18 +429,21 @@
 
     async function renderBoardsIntoContainers(selection, targets, approvedUrls) {
       const sbApi = window.StatusBoards;
-      if (!sbApi) return null;
+      if (!sbApi?.renderAllBoards) return null;
 
       const rendered = await sbApi.renderAllBoards(selection);
-      const keys = ["youth", "teams", "islands"];
-
-      for (const k of keys) {
+      for (const k of BOARD_KEYS) {
         const wrap = document.getElementById(targets[k].wrapId);
         const meta = document.getElementById(targets[k].metaId);
         if (!wrap) continue;
 
         const item = rendered[k];
-        if (meta) meta.textContent = `${item.width}×${item.height}`;
+        if (!item) continue;
+
+        if (meta) {
+          const tag = item.fallback ? " (нет PNG)" : "";
+          meta.textContent = `${item.width}×${item.height}${tag}`;
+        }
 
         const approvedUrl = approvedUrls?.[k];
         if (approvedUrl) {
@@ -514,8 +519,10 @@
           : "VK не указан";
 
         if (p.avatar_url) {
+          const avatarEl = document.getElementById("profile-avatar");
           const sep = p.avatar_url.includes("?") ? "&" : "?";
-          document.getElementById("profile-avatar").src = `${p.avatar_url}${sep}v=${Date.now()}`;
+          avatarEl.src = `${p.avatar_url}${sep}v=${Date.now()}`;
+          avatarEl.style.background = "";
         }
 
         const qStatus = p.quote_status || "none";
@@ -538,7 +545,7 @@
       }
 
       const initialSelection = selectionFromStatusRow(statusRow);
-      buildPickerControls(initialSelection);
+      const boardsReady = buildPickerControls(initialSelection);
 
       const approvedUrls = {
         youth: statusRow?.approved_youth_url || "",
@@ -548,17 +555,26 @@
       document.getElementById("board-sync-badge").textContent =
         (approvedUrls.youth || approvedUrls.teams || approvedUrls.islands) ? "одобрено" : "автосборка";
 
-      await renderBoardsIntoContainers(initialSelection, {
-        youth: { wrapId: "board-youth-wrap", metaId: "board-youth-meta" },
-        teams: { wrapId: "board-teams-wrap", metaId: "board-teams-meta" },
-        islands: { wrapId: "board-islands-wrap", metaId: "board-islands-meta" }
-      }, approvedUrls);
+      if (boardsReady) {
+        await renderBoardsIntoContainers(initialSelection, {
+          youth: { wrapId: "board-youth-wrap", metaId: "board-youth-meta" },
+          teams: { wrapId: "board-teams-wrap", metaId: "board-teams-meta" },
+          islands: { wrapId: "board-islands-wrap", metaId: "board-islands-meta" }
+        }, approvedUrls);
+      } else {
+        document.getElementById("board-sync-badge").textContent = "нет status-boards.js";
+      }
 
       const modal = document.getElementById("status-request-modal");
       const previewText = document.getElementById("req-status-preview");
       let latestRendered = null;
 
       const refreshModalPreview = async () => {
+        const msg = document.getElementById("status-request-msg");
+        if (!window.StatusBoards?.renderAllBoards || !window.StatusBoards?.formatRequestText) {
+          if (msg) msg.textContent = "Скрипт ./js/status-boards.js не загрузился.";
+          return null;
+        }
         const sel = readPickerSelection();
         const name = (document.getElementById("profile-name")?.value || p?.nickname || user?.email || "Игрок").trim();
         const catwarId = (document.getElementById("profile-cwid")?.value || p?.catwar_id || "—").trim();
@@ -573,6 +589,7 @@
           teams: { wrapId: "preview-teams-wrap", metaId: "preview-teams-size" },
           islands: { wrapId: "preview-islands-wrap", metaId: "preview-islands-size" }
         });
+        return latestRendered;
       };
 
       document.getElementById("open-status-modal-btn")?.addEventListener("click", async () => {
@@ -604,45 +621,63 @@
 
       document.getElementById("submit-status-request-btn")?.addEventListener("click", async () => {
         const msg = document.getElementById("status-request-msg");
+        const btn = document.getElementById("submit-status-request-btn");
         if (!sb || !user) {
           msg.textContent = "Сначала войдите в аккаунт.";
           return;
         }
-        msg.textContent = "Собираем PNG и загружаем...";
-        const sel = readPickerSelection();
-        const built = latestRendered || await window.StatusBoards.renderAllBoards(sel);
-        const stamp = Date.now();
-        const pendingPaths = {};
-
-        for (const key of ["youth", "teams", "islands"]) {
-          const blob = built[key]?.blob;
-          if (!blob) continue;
-          const path = `${user.id}/${stamp}_${key}.png`;
-          const { error: upErr } = await sb.storage
-            .from(PENDING_BUCKET)
-            .upload(path, blob, { upsert: false, contentType: "image/png" });
-          if (upErr) {
-            msg.textContent = `Ошибка загрузки (${key}): ${upErr.message}`;
-            return;
-          }
-          pendingPaths[key] = path;
+        if (!window.StatusBoards?.renderAllBoards) {
+          msg.textContent = "Скрипт ./js/status-boards.js не загрузился.";
+          return;
         }
 
-        const { error: dbErr } = await sb.from("requests").insert({
-          kind: "status_update",
-          type: "status_update",
-          status: "pending",
-          user_id: user.id,
-          item_title: "Обновление досок статуса",
-          note: previewText.value,
-          payload: {
-            selection: sel,
-            pending_bucket: PENDING_BUCKET,
-            pending_paths: pendingPaths
-          }
-        });
+        btn.disabled = true;
+        msg.textContent = "Собираем PNG и загружаем...";
 
-        msg.textContent = dbErr ? `Ошибка заявки: ${dbErr.message}` : "Доски и заявка отправлены на модерацию.";
+        try {
+          const sel = readPickerSelection();
+          const built = await window.StatusBoards.renderAllBoards(sel);
+          latestRendered = built;
+
+          const broken = BOARD_KEYS.filter((k) => !built?.[k]?.blob || built?.[k]?.fallback);
+          if (broken.length) {
+            msg.textContent = `Не удалось собрать PNG (${broken.join(", ")}). Проверьте файлы в ./doski/.`;
+            return;
+          }
+
+          const stamp = Date.now();
+          const pendingPaths = {};
+
+          for (const key of BOARD_KEYS) {
+            const path = `${user.id}/${stamp}_${key}.png`;
+            const { error: upErr } = await sb.storage
+              .from(PENDING_BUCKET)
+              .upload(path, built[key].blob, { upsert: false, contentType: "image/png" });
+            if (upErr) {
+              msg.textContent = `Ошибка загрузки (${key}): ${upErr.message}`;
+              return;
+            }
+            pendingPaths[key] = path;
+          }
+
+          const { error: dbErr } = await sb.from("requests").insert({
+            kind: "status_update",
+            type: "status_update",
+            status: "pending",
+            user_id: user.id,
+            item_title: "Обновление досок статуса",
+            note: previewText.value,
+            payload: {
+              selection: sel,
+              pending_bucket: PENDING_BUCKET,
+              pending_paths: pendingPaths
+            }
+          });
+
+          msg.textContent = dbErr ? `Ошибка заявки: ${dbErr.message}` : "Доски и заявка отправлены на модерацию.";
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       document.getElementById("save-profile-btn").addEventListener("click", async () => {
