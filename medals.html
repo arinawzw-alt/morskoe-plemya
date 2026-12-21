@@ -173,6 +173,21 @@
       min-height: 32px;
       align-items: center;
     }
+    .quick-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .medal-card-claimable {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .search-mark {
+      background: color-mix(in srgb, var(--accent) 28%, transparent);
+      border-radius: 4px;
+      padding: 0 2px;
+    }
     .btn-sm {
       padding: 6px 12px;
       font-size: 0.84rem;
@@ -286,6 +301,11 @@
         </div>
       </div>
 
+      <div class="quick-filters" id="quick-filter-toggles">
+        <button type="button" class="subtab-btn btn-sm" data-quick="claimable">Готовы к запросу</button>
+        <button type="button" class="subtab-btn btn-sm" data-quick="owned">Мои медали</button>
+        <button type="button" class="subtab-btn btn-sm" data-quick="self">Есть самоотпись</button>
+      </div>
       <div class="subtabs" id="group-filter-tabs" style="margin:0;">
         <button type="button" class="subtab-btn active" data-group="all">Все</button>
         <button type="button" class="subtab-btn" data-group="team_medals">Командные</button>
@@ -325,6 +345,7 @@
         <span>Итого к начислению:</span>
         <span id="report-delta-label">+0</span>
       </div>
+      <div class="muted" id="report-tier-hint" style="font-size:0.84rem;margin:-4px 0 10px;"></div>
       <input id="report-delta" type="hidden" value="0" />
       <input id="report-kind" type="hidden" value="medal_progress" />
 
@@ -391,6 +412,7 @@
       sectionSettings: (typeof window.getMedalSectionSettings === "function" ? window.getMedalSectionSettings() : {}),
       pendingRequestsCount: 0,
       activeGroup: "all",
+      quickFilter: "",
       searchQuery: "",
       activeMedalCode: null,
       loadError: "",
@@ -405,6 +427,15 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function highlightText(text, query) {
+      const raw = String(text ?? "");
+      const q = String(query || "").trim();
+      if (!q) return safeEscapeHtml(raw);
+      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`(${escaped})`, "gi");
+      return safeEscapeHtml(raw).replace(re, `<mark class="search-mark">$1</mark>`);
     }
 
     function degreePoints(degree) {
@@ -553,12 +584,15 @@
         : "";
       const editBtn = `<button type="button" class="subtab-btn btn-sm" data-edit-medal="${safeEscapeHtml(code)}" style="display:none;">Править</button>`;
 
+      const claimCls = canRequest ? " medal-card-claimable" : "";
+      const titleHtml = highlightText(m.title, state.searchQuery);
+      const descHtml = m.description ? highlightText(m.description, state.searchQuery) : "";
       return `
-        <article class="mini-card medal-card-clean" data-medal-code="${safeEscapeHtml(code)}">
+        <article class="mini-card medal-card-clean${claimCls}" data-medal-code="${safeEscapeHtml(code)}">
           <div>
             <img class="medal-card-img" src="${safeEscapeHtml(imgSrc)}" alt="" onerror="this.src='./medals/3265.png'" />
-            <div class="medal-card-title">${safeEscapeHtml(m.title)}</div>
-            ${m.description ? `<div class="medal-card-desc">${safeEscapeHtml(m.description)}</div>` : ""}
+            <div class="medal-card-title">${titleHtml}</div>
+            ${m.description ? `<div class="medal-card-desc">${descHtml}</div>` : ""}
             ${officerBadge}
           </div>
 
@@ -623,6 +657,15 @@
         if (!isEditor && !isSectionVisible(m.group_key)) return false;
         const groupMatch = state.activeGroup === "all" || m.group_key === state.activeGroup;
         if (!groupMatch) return false;
+        const code = String(m.code);
+        const owned = state.ownedMap.get(code) || [];
+        const prog = Number(state.progressMap.get(code) || 0);
+        const rules = state.rulesByMedal.get(code) || [];
+        const isArchive = m.group_key === "archive_medals" || Boolean(m.is_archived);
+        const canSelf = !isArchive && Boolean(m.self_reportable || rules.some((r) => r.is_self_report));
+        if (state.quickFilter === "claimable" && !canRequestMedal(m, prog, owned)) return false;
+        if (state.quickFilter === "owned" && !owned.length) return false;
+        if (state.quickFilter === "self" && !canSelf) return false;
         return matchesSearch(m, q);
       });
 
@@ -692,6 +735,24 @@
       const rounded = Math.round(total * 100) / 100;
       document.getElementById("report-delta").value = String(rounded);
       document.getElementById("report-delta-label").textContent = `+${rounded}`;
+      const hintEl = document.getElementById("report-tier-hint");
+      const m = state.medals.find((x) => String(x.code) === String(state.activeMedalCode));
+      if (hintEl && m) {
+        const curProg = Number(state.progressMap.get(String(m.code)) || 0) + rounded;
+        const tiers = [
+          ["III ст.", m.tier_3],
+          ["II ст.", m.tier_2],
+          ["I ст.", m.tier_1]
+        ].filter(([, v]) => v != null && Number(v) > 0);
+        if (tiers.length) {
+          const nextTier = tiers.find(([, v]) => curProg < Number(v));
+          hintEl.textContent = nextTier
+            ? `После начисления будет ~${curProg}. До ${nextTier[0]} не хватает ${Math.max(0, Number(nextTier[1]) - curProg)}.`
+            : `После начисления будет ~${curProg} — все пороги достигнуты.`;
+        } else {
+          hintEl.textContent = "";
+        }
+      }
     }
 
     function openReportModal(code) {
@@ -844,6 +905,16 @@
 
       document.addEventListener("portal:edit-mode-change", () => { syncEditorUi(); renderGrid(); });
       document.addEventListener("portal:sections-updated", (e) => { state.sectionSettings = e.detail || {}; renderGrid(); });
+
+      document.getElementById("quick-filter-toggles")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-quick]");
+        if (!btn) return;
+        const qk = btn.dataset.quick;
+        state.quickFilter = state.quickFilter === qk ? "" : qk;
+        document.querySelectorAll("#quick-filter-toggles .subtab-btn")
+          .forEach((b) => b.classList.toggle("active", b.dataset.quick === state.quickFilter));
+        renderGrid();
+      });
 
       document.getElementById("group-filter-tabs").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-group]");
