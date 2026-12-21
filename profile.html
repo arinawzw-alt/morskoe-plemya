@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
-  <script src="./js/status-boards.js"></script>
+  <script src="./status-boards.js?v=2"></script>
   <style>
     .profile-card-grid {
       display: grid;
@@ -463,14 +463,13 @@
 
       const { data: grants, error } = await sb
         .from("requests")
-        .select("target_id,status,created_at")
+        .select("target_id,status")
         .eq("user_id", targetUserId)
-        .eq("status", "approved")
-        .order("created_at", { ascending: false });
-      if (error) return;
+        .eq("status", "approved");
+      if (error || !grants?.length) return;
 
       const codes = [...new Set(
-        (grants || [])
+        grants
           .map((r) => String(r.target_id || "").trim())
           .filter((code) => /^\d+$/.test(code))
       )];
@@ -572,7 +571,7 @@
       const refreshModalPreview = async () => {
         const msg = document.getElementById("status-request-msg");
         if (!window.StatusBoards?.renderAllBoards || !window.StatusBoards?.formatRequestText) {
-          if (msg) msg.textContent = "Скрипт ./js/status-boards.js не загрузился.";
+          if (msg) msg.textContent = "Скрипт status-boards.js не загрузился.";
           return null;
         }
         const sel = readPickerSelection();
@@ -599,6 +598,9 @@
       });
 
       const closeModal = () => {
+        if (document.activeElement && modal.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
         modal.classList.remove("open");
         modal.setAttribute("aria-hidden", "true");
       };
@@ -627,7 +629,7 @@
           return;
         }
         if (!window.StatusBoards?.renderAllBoards) {
-          msg.textContent = "Скрипт ./js/status-boards.js не загрузился.";
+          msg.textContent = "Скрипт status-boards.js не загрузился.";
           return;
         }
 
