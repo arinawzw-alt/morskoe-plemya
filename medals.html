@@ -230,6 +230,20 @@
     </div>
   </div>
 
+  <div class="portal-modal" id="disabled-notice-modal" aria-hidden="true">
+    <div class="portal-modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="muted" id="disabled-notice-sub" style="font-size:0.85rem;">Медаль</div>
+          <h3 id="disabled-notice-title" style="margin:2px 0 0;">Отпись недоступна</h3>
+        </div>
+        <button type="button" class="subtab-btn" data-close-modal="disabled-notice-modal">×</button>
+      </div>
+      <div class="req-summary-box" id="disabled-notice-body"></div>
+      <button type="button" class="btn" id="disabled-notice-ok-btn">Понятно</button>
+    </div>
+  </div>
+
   <div class="portal-modal" id="request-modal" aria-hidden="true">
     <div class="portal-modal-card">
       <div class="modal-head">
@@ -405,7 +419,11 @@
 
     function applyUiCopyToDom() {
       const c = state.uiCopy || {};
-      document.getElementById("hero-report-btn").textContent = c.reportBtn || "Отписать";
+      const hero = state.medals.find((m) => String(m.code) === HERO_CODE);
+      const heroSelfAllowed = hero ? (hero.self_report_enabled !== false && !hero.is_archived) : true;
+      document.getElementById("hero-report-btn").textContent = heroSelfAllowed
+        ? (c.reportBtn || "Отписать")
+        : (c.disabledReportBtn || "Недоступно");
       document.getElementById("hero-request-btn").textContent = c.requestBtn || "Запросить";
       document.getElementById("report-modal-prefix").textContent = c.reportTitlePrefix || "Отпись и требования";
       document.getElementById("report-rules-hint").textContent = c.reportRulesHint || "Отметьте выполненные пункты и укажите количество:";
@@ -498,14 +516,19 @@
            </div>`
         : "";
 
-      const accrualMode = String(m.accrual_mode || (m.self_reportable ? "self_report" : "commander")).trim().toLowerCase();
-      const modeLabel = accrualMode === "island_head" ? "Глава острова" : accrualMode === "commander" ? "Командир" : accrualMode === "edit_only" ? "Ручная правка" : "";
+      const selfAllowed = !isArchive && (m.self_report_enabled !== false);
       const officerBadge = isArchive
         ? `<span class="medal-badge">Архив · не выдаётся</span>`
-        : (modeLabel ? `<span class="medal-badge">${safeEscapeHtml(modeLabel)}</span>` : "");
+        : (!selfAllowed ? `<span class="medal-badge">Ответственный</span>` : "");
 
-      const reportLabel = state.uiCopy.reportBtn || "Отписать";
+      const reportLabel = selfAllowed
+        ? (state.uiCopy.reportBtn || "Отписать")
+        : (state.uiCopy.disabledReportBtn || "Недоступно");
       const requestLabel = state.uiCopy.requestBtn || "Запросить";
+
+      const reportBtnHtml = selfAllowed
+        ? `<button type="button" class="btn btn-sm" data-open-report="${safeEscapeHtml(code)}">${safeEscapeHtml(reportLabel)}</button>`
+        : `<button type="button" class="subtab-btn btn-sm" data-open-disabled="${safeEscapeHtml(code)}">${safeEscapeHtml(reportLabel)}</button>`;
 
       return `
         <article class="mini-card medal-card-clean${canRequest ? " medal-card-claimable" : ""}" data-medal-code="${safeEscapeHtml(code)}">
@@ -524,7 +547,7 @@
           </div>
 
           <div class="medal-card-footer">
-            <button type="button" class="btn btn-sm" data-open-report="${safeEscapeHtml(code)}">${safeEscapeHtml(reportLabel)}</button>
+            ${reportBtnHtml}
             <button type="button" class="subtab-btn btn-sm" data-open-request="${safeEscapeHtml(code)}">${safeEscapeHtml(requestLabel)}</button>
           </div>
         </article>
@@ -578,10 +601,8 @@
         const owned = state.ownedMap.get(code) || [];
         const prog = Number(state.progressMap.get(code) || 0);
         const uniq = state.targetIdsByMedal.get(code) || [];
-        const rules = state.rulesByMedal.get(code) || [];
         const isArchive = m.group_key === "archive_medals" || Boolean(m.is_archived);
-        const accrualMode = String(m.accrual_mode || (m.self_reportable ? "self_report" : "commander")).trim().toLowerCase();
-        const canSelf = !isArchive && (accrualMode === "self_report" || Boolean(m.self_reportable) || rules.some((r) => r.is_self_report));
+        const canSelf = !isArchive && (m.self_report_enabled !== false);
         if (state.quickFilter === "claimable" && !canRequestMedal(m, prog, owned, uniq)) return false;
         if (state.quickFilter === "owned" && !owned.length) return false;
         if (state.quickFilter === "self" && !canSelf) return false;
@@ -634,9 +655,25 @@
       document.getElementById("report-delta-label").textContent = `+${rounded}`;
     }
 
+    function openDisabledModal(code) {
+      const m = state.medals.find((x) => String(x.code) === String(code));
+      const c = state.uiCopy || {};
+      closeAllModals();
+      document.getElementById("disabled-notice-sub").textContent = `${m?.title || "Медаль"} (#${code})`;
+      document.getElementById("disabled-notice-title").textContent = m?.disabled_notice_title || c.disabledTitle || "Отпись недоступна";
+      document.getElementById("disabled-notice-body").textContent = m?.disabled_notice_body || c.disabledBody || "Данные подаёт командир.";
+      document.getElementById("disabled-notice-ok-btn").textContent = m?.disabled_notice_btn || c.disabledBtn || "Понятно";
+      document.getElementById("disabled-notice-modal").classList.add("open");
+    }
+
     function openReportModal(code) {
       state.activeMedalCode = String(code);
       const m = state.medals.find((x) => String(x.code) === state.activeMedalCode);
+      const isArchive = m?.group_key === "archive_medals" || Boolean(m?.is_archived);
+      if (isArchive || m?.self_report_enabled === false) {
+        return openDisabledModal(code);
+      }
+
       closeAllModals();
       applyUiCopyToDom();
 
@@ -860,10 +897,13 @@
 
       document.getElementById("hero-report-btn").addEventListener("click", () => openReportModal(HERO_CODE));
       document.getElementById("hero-request-btn").addEventListener("click", () => openRequestModal(HERO_CODE));
+      document.getElementById("disabled-notice-ok-btn").addEventListener("click", closeAllModals);
 
       document.addEventListener("click", (e) => {
         const reportBtn = e.target.closest("[data-open-report]");
         if (reportBtn) return openReportModal(reportBtn.dataset.openReport);
+        const disabledBtn = e.target.closest("[data-open-disabled]");
+        if (disabledBtn) return openDisabledModal(disabledBtn.dataset.openDisabled);
         const requestBtn = e.target.closest("[data-open-request]");
         if (requestBtn) return openRequestModal(requestBtn.dataset.openRequest);
         const closeBtn = e.target.closest("[data-close-modal]");
