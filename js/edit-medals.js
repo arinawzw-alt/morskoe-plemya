@@ -357,6 +357,7 @@
     const selfRep = Boolean(m?.self_reportable);
     const reqNoProg = Boolean(m?.requestable_without_progress);
     const rules = m ? rulesMap.get(String(m.code)) || [] : [];
+    const accrualVal = m?.accrual_mode || (selfRep ? "self_report" : "commander");
     const sections = loadSectionSettings();
 
     const groupCounts = new Map();
@@ -517,10 +518,15 @@
 
               <div id="me-tier-warning" style="display:none;grid-column:1 / -1;padding:7px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--accent);color:var(--accent-dark);font-size:0.84rem;"></div>
 
-              <div style="display:flex;flex-wrap:wrap;gap:14px;grid-column:1 / -1;align-items:center;">
-                <label class="rule-row" style="margin:0;">
-                  <input type="checkbox" id="me-self-report" ${selfRep ? "checked" : ""} />
-                  <span>Самоотпись (вкл / выкл)</span>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;grid-column:1 / -1;align-items:center;">
+                <label style="margin:0;">
+                  Режим начисления / отписи
+                  <select id="me-accrual-mode">
+                    <option value="commander" ${accrualVal === "commander" ? "selected" : ""}>Начисления командиром</option>
+                    <option value="island_head" ${accrualVal === "island_head" ? "selected" : ""}>Начисления главой острова</option>
+                    <option value="self_report" ${accrualVal === "self_report" ? "selected" : ""}>Самостоятельная отпись</option>
+                    <option value="edit_only" ${accrualVal === "edit_only" ? "selected" : ""}>Оставить плашку для редактирования</option>
+                  </select>
                 </label>
                 <label class="rule-row" style="margin:0;">
                   <input type="checkbox" id="me-req-no-prog" ${reqNoProg ? "checked" : ""} />
@@ -552,9 +558,9 @@
               <div>
                 <img id="me-card-preview-img" class="medal-card-img" src="${esc(imgVal)}" alt="" onerror="this.src='./medals/3265.png'" />
                 <div id="me-card-preview-title" class="medal-card-title">${esc(titleVal || "Название медали")}</div>
-                <div id="me-card-preview-desc" class="medal-card-desc">${esc(descVal || "Краткое описание условий")}</div>
+                <div id="me-card-preview-desc" class="medal-card-desc" style="white-space:pre-line;text-align:left;">${esc(descVal || "Краткое описание условий")}</div>
                 <div id="me-card-preview-badge">
-                  ${isArchived ? `<span class="medal-badge">Архив · не выдаётся</span>` : (!selfRep ? `<span class="medal-badge">Ведёт командир / глава</span>` : "")}
+                  ${isArchived ? `<span class="medal-badge">Архив · не выдаётся</span>` : ""}
                 </div>
               </div>
               <div>
@@ -583,8 +589,18 @@
                   </div>
                   <label class="rule-row" style="margin:0;width:fit-content;">
                     <input type="checkbox" id="mr-self" checked />
-                    <span>Учитывать для самоотписи</span>
+                    <span>Учитывать для самостоятельной отписи</span>
                   </label>
+                  <div style="display:grid;gap:6px;padding:10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);">
+                    <label style="margin:0;">
+                      Добавить несколько пунктов с новой строки (например: мышник / травник / мховник)
+                      <textarea id="mr-bulk-lines" rows="3" placeholder="Мышник&#10;Травник&#10;Мховник"></textarea>
+                    </label>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                      <button type="button" class="subtab-btn btn-sm" id="mr-bulk-add-btn">+ Добавить строки</button>
+                      <button type="button" class="subtab-btn btn-sm" id="mr-split-desc-btn">Разбить описание медали на строки</button>
+                    </div>
+                  </div>
                 </div>
               `
               : `<div class="muted" style="font-size:0.88rem;">Сначала выберите медаль в выпадающем списке сверху или кликните «Править» на карточке.</div>`
@@ -625,7 +641,8 @@
       const title = document.getElementById("me-title")?.value?.trim() || "Название медали";
       const desc = document.getElementById("me-desc")?.value?.trim() || "Краткое описание условий";
       const img = document.getElementById("me-img")?.value?.trim() || "./medals/3265.png";
-      const selfChecked = Boolean(document.getElementById("me-self-report")?.checked);
+      const accrualModeLive = document.getElementById("me-accrual-mode")?.value || "commander";
+      const selfChecked = accrualModeLive === "self_report";
       const t3 = parseNullableNum(document.getElementById("me-t3")?.value);
       const t2 = parseNullableNum(document.getElementById("me-t2")?.value);
       const t1 = parseNullableNum(document.getElementById("me-t1")?.value);
@@ -779,7 +796,8 @@
         tier_3: t3,
         tier_2: t2,
         tier_1: t1,
-        self_reportable: Boolean(document.getElementById("me-self-report").checked),
+        accrual_mode: document.getElementById("me-accrual-mode")?.value || "commander",
+        self_reportable: (document.getElementById("me-accrual-mode")?.value || "commander") === "self_report",
         requestable_without_progress: Boolean(document.getElementById("me-req-no-prog").checked)
       };
 
@@ -789,6 +807,13 @@
         ? await sb.from("medals").update(payload).eq("code", m.code)
         : await sb.from("medals").insert(payload);
 
+      if (res.error && /accrual_mode/i.test(res.error.message)) {
+        const fallbackPayload = { ...payload };
+        delete fallbackPayload.accrual_mode;
+        res = m
+          ? await sb.from("medals").update(fallbackPayload).eq("code", m.code)
+          : await sb.from("medals").insert(fallbackPayload);
+      }
       if (res.error) {
         if (statusEl) statusEl.textContent = `Ошибка: ${res.error.message}`;
         showToast(`Ошибка сохранения: ${res.error.message}`);
@@ -879,6 +904,56 @@
         activeTab = "medal";
         renderPanel();
       });
+    });
+
+    const insertLinesAsRules = async (lines, points = 0, unit = "шт.", isSelf = true) => {
+      if (!m || !canEditMedals()) return;
+      const sb = window.portal?.supabase;
+      if (!sb || !lines.length) return;
+      const baseOrder = rules.length;
+      const rows = lines.map((label, idx) => ({
+        id: makeRuleId(m.code),
+        medal_code: String(m.code),
+        label,
+        points,
+        unit,
+        is_self_report: isSelf,
+        sort_order: baseOrder + idx + 1
+      }));
+      const { error } = await sb.from("medal_requirement_rules").insert(rows);
+      if (error) {
+        showToast(`Ошибка добавления строк: ${error.message}`);
+        return;
+      }
+      await refreshData();
+      renderPanel();
+      showToast(`Добавлено пунктов: ${rows.length}`);
+      document.dispatchEvent(new CustomEvent("portal:medals-updated"));
+    };
+
+    document.getElementById("mr-bulk-add-btn")?.addEventListener("click", async () => {
+      const raw = String(document.getElementById("mr-bulk-lines")?.value || "");
+      const lines = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+      const points = Number(document.getElementById("mr-points")?.value || 0);
+      const unit = String(document.getElementById("mr-unit")?.value || "шт.").trim() || "шт.";
+      const isSelf = Boolean(document.getElementById("mr-self")?.checked);
+      await insertLinesAsRules(lines, points, unit, isSelf);
+    });
+
+    document.getElementById("mr-split-desc-btn")?.addEventListener("click", async () => {
+      const rawDesc = String(m?.description || "");
+      const lines = rawDesc
+        .replace(/\r\n/g, "\n")
+        .split(/\n+|\s*[·•;]\s*|\s*\/\s*(?=[А-ЯЁA-Z])/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!lines.length) {
+        showToast("В описании медали нет строк для разбивки.");
+        return;
+      }
+      const isSelf = Boolean(document.getElementById("mr-self")?.checked);
+      await insertLinesAsRules(lines, 0, "шт.", isSelf);
     });
 
     document.getElementById("mr-add-btn")?.addEventListener("click", async () => {
