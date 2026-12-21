@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
-  <script src="./js/status-boards.js?v=3"></script>
+  <script src="./js/status-boards.js?v=4"></script>
   <style>
     .profile-card-grid {
       display: grid;
@@ -48,6 +48,33 @@
       border-radius: 16px;
       background: #fff8fa;
       border: 1px solid var(--border, #f0d4df);
+    }
+    .boards-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .boards-bottom-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+    .board-slot {
+      display: none;
+    }
+    .board-slot.has-content {
+      display: block;
+    }
+    .board-slot img,
+    .board-slot canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
     }
     .boards-stack {
       display: grid;
@@ -140,7 +167,7 @@
       margin-top: 8px;
     }
     .team-row select {
-      max-width: 145px;
+      max-width: 155px;
     }
   </style>
 </head>
@@ -150,14 +177,11 @@
     <div class="card">
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;">
         <h2 style="margin:0;">Профиль участника</h2>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-          <button type="button" class="btn" id="open-status-modal-btn">Запросить обновление статуса</button>
-          <div id="staff-plain-toggle-wrap" style="display:none;">
-            <label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-size:0.9rem;">
-              <input type="checkbox" id="plain-profile-toggle" style="width:auto;margin:0;" />
-              <span>Вид игрока</span>
-            </label>
-          </div>
+        <div id="staff-plain-toggle-wrap" style="display:none;">
+          <label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-size:0.9rem;">
+            <input type="checkbox" id="plain-profile-toggle" style="width:auto;margin:0;" />
+            <span>Вид игрока</span>
+          </label>
         </div>
       </div>
 
@@ -225,23 +249,16 @@
       </div>
 
       <div style="margin-top:20px;">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
           <div class="status-banners-title" style="margin:0;">Доски статусов</div>
-          <span id="board-sync-badge" class="badge">автосборка</span>
+          <button type="button" class="subtab-btn" id="open-status-modal-btn">Запросить статус</button>
         </div>
 
-        <div class="boards-stack" id="profile-boards-stack">
-          <div class="board-card">
-            <div class="board-card-head"><span>Остров Юности</span><span class="muted" id="board-youth-meta"></span></div>
-            <div class="board-preview-wrap" id="board-youth-wrap"></div>
-          </div>
-          <div class="board-card">
-            <div class="board-card-head"><span>Команды</span><span class="muted" id="board-teams-meta"></span></div>
-            <div class="board-preview-wrap" id="board-teams-wrap"></div>
-          </div>
-          <div class="board-card">
-            <div class="board-card-head"><span>Острова</span><span class="muted" id="board-islands-meta"></span></div>
-            <div class="board-preview-wrap" id="board-islands-wrap"></div>
+        <div class="boards-layout" id="profile-boards-stack">
+          <div class="board-slot" id="board-teams-wrap"></div>
+          <div class="boards-bottom-row">
+            <div class="board-slot" id="board-youth-wrap"></div>
+            <div class="board-slot" id="board-islands-wrap"></div>
           </div>
         </div>
       </div>
@@ -285,17 +302,17 @@
 
       <div style="margin-top:12px;">
         <label for="req-status-preview">Текст заявки</label>
-        <textarea id="req-status-preview" rows="2" readonly></textarea>
+        <textarea id="req-status-preview" rows="3" readonly></textarea>
       </div>
 
       <div class="boards-stack" style="margin-top:12px;">
         <div class="board-card">
-          <div class="board-card-head"><span>Превью: Остров Юности</span><span class="muted" id="preview-youth-size"></span></div>
-          <div class="board-preview-wrap" id="preview-youth-wrap"></div>
-        </div>
-        <div class="board-card">
           <div class="board-card-head"><span>Превью: Команды</span><span class="muted" id="preview-teams-size"></span></div>
           <div class="board-preview-wrap" id="preview-teams-wrap"></div>
+        </div>
+        <div class="board-card">
+          <div class="board-card-head"><span>Превью: Остров Юности</span><span class="muted" id="preview-youth-size"></span></div>
+          <div class="board-preview-wrap" id="preview-youth-wrap"></div>
         </div>
         <div class="board-card">
           <div class="board-card-head"><span>Превью: Острова</span><span class="muted" id="preview-islands-size"></span></div>
@@ -368,7 +385,8 @@
       const teamsWrap = document.getElementById("teams-picker-list");
       const teamsInit = initialSelection?.teams || {};
       teamsWrap.innerHTML = cfg.teams.items.map((item) => {
-        const cur = teamsInit[item.id] || "NET";
+        const rawCur = String(teamsInit[item.id] || "NET").toUpperCase();
+        const cur = rawCur === "UCH" ? "V" : rawCur === "ZAM" ? "MV" : rawCur;
         const opts = cfg.teams.ranks.map((r) =>
           `<option value="${esc(r.id)}" ${cur === r.id ? "selected" : ""}>${esc(r.label)}</option>`
         ).join("");
@@ -427,19 +445,25 @@
       };
     }
 
-    async function renderBoardsIntoContainers(selection, targets, approvedUrls) {
+    async function renderBoardsIntoContainers(selection, targets, approvedUrls, options = {}) {
       const sbApi = window.StatusBoards;
       if (!sbApi?.renderAllBoards) return null;
 
-      const rendered = await sbApi.renderAllBoards(selection);
+      const rendered = await sbApi.renderAllBoards(selection, options);
       for (const k of BOARD_KEYS) {
         const wrap = document.getElementById(targets[k].wrapId);
-        const meta = document.getElementById(targets[k].metaId);
+        const meta = targets[k].metaId ? document.getElementById(targets[k].metaId) : null;
         if (!wrap) continue;
 
         const item = rendered[k];
-        if (!item) continue;
+        if (!item || item.empty) {
+          wrap.innerHTML = "";
+          wrap.classList.remove("has-content");
+          if (meta) meta.textContent = "";
+          continue;
+        }
 
+        wrap.classList.add("has-content");
         if (meta) {
           const tag = item.fallback ? " (нет PNG)" : "";
           meta.textContent = `${item.width}×${item.height}${tag}`;
@@ -449,7 +473,7 @@
         if (approvedUrl) {
           const sep = approvedUrl.includes("?") ? "&" : "?";
           wrap.innerHTML = `<img src="${esc(`${approvedUrl}${sep}v=${Date.now()}`)}" alt="${esc(k)}" />`;
-        } else {
+        } else if (item.canvas) {
           wrap.innerHTML = "";
           wrap.appendChild(item.canvas);
         }
@@ -479,8 +503,7 @@
           <div class="mini-card" style="display:flex;gap:10px;align-items:center;">
             <img src="${esc(img)}" alt="" class="medal-preview" onerror="this.style.opacity=0.35" />
             <div>
-              <div><strong>${esc(info.title || `Медаль #${row.medal_code}`)}</strong></div>
-              <div class="muted">${esc(row.degree ? `${row.degree} ст.` : "Выдана")}</div>
+              <div><strong>${esc(info.title || `Медаль #${row.medal_code}`)}</strong></div> <div class="muted">${esc(row.degree ? `${row.degree} ст.` : "Выдана")}</div>
             </div>
           </div>
         `;
@@ -496,235 +519,4 @@
       const user = window.portal?.user;
       const p = window.portal?.profile;
       const isStaff = typeof window.isStaffRole === "function"
-        ? window.isStaffRole(window.portal?.role || p?.role)
-        : false;
-
-      applyProfileViewMode(isStaff);
-      document.getElementById("plain-profile-toggle")?.addEventListener("change", (e) => {
-        window.setProfilePlainMode?.(e.target.checked);
-        applyProfileViewMode(isStaff);
-      });
-
-      if (p) {
-        document.getElementById("p-name").textContent = p.nickname || user?.email || "Гость";
-        document.getElementById("p-cwid").textContent = p.catwar_id || "—";
-        document.getElementById("p-pearls").textContent = String(Number(p.pearls ?? 0));
-        document.getElementById("profile-name").value = p.nickname || "";
-        document.getElementById("profile-cwid").value = p.catwar_id || "";
-        document.getElementById("profile-vk").value = p.vk_url || "";
-
-        const vk = normalizeVk(p.vk_url);
-        document.getElementById("p-vk").innerHTML = vk
-          ? `<a href="${esc(vk)}" target="_blank" rel="noopener noreferrer">VK</a>`
-          : "VK не указан";
-
-        if (p.avatar_url) {
-          const avatarEl = document.getElementById("profile-avatar");
-          const sep = p.avatar_url.includes("?") ? "&" : "?";
-          avatarEl.src = `${p.avatar_url}${sep}v=${Date.now()}`;
-          avatarEl.style.background = "";
-        }
-
-        const qStatus = p.quote_status || "none";
-        document.getElementById("p-quote-status").textContent = QUOTE_STATUS_LABELS[qStatus] || qStatus;
-        document.getElementById("p-quote-approved").textContent = p.quote_approved || "Пока нет одобренной цитаты";
-        if (qStatus === "pending" && p.quote_pending) {
-          document.getElementById("profile-quote-pending").value = p.quote_pending;
-          document.getElementById("quote-status-msg").textContent = "Заявка уже отправлена и ждёт проверки.";
-        }
-      }
-
-      const targetId = p?.id || user?.id;
-      let statusRow = null;
-      if (sb && targetId) {
-        const [{ data: stData }] = await Promise.all([
-          sb.from("player_statuses").select("*").eq("user_id", targetId).maybeSingle(),
-          loadMedalsShelf(sb, targetId)
-        ]);
-        statusRow = stData || null;
-      }
-
-      const initialSelection = selectionFromStatusRow(statusRow);
-      const boardsReady = buildPickerControls(initialSelection);
-
-      const approvedUrls = {
-        youth: statusRow?.approved_youth_url || "",
-        teams: statusRow?.approved_teams_url || "",
-        islands: statusRow?.approved_islands_url || ""
-      };
-      document.getElementById("board-sync-badge").textContent =
-        (approvedUrls.youth || approvedUrls.teams || approvedUrls.islands) ? "одобрено" : "автосборка";
-
-      if (boardsReady) {
-        await renderBoardsIntoContainers(initialSelection, {
-          youth: { wrapId: "board-youth-wrap", metaId: "board-youth-meta" },
-          teams: { wrapId: "board-teams-wrap", metaId: "board-teams-meta" },
-          islands: { wrapId: "board-islands-wrap", metaId: "board-islands-meta" }
-        }, approvedUrls);
-      } else {
-        document.getElementById("board-sync-badge").textContent = "нет status-boards.js";
-      }
-
-      const modal = document.getElementById("status-request-modal");
-      const previewText = document.getElementById("req-status-preview");
-      let latestRendered = null;
-
-      const refreshModalPreview = async () => {
-        const msg = document.getElementById("status-request-msg");
-        if (!window.StatusBoards?.renderAllBoards || !window.StatusBoards?.formatRequestText) {
-          if (msg) msg.textContent = "Скрипт status-boards.js не загрузился.";
-          return null;
-        }
-        const sel = readPickerSelection();
-        const name = (document.getElementById("profile-name")?.value || p?.nickname || user?.email || "Игрок").trim();
-        const catwarId = (document.getElementById("profile-cwid")?.value || p?.catwar_id || "—").trim();
-        previewText.value = window.StatusBoards.formatRequestText({
-          name,
-          catwarId,
-          teams: sel.teams,
-          islands: sel.islands
-        });
-        latestRendered = await renderBoardsIntoContainers(sel, {
-          youth: { wrapId: "preview-youth-wrap", metaId: "preview-youth-size" },
-          teams: { wrapId: "preview-teams-wrap", metaId: "preview-teams-size" },
-          islands: { wrapId: "preview-islands-wrap", metaId: "preview-islands-size" }
-        });
-        return latestRendered;
-      };
-
-      document.getElementById("open-status-modal-btn")?.addEventListener("click", async () => {
-        modal.classList.add("open");
-        modal.setAttribute("aria-hidden", "false");
-        await refreshModalPreview();
-      });
-
-      const closeModal = () => {
-        if (document.activeElement && modal.contains(document.activeElement)) {
-          document.activeElement.blur();
-        }
-        modal.classList.remove("open");
-        modal.setAttribute("aria-hidden", "true");
-      };
-      document.getElementById("close-status-modal-btn")?.addEventListener("click", closeModal);
-      modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
-      modal.addEventListener("change", refreshModalPreview);
-      ["profile-name", "profile-cwid"].forEach((id) => {
-        document.getElementById(id)?.addEventListener("input", refreshModalPreview);
-      });
-
-      document.getElementById("copy-status-request-btn")?.addEventListener("click", async () => {
-        const msg = document.getElementById("status-request-msg");
-        try {
-          await navigator.clipboard.writeText(previewText.value);
-          msg.textContent = "Текст скопирован.";
-        } catch (_) {
-          msg.textContent = "Не удалось скопировать.";
-        }
-      });
-
-      document.getElementById("submit-status-request-btn")?.addEventListener("click", async () => {
-        const msg = document.getElementById("status-request-msg");
-        const btn = document.getElementById("submit-status-request-btn");
-        if (!sb || !user) {
-          msg.textContent = "Сначала войдите в аккаунт.";
-          return;
-        }
-        if (!window.StatusBoards?.renderAllBoards) {
-          msg.textContent = "Скрипт status-boards.js не загрузился.";
-          return;
-        }
-
-        btn.disabled = true;
-        msg.textContent = "Собираем PNG и загружаем...";
-
-        try {
-          const sel = readPickerSelection();
-          const built = await window.StatusBoards.renderAllBoards(sel);
-          latestRendered = built;
-
-          const broken = BOARD_KEYS.filter((k) => !built?.[k]?.blob || built?.[k]?.fallback);
-          if (broken.length) {
-            msg.textContent = `Не удалось собрать PNG (${broken.join(", ")}). Проверьте файлы в ./doski/.`;
-            return;
-          }
-
-          const stamp = Date.now();
-          const pendingPaths = {};
-
-          for (const key of BOARD_KEYS) {
-            const path = `${user.id}/${stamp}_${key}.png`;
-            const { error: upErr } = await sb.storage
-              .from(PENDING_BUCKET)
-              .upload(path, built[key].blob, { upsert: false, contentType: "image/png" });
-            if (upErr) {
-              msg.textContent = `Ошибка загрузки (${key}): ${upErr.message}`;
-              return;
-            }
-            pendingPaths[key] = path;
-          }
-
-          const { error: dbErr } = await sb.from("requests").insert({
-            kind: "status_update",
-            type: "status_update",
-            status: "pending",
-            user_id: user.id,
-            item_title: "Обновление досок статуса",
-            note: previewText.value,
-            payload: {
-              selection: sel,
-              pending_bucket: PENDING_BUCKET,
-              pending_paths: pendingPaths
-            }
-          });
-
-          msg.textContent = dbErr ? `Ошибка заявки: ${dbErr.message}` : "Доски и заявка отправлены на модерацию.";
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      document.getElementById("save-profile-btn").addEventListener("click", async () => {
-        const statusEl = document.getElementById("profile-status");
-        if (!user || !sb) return (statusEl.textContent = "Сначала войдите.");
-        const nickname = document.getElementById("profile-name").value.trim();
-        const catwar_id = document.getElementById("profile-cwid").value.trim();
-        const vk_url = normalizeVk(document.getElementById("profile-vk").value);
-        const { error } = await sb.from("profiles").update({ nickname, catwar_id, vk_url }).eq("id", user.id);
-        statusEl.textContent = error ? `Ошибка: ${error.message}` : "Профиль сохранён.";
-        if (!error && typeof window.initPortalPage === "function") await window.initPortalPage("profile");
-      });
-
-      document.getElementById("send-quote-btn").addEventListener("click", async () => {
-        const msgEl = document.getElementById("quote-status-msg");
-        if (!user || !sb) return (msgEl.textContent = "Сначала войдите.");
-        const quote_pending = document.getElementById("profile-quote-pending").value.trim();
-        if (!quote_pending) return (msgEl.textContent = "Введите текст цитаты.");
-        const { error } = await sb.from("profiles").update({ quote_pending, quote_status: "pending" }).eq("id", user.id);
-        if (error) return (msgEl.textContent = `Ошибка: ${error.message}`);
-        document.getElementById("p-quote-status").textContent = QUOTE_STATUS_LABELS.pending;
-        msgEl.textContent = "Цитата отправлена на модерацию.";
-      });
-
-      document.getElementById("send-avatar-btn").addEventListener("click", async () => {
-        const statusEl = document.getElementById("avatar-status");
-        const input = document.getElementById("avatar-file");
-        const file = input?.files?.[0];
-        if (!user || !sb) return (statusEl.textContent = "Сначала войдите.");
-        if (!file) return (statusEl.textContent = "Выберите PNG, JPG или WEBP.");
-        if (file.size > 1024 * 1024) return (statusEl.textContent = "Файл больше 1 МБ.");
-
-        const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-        const path = `${user.id}/${Date.now()}.${ext}`;
-        statusEl.textContent = "Загружаем на проверку...";
-
-        const { error: upErr } = await sb.storage.from("avatar-pending").upload(path, file, { upsert: false, contentType: file.type });
-        if (upErr) return (statusEl.textContent = `Ошибка загрузки: ${upErr.message}`);
-
-        const { error: dbErr } = await sb.from("avatar_requests").insert({ user_id: user.id, pending_path: path });
-        statusEl.textContent = dbErr ? `Ошибка заявки: ${dbErr.message}` : "Отправлено на модерацию.";
-        input.value = "";
-      });
-    });
-  </script>
-</body>
-</html>
+        ? window.isStaffRole
