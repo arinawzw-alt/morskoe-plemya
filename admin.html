@@ -8,724 +8,336 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
-  <style>
-    .admin-wrap { max-width: 1020px; margin: 24px auto; padding: 0 16px 48px; }
-    .admin-card {
-      background: #fff8fa;
-      border: 2px solid #f0d4df;
-      border-radius: 20px;
-      padding: 22px;
-      box-shadow: 0 8px 24px rgba(180, 76, 115, 0.08);
-    }
-    .admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
-    .admin-tab {
-      border: 1px solid #f0d4df;
-      background: #fff;
-      color: #3c2630;
-      border-radius: 12px;
-      padding: 9px 14px;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .admin-tab.active {
-      background: #d96b94;
-      color: #fff;
-      border-color: #d96b94;
-    }
-    .mod-grant-box {
-      background: #fff;
-      border: 1px solid #f0d4df;
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 18px;
-    }
-    .mod-grant-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .mod-grant-box label {
-      display: grid;
-      gap: 4px;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .mod-grant-box input,
-    .mod-grant-box select {
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1px solid #f0d4df;
-      background: #fff8fa;
-      color: #3c2630;
-      font: inherit;
-    }
-    .queue-card {
-      background: #fff;
-      border: 1px solid #f0d4df;
-      border-radius: 16px;
-      padding: 14px 16px;
-      margin-bottom: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .queue-meta { font-size: 0.85rem; color: #7a5c68; margin-top: 4px; }
-    .queue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .btn-approve {
-      border: none;
-      border-radius: 10px;
-      padding: 8px 14px;
-      background: #d96b94;
-      color: #fff;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-approve:hover { background: #b44c73; }
-    .btn-reject {
-      border: 1px solid #f0d4df;
-      border-radius: 10px;
-      padding: 8px 14px;
-      background: #fff8fa;
-      color: #3c2630;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-    }
-    .queue-section-title {
-      margin: 18px 0 10px;
-      font-size: 1rem;
-      color: #3c2630;
-    }
-    .queue-section-title:first-child { margin-top: 0; }
-    .avatar-thumb {
-      width: 66px;
-      height: 100px;
-      object-fit: cover;
-      border-radius: 10px;
-      border: 1px solid #f0d4df;
-      background: #fdf2f6;
-    }
-    .board-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-    .board-thumb-item { display: grid; gap: 6px; font-size: 0.8rem; }
-    .board-thumb-item img {
-      max-width: 260px;
-      height: auto;
-      border-radius: 8px;
-      border: 1px solid #f0d4df;
-      background: #fdf2f6;
-    }
-    .empty-note { color: #7a5c68; font-size: 0.92rem; margin: 6px 0; }
-  </style>
 </head>
 <body>
   <header id="site-header"></header>
+  <main>
+    <div class="card">
+      <h2>Панель создателя</h2>
+      <p class="muted" id="admin-status">Загрузка данных...</p>
 
-  <main class="admin-wrap">
-    <section class="admin-card">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;">
-        <h2 style="margin:0;">Панель модерации и очередей</h2>
-        <button type="button" class="btn-reject" id="refreshQueuesBtn">Обновить</button>
+      <div class="subtabs" id="admin-tabs">
+        <button type="button" class="subtab-btn active" data-tab="logs">Отписи (ресурсы / жемчуг)</button>
+        <button type="button" class="subtab-btn" data-tab="requests">Запросы (медали / покупки)</button>
+        <button type="button" class="subtab-btn" data-tab="grant">Выдача наград и жемчуга</button>
       </div>
 
-      <div class="admin-tabs" role="tablist">
-        <button type="button" class="admin-tab active" data-tab="moderation">Запросы на модерку</button>
-        <button type="button" class="admin-tab" data-tab="medals">Запросы медалей</button>
-        <button type="button" class="admin-tab" data-tab="purchases">Покупки по очереди</button>
-      </div>
-
-      <div id="tab-moderation"></div>
-      <div id="tab-medals" style="display:none;"></div>
-      <div id="tab-purchases" style="display:none;"></div>
-      <p id="adminStatus" class="queue-meta" style="margin-top:12px;"></p>
-    </section>
+      <div id="admin-panel-logs"></div>
+      <div id="admin-panel-requests" style="display:none;"></div>
+      <div id="admin-panel-grant" style="display:none;"></div>
+    </div>
   </main>
-
   <footer id="site-footer"></footer>
 
   <script>
-    (function () {
-      const TABS = ["moderation", "medals", "purchases"];
-      const STATUS_PENDING_BUCKET = "status-boards-pending";
-      const STATUS_APPROVED_BUCKET = "status-boards";
-      const BOARD_BRANCHES = ["youth", "teams", "islands"];
+    let sb = null;
+    let currentUser = null;
+    let profilesMap = new Map();
+    let medalsMap = new Map();
 
-      let sb = null;
-      let user = null;
-      let profilesMap = new Map();
-      let allProfiles = [];
-      let medalsCache = [];
-      let rulesCache = [];
+    function esc(v) {
+      return typeof window.escapeHtml === "function"
+        ? window.escapeHtml(v)
+        : String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
 
-      function esc(v) {
-        if (typeof window.escapeHtml === "function") return window.escapeHtml(v);
-        return String(v ?? "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
+    async function grantModeratorMedalPoints(targetUserId, medalCode, delta, summary) {
+      if (!sb || !targetUserId || !medalCode || !Number.isFinite(delta) || delta === 0) return;
 
-      function setStatus(msg) {
-        const el = document.getElementById("adminStatus");
-        if (el) el.textContent = msg || "";
-      }
+      const medal = medalsMap.get(String(medalCode)) || null;
+      const metricKey = `admin_${Date.now()}`;
 
-      function playerLabel(userId) {
-        const p = profilesMap.get(userId);
-        if (!p) return userId || "Игрок";
-        const cw = p.catwar_id ? ` · ID ${p.catwar_id}` : "";
-        return `${p.nickname || "Без ника"}${cw}`;
-      }
-
-      function switchTab(name) {
-        document.querySelectorAll(".admin-tab").forEach((b) => {
-          b.classList.toggle("active", b.dataset.tab === name);
-        });
-        TABS.forEach((t) => {
-          const el = document.getElementById(`tab-${t}`);
-          if (el) el.style.display = t === name ? "block" : "none";
-        });
-      }
-
-      async function loadProfiles(ids) {
-        const { data: roster } = await sb.from("profiles").select("id,nickname,catwar_id").order("nickname").limit(500);
-        allProfiles = roster || [];
-        profilesMap = new Map(allProfiles.map((p) => [p.id, p]));
-
-        const missing = [...new Set((ids || []).filter((id) => id && !profilesMap.has(id)))];
-        if (missing.length) {
-          const { data: extra } = await sb.from("profiles").select("id,nickname,catwar_id").in("id", missing);
-          (extra || []).forEach((p) => profilesMap.set(p.id, p));
-        }
-      }
-
-      async function loadMedalsAndRules() {
-        const [mRes, rRes] = await Promise.all([
-          sb.from("medals").select("code,title,group_key,self_reportable").order("code").limit(400),
-          sb.from("medal_requirement_rules").select("id,medal_code,label,points,unit,is_self_report,sort_order").order("sort_order").limit(1500)
-        ]);
-        if (!mRes.error && Array.isArray(mRes.data)) medalsCache = mRes.data;
-        if (!rRes.error && Array.isArray(rRes.data)) rulesCache = rRes.data;
-      }
-
-      function isMedalRequest(r) {
-        const k = String(r.kind || r.type || "").toLowerCase();
-        return k.includes("medal") || k.includes("медал");
-      }
-
-      function isPurchaseRequest(r) {
-        const k = String(r.kind || r.type || "").toLowerCase();
-        return k.includes("shop") || k.includes("purch") || k.includes("покуп");
-      }
-
-      function isStatusBoardRequest(r) {
-        const k = String(r.kind || r.type || "").toLowerCase();
-        return k === "status_update" || k.includes("status_board");
-      }
-
-      function selectionToPlayerStatuses(userId, selection, approvedUrls) {
-        const sel = selection || {};
-        const teamsSel = sel.teams || {};
-        const teamsState = {};
-
-        for (const key of ["IS", "SOB", "STR", "NAD"]) {
-          const rank = teamsSel[key] || "NET";
-          teamsState[key] = {
-            unlocked: rank !== "NET",
-            rank: rank === "KOM" ? null : rank,
-            is_leader: rank === "KOM"
-          };
-        }
-
-        const islandsUnlocked = Object.entries(sel.islands || {})
-          .filter(([, active]) => Boolean(active))
-          .map(([key]) => key);
-
-        return {
-          user_id: userId,
-          youth_unlocked: Array.isArray(sel.youthSquads) ? sel.youthSquads : [],
-          youth_bingo_done: Boolean(sel.youthBingo),
-          teams_state: teamsState,
-          islands_unlocked: islandsUnlocked,
-          approved_youth_url: approvedUrls.youth || null,
-          approved_teams_url: approvedUrls.teams || null,
-          approved_islands_url: approvedUrls.islands || null,
-          updated_at: new Date().toISOString()
-        };
-      }
-
-      function populateMedalSelect() {
-        const sel = document.getElementById("mod-medal-select");
-        const onlyNonSelf = document.getElementById("mod-only-non-self")?.checked ?? true;
-        if (!sel) return;
-
-        const list = medalsCache.filter((m) => (onlyNonSelf ? !m.self_reportable : true));
-        const source = list.length ? list : medalsCache;
-        sel.innerHTML = source.map((m) => {
-          const tag = m.self_reportable ? "самоотпись" : "только модерка";
-          return `<option value="${esc(m.code)}">#${esc(m.code)} · ${esc(m.title || "Без названия")} (${tag})</option>`;
-        }).join("");
-        syncRuleSelect();
-      }
-
-      function syncRuleSelect() {
-        const code = document.getElementById("mod-medal-select")?.value;
-        const ruleSel = document.getElementById("mod-rule-select");
-        const keyInput = document.getElementById("mod-metric-key");
-        const ptsInput = document.getElementById("mod-points");
-        const sumInput = document.getElementById("mod-summary");
-        if (!ruleSel) return;
-
-        const rules = rulesCache.filter((r) => String(r.medal_code) === String(code));
-        ruleSel.innerHTML =
-          `<option value="">— Вручную —</option>` +
-          rules.map((r, i) => `<option value="${esc(r.id)}" data-pts="${Number(r.points ?? 1)}" data-label="${esc(r.label || "")}">Пункт ${i + 1}: ${esc(r.label || "")} (${Number(r.points ?? 0)} ${esc(r.unit || "")})</option>`).join("");
-
-        if (keyInput && !keyInput.value) keyInput.value = "moderator_grant";
-        if (ptsInput && rules[0]?.points != null) ptsInput.value = Number(rules[0].points);
-        if (sumInput && rules[0]?.label) sumInput.value = rules[0].label;
-      }
-
-      async function loadAllQueues() {
-        setStatus("Загрузка очередей...");
-        const [progRes, pearlRes, reqRes, avRes] = await Promise.all([
-          sb.from("medal_progress_logs").select("*").eq("status", "pending").order("created_at"),
-          sb.from("activity_logs").select("*").eq("status", "pending").order("created_at"),
-          sb.from("requests").select("*").eq("status", "pending").order("created_at"),
-          sb.from("avatar_requests").select("*").eq("status", "pending").order("created_at"),
-          loadMedalsAndRules()
-        ]);
-
-        const progLogs = progRes.data || [];
-        const pearlLogs = pearlRes.data || [];
-        const reqs = reqRes.data || [];
-        const avatars = avRes.data || [];
-
-        await loadProfiles([
-          ...progLogs.map((x) => x.user_id),
-          ...pearlLogs.map((x) => x.user_id),
-          ...reqs.map((x) => x.user_id || x.player_id),
-          ...avatars.map((x) => x.user_id)
-        ]);
-
-        const boardReqs = reqs.filter(isStatusBoardRequest);
-        await renderModerationTab(pearlLogs, progLogs, avatars, boardReqs);
-        renderMedalsTab(reqs.filter(isMedalRequest));
-        renderPurchasesTab(reqs.filter(isPurchaseRequest));
-
-        const errs = [progRes.error, pearlRes.error, reqRes.error, avRes.error].filter(Boolean);
-        setStatus(errs.length ? `Часть очередей не загрузилась: ${errs[0].message}` : "");
-      }
-
-      async function renderStatusBoardRequests(rows) {
-        if (!rows.length) {
-          return '<p class="empty-note">Нет заявок на обновление досок статуса.</p>';
-        }
-
-        const cards = await Promise.all(rows.map(async (r) => {
-          const uid = r.user_id || r.player_id;
-          const payload = r.payload || {};
-          const bucket = payload.pending_bucket || STATUS_PENDING_BUCKET;
-          const paths = payload.pending_paths || {};
-
-          const items = await Promise.all(BOARD_BRANCHES.map(async (branch) => {
-            const path = paths[branch];
-            if (!path) return "";
-            const { data: signed } = await sb.storage.from(bucket).createSignedUrl(path, 3600);
-            const url = signed?.signedUrl || "";
-            return `
-              <div class="board-thumb-item">
-                ${url ? `<img src="${esc(url)}" alt="${esc(branch)}" />` : ""}
-                ${url
-                  ? `<a class="btn-reject" href="${esc(url)}" download="${esc(`${uid}_${branch}.png`)}">Скачать ${esc(branch)}</a>`
-                  : `<span class="queue-meta">${esc(path)}</span>`}
-              </div>
-            `;
-          }));
-
-          return `
-            <div class="queue-card">
-              <div style="flex:1 1 420px;min-width:0;">
-                <strong>${esc(playerLabel(uid))}</strong> · доски статуса
-                <div class="queue-meta">${esc(r.note || r.item_title || "")}</div>
-                <div class="board-thumbs">${items.join("")}</div>
-              </div>
-              <div class="queue-actions">
-                <button type="button" class="btn-approve" data-act="board-ok" data-id="${esc(r.id)}">Одобрить</button>
-                <button type="button" class="btn-reject" data-act="board-no" data-id="${esc(r.id)}">Отклонить</button>
-              </div>
-            </div>
-          `;
-        }));
-
-        return cards.join("");
-      }
-
-      async function renderModerationTab(pearlLogs, progLogs, avatars, boardReqs) {
-        const box = document.getElementById("tab-moderation");
-
-        const playerOpts = allProfiles.map((p) => {
-          const cw = p.catwar_id ? ` · ID ${p.catwar_id}` : "";
-          return `<option value="${esc(p.id)}">${esc(p.nickname || "Без ника")}${esc(cw)}</option>`;
-        }).join("");
-
-        const grantHtml = `
-          <div class="mod-grant-box">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
-              <strong>Выдача баллов по медалям (не для самоотписи)</strong>
-              <label style="display:inline-flex;gap:6px;align-items:center;font-weight:500;cursor:pointer;">
-                <input type="checkbox" id="mod-only-non-self" checked />
-                <span>Только медали не для самоотписи</span>
-              </label>
-            </div>
-            <div class="mod-grant-grid">
-              <label>
-                Игрок
-                <select id="mod-player-select">${playerOpts}</select>
-              </label>
-              <label>
-                Медаль
-                <select id="mod-medal-select"></select>
-              </label>
-              <label>
-                Правило медали (опционально)
-                <select id="mod-rule-select"></select>
-              </label>
-              <label>
-                Ключ метрики
-                <input type="text" id="mod-metric-key" value="moderator_grant" placeholder="moderator_grant" />
-              </label>
-              <label>
-                Баллы
-                <input type="number" step="0.5" id="mod-points" value="1" />
-              </label>
-              <label>
-                Комментарий / основание
-                <input type="text" id="mod-summary" placeholder="Выдано модератором" />
-              </label>
-            </div>
-            <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <button type="button" class="btn-approve" id="mod-grant-btn">Начислить баллы</button>
-              <span class="queue-meta" id="mod-grant-status" style="margin:0;"></span>
-            </div>
-          </div>
-        `;
-
-        const boardHtml = await renderStatusBoardRequests(boardReqs);
-
-        const pearlHtml = pearlLogs.length
-          ? pearlLogs.map((r) => `
-              <div class="queue-card">
-                <div>
-                  <strong>${esc(playerLabel(r.user_id))}</strong> · ${esc(r.summary || r.kind || "Отпись")}
-                  <div class="queue-meta">Жемчуг: ${Number(r.pearls_delta || 0) >= 0 ? "+" : ""}${Number(r.pearls_delta || 0)}</div>
-                </div>
-                <div class="queue-actions">
-                  <button type="button" class="btn-approve" data-act="pearl-ok" data-id="${esc(r.id)}">Одобрить</button>
-                  <button type="button" class="btn-reject" data-act="pearl-no" data-id="${esc(r.id)}">Отклонить</button>
-                </div>
-              </div>
-            `).join("")
-          : '<p class="empty-note">Нет отписей по ресурсам и жемчугу.</p>';
-
-        const progHtml = progLogs.length
-          ? progLogs.map((r) => `
-              <div class="queue-card">
-                <div>
-                  <strong>${esc(playerLabel(r.user_id))}</strong> · медаль #${esc(r.medal_code)} (+${Number(r.delta || 0)})
-                  <div class="queue-meta">${esc(r.summary || r.metric_key || "")}</div>
-                </div>
-                <div class="queue-actions">
-                  <button type="button" class="btn-approve" data-act="prog-ok" data-id="${esc(r.id)}">Одобрить</button>
-                  <button type="button" class="btn-reject" data-act="prog-no" data-id="${esc(r.id)}">Отклонить</button>
-                </div>
-              </div>
-            `).join("")
-          : '<p class="empty-note">Нет заявок на прогресс медалей.</p>';
-
-        const avCards = await Promise.all(avatars.map(async (r) => {
-          const { data: signed } = await sb.storage.from("avatar-pending").createSignedUrl(r.pending_path, 300);
-          const img = signed?.signedUrl
-            ? `<img src="${esc(signed.signedUrl)}" alt="Аватарка" class="avatar-thumb" />`
-            : '<div class="avatar-thumb"></div>';
-          return `
-            <div class="queue-card">
-              <div style="display:flex;gap:12px;align-items:center;">
-                ${img}
-                <div>
-                  <strong>${esc(playerLabel(r.user_id))}</strong>
-                  <div class="queue-meta">Заявка #${esc(r.id)} · ${esc(r.pending_path)}</div>
-                </div>
-              </div>
-              <div class="queue-actions">
-                <button type="button" class="btn-approve" data-act="av-ok" data-id="${esc(r.id)}" data-path="${esc(r.pending_path)}">Принять</button>
-                <button type="button" class="btn-reject" data-act="av-no" data-id="${esc(r.id)}" data-path="${esc(r.pending_path)}">Отклонить</button>
-              </div>
-            </div>
-          `;
-        }));
-
-        const avHtml = avCards.length ? avCards.join("") : '<p class="empty-note">Нет аватарок на проверке.</p>';
-        box.innerHTML = `
-          ${grantHtml}
-          <h3 class="queue-section-title">Доски статусов</h3>
-          ${boardHtml}
-          <h3 class="queue-section-title">Отписи (ресурсы / жемчуг)</h3>
-          ${pearlHtml}
-          <h3 class="queue-section-title">Прогресс медалей</h3>
-          ${progHtml}
-          <h3 class="queue-section-title">Аватарки</h3>
-          ${avHtml}
-        `;
-
-        populateMedalSelect();
-        document.getElementById("mod-only-non-self")?.addEventListener("change", populateMedalSelect);
-        document.getElementById("mod-medal-select")?.addEventListener("change", syncRuleSelect);
-        document.getElementById("mod-rule-select")?.addEventListener("change", (e) => {
-          const opt = e.target.selectedOptions?.[0];
-          if (!opt || !opt.value) return;
-          const pts = Number(opt.dataset.pts);
-          const lbl = opt.dataset.label || "";
-          if (Number.isFinite(pts)) document.getElementById("mod-points").value = pts;
-          if (lbl) document.getElementById("mod-summary").value = lbl;
-          document.getElementById("mod-metric-key").value = `rule_${opt.value}`;
-        });
-      }
-
-      function renderMedalsTab(rows) {
-        const box = document.getElementById("tab-medals");
-        box.innerHTML = rows.length
-          ? rows.map((r) => `
-              <div class="queue-card">
-                <div>
-                  <strong>${esc(playerLabel(r.user_id || r.player_id))}</strong> · медаль #${esc(r.target_id || r.item_id || "")}
-                  <div class="queue-meta">${esc(r.details || r.item_title || "")}</div>
-                </div>
-                <div class="queue-actions">
-                  <button type="button" class="btn-approve" data-act="req-ok" data-id="${esc(r.id)}">Выдать</button>
-                  <button type="button" class="btn-reject" data-act="req-no" data-id="${esc(r.id)}">Отклонить</button>
-                </div>
-              </div>
-            `).join("")
-          : '<p class="empty-note">Запросов на выдачу медалей пока нет.</p>';
-      }
-
-      function renderPurchasesTab(rows) {
-        const box = document.getElementById("tab-purchases");
-        box.innerHTML = rows.length
-          ? rows.map((r) => {
-              const title = r.item_title || r.target_id || "Товар";
-              const opt = r.option_label ? ` (${r.option_label})` : "";
-              const price = r.price != null ? ` · ${Number(r.price)} жемч.` : "";
-              return `
-                <div class="queue-card">
-                  <div>
-                    <strong>${esc(playerLabel(r.user_id || r.player_id))}</strong> · ${esc(title)}${esc(opt)}${esc(price)}
-                    <div class="queue-meta">${esc(r.details || "")}</div>
-                  </div>
-                  <div class="queue-actions">
-                    <button type="button" class="btn-approve" data-act="req-ok" data-id="${esc(r.id)}">Выдать</button>
-                    <button type="button" class="btn-reject" data-act="req-no" data-id="${esc(r.id)}">Отклонить</button>
-                  </div>
-                </div>
-              `;
-            }).join("")
-          : '<p class="empty-note">Очередь покупок пуста.</p>';
-      }
-
-      async function grantModeratorMedalPoints() {
-        const statusEl = document.getElementById("mod-grant-status");
-        const targetUserId = document.getElementById("mod-player-select")?.value;
-        const medalCode = document.getElementById("mod-medal-select")?.value;
-        const ruleId = document.getElementById("mod-rule-select")?.value || null;
-        const metricKey = (document.getElementById("mod-metric-key")?.value || "moderator_grant").trim();
-        const delta = Number(document.getElementById("mod-points")?.value);
-        const summary = (document.getElementById("mod-summary")?.value || `Начислено модератором за медаль #${medalCode}`).trim();
-
-        if (!targetUserId || !medalCode || !Number.isFinite(delta) || delta === 0) {
-          if (statusEl) statusEl.textContent = "Выберите игрока, медаль и ненулевые баллы.";
-          return;
-        }
-
-        if (statusEl) statusEl.textContent = "Начисляем...";
-        const medal = medalsCache.find((m) => String(m.code) === String(medalCode));
-
-        const { error: insErr } = await sb.from("medal_progress_logs").insert({
-          user_id: targetUserId,
-          medal_code: String(medalCode),
-          rule_id: ruleId,
-          metric_key: metricKey,
-          delta,
-          summary,
-          status: "approved",
-          reviewed_by: user.id,
-          reviewed_at: new Date().toISOString()
-        });
-
-        if (insErr) {
-          if (statusEl) statusEl.textContent = `Ошибка: ${insErr.message}`;
-          return;
-        }
-
-        await sb.rpc("upsert_moderator_metric", {
+      try {
+        const { error: rpcErr } = await sb.rpc("upsert_moderator_metric", {
           p_user_id: targetUserId,
           p_scope: "requirement",
           p_scope_key: `${medalCode}_${metricKey}`,
-          p_metric_label: `${medal?.title || `Медаль #${medalCode}`}: ${summary}`,
+          p_metric_label: `${medal?.title || `Медаль #${medalCode}`}: ${summary || "начисление"}`,
           p_delta: delta,
           p_mode: "add"
-        }).catch(() => {});
+        });
+        if (rpcErr) {
+          console.warn("upsert_moderator_metric:", rpcErr.message);
+        }
+      } catch (err) {
+        console.warn("upsert_moderator_metric exception:", err);
+      }
+    }
 
-        if (statusEl) statusEl.textContent = `Начислено ${delta > 0 ? "+" : ""}${delta} по медали #${medalCode}.`;
-        await loadAllQueues();
+    async function loadReferenceData() {
+      const [profRes, medRes] = await Promise.all([
+        sb.from("profiles").select("id,nickname,catwar_id,pearls,role").limit(500),
+        sb.from("medals").select("code,title").limit(500)
+      ]);
+
+      profilesMap = new Map((profRes.data || []).map((p) => [String(p.id), p]));
+      medalsMap = new Map((medRes.data || []).map((m) => [String(m.code), m]));
+    }
+
+    function formatPlayerLabel(userId) {
+      const p = profilesMap.get(String(userId));
+      if (!p) return String(userId || "—");
+      return `${p.nickname || "Без ника"}${p.catwar_id ? ` (ID ${p.catwar_id})` : ""}`;
+    }
+
+    async function decideLog(id, status) {
+      const { error } = await sb
+        .from("activity_logs")
+        .update({ status, reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) {
+        alert(`Ошибка обновления отписи: ${error.message}`);
+        return;
+      }
+      await renderLogsPanel();
+    }
+
+    async function renderLogsPanel() {
+      const box = document.getElementById("admin-panel-logs");
+      if (!box || !sb) return;
+
+      const { data, error } = await sb
+        .from("activity_logs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        box.innerHTML = `<div class="notice">Ошибка загрузки отписей: ${esc(error.message)}</div>`;
+        return;
       }
 
-      document.addEventListener("click", async (e) => {
-        const tabBtn = e.target.closest(".admin-tab[data-tab]");
-        if (tabBtn) {
-          switchTab(tabBtn.dataset.tab);
-          return;
-        }
+      const rows = data || [];
+      if (!rows.length) {
+        box.innerHTML = `<div class="mini-card muted">Отписей пока нет.</div>`;
+        return;
+      }
 
-        if (e.target.closest("#mod-grant-btn")) {
-          await grantModeratorMedalPoints();
-          return;
-        }
+      box.innerHTML = `<div class="cards-grid">${rows.map((r) => {
+        const status = r.status || "pending";
+        const delta = Number(r.pearls_delta ?? r.meta?.delta ?? 0);
+        return `
+          <div class="mini-card">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+              <strong>${esc(formatPlayerLabel(r.user_id))}</strong>
+              <span class="badge">${esc(status)}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">${esc(r.kind || "отпись")}${delta ? ` · 🫧 ${delta > 0 ? `+${delta}` : delta}` : ""}</div>
+            <div style="margin-top:8px;">${esc(r.summary || "—")}</div>
+            ${status === "pending" ? `
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <button type="button" class="btn" data-log-action="approved" data-log-id="${esc(r.id)}">Одобрить</button>
+                <button type="button" class="subtab-btn" data-log-action="rejected" data-log-id="${esc(r.id)}">Отклонить</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("")}</div>`;
 
-        const actBtn = e.target.closest("[data-act]");
-        if (!actBtn || !sb) return;
+      box.querySelectorAll("[data-log-action]").forEach((btn) => {
+        btn.addEventListener("click", () => decideLog(btn.dataset.logId, btn.dataset.logAction));
+      });
+    }
 
-        const act = actBtn.dataset.act;
-        const id = actBtn.dataset.id;
-        const path = actBtn.dataset.path || "";
+    async function decideRequest(id, status) {
+      const { error } = await sb
+        .from("requests")
+        .update({ status, reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) {
+        alert(`Ошибка обновления запроса: ${error.message}`);
+        return;
+      }
+      await renderRequestsPanel();
+    }
 
-        try {
-          if (act === "board-ok" || act === "board-no") {
-            const { data: reqRow, error: fetchErr } = await sb
-              .from("requests")
-              .select("*")
-              .eq("id", id)
-              .single();
-            if (fetchErr || !reqRow) throw fetchErr || new Error("Заявка не найдена");
+    async function renderRequestsPanel() {
+      const box = document.getElementById("admin-panel-requests");
+      if (!box || !sb) return;
 
-            const uid = reqRow.user_id || reqRow.player_id;
-            const payload = reqRow.payload || {};
-            const pendingBucket = payload.pending_bucket || STATUS_PENDING_BUCKET;
-            const pendingPaths = payload.pending_paths || {};
+      const { data, error } = await sb
+        .from("requests")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
 
-            if (act === "board-ok") {
-              const approvedUrls = {};
-              for (const branch of BOARD_BRANCHES) {
-                const pendingPath = pendingPaths[branch];
-                if (!pendingPath) continue;
-                const { data: blob, error: dlErr } = await sb.storage.from(pendingBucket).download(pendingPath);
-                if (dlErr || !blob) throw dlErr || new Error(`Не удалось скачать ${branch}`);
+      if (error) {
+        box.innerHTML = `<div class="notice">Ошибка загрузки запросов: ${esc(error.message)}</div>`;
+        return;
+      }
 
-                const targetPath = `${uid}/${branch}.png`;
-                const { error: upErr } = await sb.storage
-                  .from(STATUS_APPROVED_BUCKET)
-                  .upload(targetPath, blob, { upsert: true, contentType: "image/png" });
-                if (upErr) throw upErr;
+      const rows = data || [];
+      if (!rows.length) {
+        box.innerHTML = `<div class="mini-card muted">Запросов пока нет.</div>`;
+        return;
+      }
 
-                const { data: pub } = sb.storage.from(STATUS_APPROVED_BUCKET).getPublicUrl(targetPath);
-                approvedUrls[branch] = pub?.publicUrl || "";
-              }
+      box.innerHTML = `<div class="cards-grid">${rows.map((r) => {
+        const status = r.status || "pending";
+        const title = r.item_title || r.target_id || r.kind || "Запрос";
+        const opt = r.option_label ? ` (${r.option_label})` : "";
+        const price = r.price != null ? ` · 🫧 ${Number(r.price)}` : "";
+        return `
+          <div class="mini-card">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+              <strong>${esc(formatPlayerLabel(r.user_id))}</strong>
+              <span class="badge">${esc(status)}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">${esc(r.kind || r.type || "request")} · ${esc(title + opt + price)}</div>
+            ${r.details || r.note ? `<div style="margin-top:8px;">${esc(r.details || r.note)}</div>` : ""}
+            ${status === "pending" ? `
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <button type="button" class="btn" data-req-action="approved" data-req-id="${esc(r.id)}">Одобрить</button>
+                <button type="button" class="subtab-btn" data-req-action="rejected" data-req-id="${esc(r.id)}">Отклонить</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("")}</div>`;
 
-              const statusPayload = selectionToPlayerStatuses(uid, payload.selection, approvedUrls);
-              const { error: stErr } = await sb
-                .from("player_statuses")
-                .upsert(statusPayload, { onConflict: "user_id" });
-              if (stErr) throw stErr;
+      box.querySelectorAll("[data-req-action]").forEach((btn) => {
+        btn.addEventListener("click", () => decideRequest(btn.dataset.reqId, btn.dataset.reqAction));
+      });
+    }
 
-              const { error: updErr } = await sb.from("requests").update({
-                status: "approved",
-                reviewed_by: user.id,
-                reviewed_at: new Date().toISOString()
-              }).eq("id", id);
-              if (updErr) throw updErr;
-            } else {
-              const { error: updErr } = await sb.from("requests").update({
-                status: "rejected",
-                reviewed_by: user.id,
-                reviewed_at: new Date().toISOString()
-              }).eq("id", id);
-              if (updErr) throw updErr;
-            }
+    function renderGrantPanel() {
+      const box = document.getElementById("admin-panel-grant");
+      if (!box) return;
 
-            const toRemove = BOARD_BRANCHES.map((b) => pendingPaths[b]).filter(Boolean);
-            if (toRemove.length) {
-              await sb.storage.from(pendingBucket).remove(toRemove).catch(() => {});
-            }
-          } else if (act === "prog-ok" || act === "prog-no") {
-            const rpc = act === "prog-ok" ? "approve_medal_progress_log" : "reject_medal_progress_log";
-            const { error } = await sb.rpc(rpc, { p_log_id: Number(id) });
-            if (error) throw error;
-          } else if (act === "pearl-ok") {
-            const { error } = await sb.rpc("approve_activity_log", { p_log_id: Number(id) });
-            if (error) throw error;
-          } else if (act === "pearl-no") {
-            const { error } = await sb.from("activity_logs").update({
-              status: "rejected",
-              reviewed_by: user.id,
-              reviewed_at: new Date().toISOString()
-            }).eq("id", id);
-            if (error) throw error;
-          } else if (act === "req-ok" || act === "req-no") {
-            const status = act === "req-ok" ? "approved" : "rejected";
-            const { error } = await sb.from("requests").update({
-              status,
-              reviewed_by: user.id,
-              reviewed_at: new Date().toISOString()
-            }).eq("id", id);
-            if (error) throw error;
-          } else if (act === "av-ok") {
-            const { data: blob, error: dlErr } = await sb.storage.from("avatar-pending").download(path);
-            if (dlErr || !blob) throw dlErr || new Error("Файл не найден");
-            const uid = path.split("/")[0];
-            const ext = (path.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-            const { error: upErr } = await sb.storage.from("avatars").upload(`${uid}.${ext}`, blob, {
-              upsert: true,
-              contentType: blob.type || "image/png"
-            });
-            if (upErr) throw upErr;
-            const { error: rpcErr } = await sb.rpc("approve_avatar_request", { req_id: Number(id) });
-            if (rpcErr) throw rpcErr;
-            await sb.storage.from("avatar-pending").remove([path]);
-          } else if (act === "av-no") {
-            await sb.storage.from("avatar-pending").remove([path]);
-            const { error } = await sb.from("avatar_requests").update({
-              status: "rejected",
-              reviewed_by: user.id,
-              reviewed_at: new Date().toISOString()
-            }).eq("id", id);
-            if (error) throw error;
+      const playerOptions = [...profilesMap.values()]
+        .sort((a, b) => String(a.nickname || "").localeCompare(String(b.nickname || ""), "ru"))
+        .map((p) => `<option value="${esc(p.id)}">${esc(p.nickname || p.id)} (${esc(p.catwar_id || "—")})</option>`)
+        .join("");
+
+      const medalOptions = [...medalsMap.values()]
+        .map((m) => `<option value="${esc(m.code)}">#${esc(m.code)} — ${esc(m.title)}</option>`)
+        .join("");
+
+      box.innerHTML = `
+        <div class="grid-2">
+          <form id="grant-medal-form" class="mini-card">
+            <h3 style="margin:0 0 10px;">Выдать медаль / баллы</h3>
+            <label for="gm-user">Игрок</label>
+            <select id="gm-user">${playerOptions}</select>
+            <label for="gm-medal">Медаль</label>
+            <select id="gm-medal">${medalOptions}</select>
+            <label for="gm-degree">Степень (если выдаётся медаль)</label>
+            <select id="gm-degree">
+              <option value="">Только баллы прогресса</option>
+              <option value="III">III степень</option>
+              <option value="II">II степень</option>
+              <option value="I">I степень</option>
+            </select>
+            <label for="gm-delta">Баллы прогресса (опционально)</label>
+            <input id="gm-delta" type="number" step="0.5" value="0" />
+            <label for="gm-note">Комментарий</label>
+            <input id="gm-note" type="text" placeholder="За активность" />
+            <button type="submit" class="btn">Применить</button>
+            <p id="gm-status" class="muted" style="margin-top:8px;"></p>
+          </form>
+
+          <form id="grant-pearls-form" class="mini-card">
+            <h3 style="margin:0 0 10px;">Начислить / списать жемчуг</h3>
+            <label for="gp-user">Игрок</label>
+            <select id="gp-user">${playerOptions}</select>
+            <label for="gp-delta">Изменение жемчуга (например, 5 или -10)</label>
+            <input id="gp-delta" type="number" value="1" required />
+            <label for="gp-note">Причина</label>
+            <input id="gp-note" type="text" placeholder="Покупка / отпись" />
+            <button type="submit" class="btn">Обновить баланс</button>
+            <p id="gp-status" class="muted" style="margin-top:8px;"></p>
+          </form>
+        </div>
+      `;
+
+      document.getElementById("grant-medal-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const statusEl = document.getElementById("gm-status");
+        const userId = document.getElementById("gm-user").value;
+        const medalCode = document.getElementById("gm-medal").value;
+        const degree = document.getElementById("gm-degree").value;
+        const delta = Number(document.getElementById("gm-delta").value || 0);
+        const note = document.getElementById("gm-note").value.trim();
+
+        if (!userId || !medalCode) return;
+
+        if (degree) {
+          const { error: mErr } = await sb.from("user_medals").insert({
+            user_id: userId,
+            medal_code: medalCode,
+            degree
+          });
+          if (mErr) {
+            statusEl.textContent = `Ошибка выдачи: ${mErr.message}`;
+            return;
           }
-          await loadAllQueues();
-        } catch (err) {
-          setStatus(`Ошибка: ${err.message || err}`);
         }
+
+        if (delta !== 0) {
+          await grantModeratorMedalPoints(userId, medalCode, delta, note);
+        }
+
+        statusEl.textContent = "Готово.";
       });
 
-      document.addEventListener("DOMContentLoaded", async () => {
-        if (typeof initPortalPage === "function") {
-          await initPortalPage("admin", { requireAdmin: true });
-        }
-        sb = window.portal?.supabase;
-        user = window.portal?.user;
-        if (!sb || !user) return;
+      document.getElementById("grant-pearls-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const statusEl = document.getElementById("gp-status");
+        const userId = document.getElementById("gp-user").value;
+        const delta = Number(document.getElementById("gp-delta").value || 0);
+        const note = document.getElementById("gp-note").value.trim();
+        const prof = profilesMap.get(String(userId));
+        if (!prof || !delta) return;
 
-        document.getElementById("refreshQueuesBtn")?.addEventListener("click", loadAllQueues);
-        await loadAllQueues();
+        const nextPearls = Number(prof.pearls ?? 0) + delta;
+        const { error } = await sb.from("profiles").update({ pearls: nextPearls }).eq("id", userId);
+        if (error) {
+          statusEl.textContent = `Ошибка: ${error.message}`;
+          return;
+        }
+
+        prof.pearls = nextPearls;
+        await sb.from("activity_logs").insert({
+          user_id: userId,
+          kind: "admin_pearls",
+          summary: note || "Ручная корректировка баланса",
+          pearls_delta: delta,
+          status: "approved",
+          reviewed_by: currentUser.id,
+          reviewed_at: new Date().toISOString()
+        });
+
+        statusEl.textContent = `Новый баланс: ${nextPearls}.`;
       });
-    })();
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initPortalPage("admin", { requireAdmin: true });
+      sb = window.portal?.supabase;
+      currentUser = window.portal?.user;
+
+      const statusEl = document.getElementById("admin-status");
+      if (!sb || !currentUser) {
+        if (statusEl) statusEl.textContent = "Нет подключения к базе или сессии.";
+        return;
+      }
+
+      await loadReferenceData();
+      if (statusEl) statusEl.textContent = `Игроков: ${profilesMap.size} · Медалей: ${medalsMap.size}`;
+
+      document.querySelectorAll("#admin-tabs .subtab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll("#admin-tabs .subtab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.getElementById("admin-panel-logs").style.display = tab === "logs" ? "" : "none";
+          document.getElementById("admin-panel-requests").style.display = tab === "requests" ? "" : "none";
+          document.getElementById("admin-panel-grant").style.display = tab === "grant" ? "" : "none";
+        });
+      });
+
+      await Promise.all([renderLogsPanel(), renderRequestsPanel()]);
+      renderGrantPanel();
+    });
   </script>
 </body>
 </html>
