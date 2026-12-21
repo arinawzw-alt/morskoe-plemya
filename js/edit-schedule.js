@@ -1,19 +1,11 @@
 (function () {
   const DAY_LABELS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-  const STAFF_ROLES = new Set([
-    "admin",
-    "создатель",
-    "хранитель моря",
-    "командир",
-    "глава",
-    "ответственный"
-  ]);
-
   let currentRows = [];
 
   function canEditSchedule() {
     const role = String(window.portal?.role || window.portal?.profile?.role || "").trim().toLowerCase();
-    return STAFF_ROLES.has(role) && typeof window.isEditMode === "function" && window.isEditMode();
+    const rolesSet = window.STAFF_ROLES instanceof Set ? window.STAFF_ROLES : new Set(["создатель"]);
+    return rolesSet.has(role) && typeof window.isEditMode === "function" && window.isEditMode();
   }
 
   function normalizeCells(raw) {
