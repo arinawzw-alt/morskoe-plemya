@@ -149,6 +149,12 @@
       font-size: 1rem;
       line-height: 1.3;
     }
+    .medal-card-desc {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
     .medal-badge {
       display: inline-block;
       margin-top: 6px;
@@ -382,6 +388,7 @@
       progressMap: new Map(),
       ownedMap: new Map(),
       rulesByMedal: new Map(),
+      sectionSettings: (typeof window.getMedalSectionSettings === 'function' ? window.getMedalSectionSettings() : {}),
       pendingRequestsCount: 0,
       activeGroup: "all",
       searchQuery: "",
@@ -551,6 +558,7 @@
           <div>
             <img class="medal-card-img" src="${safeEscapeHtml(imgSrc)}" alt="" onerror="this.src='./medals/3265.png'" />
             <div class="medal-card-title">${safeEscapeHtml(m.title)}</div>
+            ${m.description ? `<div class="medal-card-desc">${safeEscapeHtml(m.description)}</div>` : ""}
             ${officerBadge}
           </div>
 
@@ -576,12 +584,43 @@
       return hay.includes(query);
     }
 
+    function isSectionVisible(key) {
+      const cfg = state.sectionSettings?.[key];
+      return cfg ? cfg.visible !== false : true;
+    }
+
+    function isChipVisible(key) {
+      const cfg = state.sectionSettings?.[key];
+      if (!cfg) return true;
+      return cfg.visible !== false && cfg.showInChips !== false;
+    }
+
+    function renderChips() {
+      const box = document.getElementById("group-filter-tabs");
+      if (!box) return;
+      const isEditor = typeof window.isEditMode === "function" && window.isEditMode();
+      const chips = [
+        `<button type="button" class="subtab-btn ${state.activeGroup === "all" ? "active" : ""}" data-group="all">Все</button>`
+      ];
+      for (const [key, label] of GROUP_ORDER) {
+        if (!isEditor && !isChipVisible(key)) continue;
+        const hiddenTag = isEditor && !isChipVisible(key) ? " · скрыт" : "";
+        chips.push(
+          `<button type="button" class="subtab-btn ${state.activeGroup === key ? "active" : ""}" data-group="${safeEscapeHtml(key)}">${safeEscapeHtml(label + hiddenTag)}</button>`
+        );
+      }
+      box.innerHTML = chips.join("");
+    }
+
     function renderGrid() {
+      renderChips();
       const grid = document.getElementById("medals-grid");
       const q = state.searchQuery.trim().toLowerCase();
+      const isEditor = typeof window.isEditMode === "function" && window.isEditMode();
 
       const baseList = state.medals.filter((m) => {
         if (String(m.code) === HERO_CODE) return false;
+        if (!isEditor && !isSectionVisible(m.group_key)) return false;
         const groupMatch = state.activeGroup === "all" || m.group_key === state.activeGroup;
         if (!groupMatch) return false;
         return matchesSearch(m, q);
@@ -600,9 +639,10 @@
 
       if (state.activeGroup !== "all") {
         const label = GROUP_ORDER.find(([k]) => k === state.activeGroup)?.[1] || "Медали";
+        const badge = isEditor && !isSectionVisible(state.activeGroup) ? " (скрыт)" : "";
         grid.innerHTML = `
           <section>
-            <h2 class="medal-section-title">${safeEscapeHtml(label)}</h2>
+            <h2 class="medal-section-title">${safeEscapeHtml(label + badge)}</h2>
             <div class="medal-grid">${baseList.map(renderMedalCard).join("")}</div>
           </section>
         `;
@@ -614,11 +654,13 @@
       const knownKeys = new Set(GROUP_ORDER.map(([k]) => k));
 
       for (const [key, label] of GROUP_ORDER) {
+        if (!isEditor && !isSectionVisible(key)) continue;
         const items = baseList.filter((m) => m.group_key === key);
         if (!items.length) continue;
+        const badge = isEditor && !isSectionVisible(key) ? " (скрыт)" : "";
         sections.push(`
           <section>
-            <h2 class="medal-section-title">${safeEscapeHtml(label)}</h2>
+            <h2 class="medal-section-title">${safeEscapeHtml(label + badge)}</h2>
             <div class="medal-grid">${items.map(renderMedalCard).join("")}</div>
           </section>
         `);
@@ -800,7 +842,8 @@
         }
       });
 
-      document.addEventListener("portal:edit-mode-change", syncEditorUi);
+      document.addEventListener("portal:edit-mode-change", () => { syncEditorUi(); renderGrid(); });
+      document.addEventListener("portal:sections-updated", (e) => { state.sectionSettings = e.detail || {}; renderGrid(); });
 
       document.getElementById("group-filter-tabs").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-group]");
@@ -878,7 +921,18 @@
           requested_kind: kind
         };
 
-        const error = await insertActivityLog(kind, summary, meta);
+        let { error } = await state.sb.from("medal_progress_logs").insert({
+          user_id: state.user.id,
+          medal_code: state.activeMedalCode,
+          delta,
+          selected_rule_ids: selectedItems.map((i) => i.rule_id),
+          proof_url: proofLink || null,
+          comment: rawSummary || null,
+          status: "pending"
+        });
+        if (error) {
+          error = await insertActivityLog(kind, summary, meta);
+        }
         if (error) return alert(`Ошибка отписи: ${error.message}`);
         closeAllModals();
         showFeedback(`Отпись по медали #${state.activeMedalCode} отправлена на проверку.`);
