@@ -4,86 +4,247 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Профиль</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
+  <script src="./js/status-boards.js"></script>
+  <style>
+    .profile-card-grid {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      .profile-card-grid { grid-template-columns: 1fr; }
+    }
+    .profile-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #fff8fa;
+      border: 1px solid var(--border, #f0d4df);
+    }
+    .profile-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .profile-sections-2col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .profile-box {
+      padding: 14px;
+      border-radius: 16px;
+      background: #fff8fa;
+      border: 1px solid var(--border, #f0d4df);
+    }
+    .boards-stack {
+      display: grid;
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .board-card {
+      padding: 12px;
+      border-radius: 16px;
+      background: #fff8fa;
+      border: 1px solid var(--border, #f0d4df);
+    }
+    .board-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .board-preview-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.7);
+      padding: 6px;
+    }
+    .board-preview-wrap img,
+    .board-preview-wrap canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+    .status-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 22, 32, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .status-modal-backdrop.open { display: flex; }
+    .status-modal {
+      width: 100%;
+      max-width: 780px;
+      max-height: 92vh;
+      overflow: auto;
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      border: 2px solid var(--border, #f0d4df);
+      box-shadow: 0 18px 44px rgba(60, 38, 48, 0.22);
+    }
+    .picker-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .picker-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: #fff8fa;
+      border: 1px solid var(--border, #f0d4df);
+    }
+    .check-list {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .check-list label {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      cursor: pointer;
+      margin: 0;
+      font-weight: normal;
+    }
+    .check-list input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+    .team-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .team-row select {
+      max-width: 145px;
+    }
+  </style>
 </head>
 <body>
   <header id="site-header"></header>
   <main>
     <div class="card">
-      <h2>Профиль участника</h2>
-      <div class="profile-top">
-        <div>
-          <img id="profile-avatar" class="avatar-100x150" src="./avatars/default.png" alt="Иконка игрока 100x150" onerror="this.style.background='#ffe8f2'" />
-          <div style="margin-top:10px; max-width:220px;">
-            <label for="avatar-file">Аватарка на проверку (до 1 МБ)</label>
-            <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" />
-            <button type="button" class="subtab-btn" id="send-avatar-btn">Отправить на проверку</button>
-            <p id="avatar-status" class="muted"></p>
-          </div>
-        </div>
-
-        <div style="flex:1; min-width:240px;">
-          <div><strong>Имя:</strong> <span id="p-name">Гость</span></div>
-          <div style="margin-top:6px;"><strong>ID CatWar:</strong> <span id="p-cwid">—</span></div>
-          <div style="margin-top:6px;"><span id="p-vk">VK не указан</span></div>
-          <div style="margin-top:6px;"><strong>Жемчуг:</strong> <span id="p-pearls">0</span></div>
-
-          <div style="margin-top:12px;">
-            <strong>Цитата:</strong> <span id="p-quote-status" class="badge">не задана</span>
-            <blockquote id="p-quote-approved" class="quote" style="margin:6px 0 0;">Пока нет одобренной цитаты</blockquote>
-          </div>
-
-          <div class="grid-3" style="margin-top:16px;">
-            <div>
-              <label for="profile-name">Имя / ник</label>
-              <input id="profile-name" type="text" placeholder="Лавина" />
-            </div>
-            <div>
-              <label for="profile-cwid">ID CatWar</label>
-              <input id="profile-cwid" type="text" placeholder="1715172" />
-            </div>
-            <div>
-              <label for="profile-vk">Ссылка на VK</label>
-              <input id="profile-vk" type="url" placeholder="https://vk.com/..." />
-            </div>
-          </div>
-          <button type="button" class="btn" id="save-profile-btn">Сохранить профиль</button>
-          <p id="profile-status" class="muted"></p>
-
-          <div style="margin-top:14px;">
-            <label for="profile-quote-pending">Новая цитата (уйдёт на модерацию)</label>
-            <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Напишите цитату для карточки..."></textarea>
-            <button type="button" class="subtab-btn" id="send-quote-btn">Отправить цитату на модерацию</button>
-            <p id="quote-status-msg" class="muted"></p>
-          </div>
-
-          <div id="staff-plain-toggle-wrap" style="display:none; margin-top:14px;">
-            <label style="display:inline-flex; gap:8px; align-items:center; cursor:pointer;">
-              <input type="checkbox" id="plain-profile-toggle" style="width:auto; margin:0;" />
-              <span>Показать профиль как обычный игрок</span>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <h2 style="margin:0;">Профиль участника</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <button type="button" class="btn" id="open-status-modal-btn">Запросить обновление статуса</button>
+          <div id="staff-plain-toggle-wrap" style="display:none;">
+            <label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-size:0.9rem;">
+              <input type="checkbox" id="plain-profile-toggle" style="width:auto;margin:0;" />
+              <span>Вид игрока</span>
             </label>
           </div>
         </div>
       </div>
 
-      <div class="status-banners-title">Статусы — в разработке (нажми на название, чтобы узнать подробнее)</div>
-      <div class="status-banners">
-        <div class="status-box">
-          <div class="wood-plank" aria-hidden="true">🦀 🐚</div>
-          <button type="button" class="status-link" data-status-info="Остров Юности (в разработке) — начальные статусы и путь молодого участника племени.">Остров Юности</button>
+      <div class="profile-card-grid">
+        <div>
+          <img id="profile-avatar" class="avatar-100x150" src="./avatars/default.png" alt="Иконка игрока 100x150" onerror="this.style.background='#ffe8f2'" />
+          <div class="profile-box" style="margin-top:10px;">
+            <label for="avatar-file">Аватарка на проверку (до 1 МБ)</label>
+            <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" />
+            <button type="button" class="subtab-btn" id="send-avatar-btn" style="margin-top:8px;width:100%;">Отправить на проверку</button>
+            <p id="avatar-status" class="muted" style="margin:6px 0 0;"></p>
+          </div>
         </div>
-        <div class="status-box">
-          <div class="wood-plank" aria-hidden="true">🐋 🦅 🦈 🦦</div>
-          <button type="button" class="status-link" data-status-info="Команды (в разработке) — специализации и роли внутри Морского племени.">Команды</button>
-        </div>
-        <div class="status-box">
-          <div class="wood-plank" aria-hidden="true">👁️ 🪶 ⭐ 🦋 🐾</div>
-          <button type="button" class="status-link" data-status-info="Острова (в разработке) — особые звания, заслуги и достижения.">Острова</button>
+
+        <div style="min-width:0;">
+          <div class="profile-meta-bar">
+            <div><strong>Имя:</strong> <span id="p-name">Гость</span></div>
+            <div><strong>ID CatWar:</strong> <span id="p-cwid">—</span></div>
+            <div><span id="p-vk">VK не указан</span></div>
+            <div><strong>Жемчуг:</strong> <span id="p-pearls">0</span></div>
+          </div>
+
+          <div class="profile-box" style="margin-top:12px;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <strong>Цитата:</strong>
+              <span id="p-quote-status" class="badge">не задана</span>
+            </div>
+            <blockquote id="p-quote-approved" class="quote" style="margin:8px 0 0;">Пока нет одобренной цитаты</blockquote>
+          </div>
+
+          <div class="profile-sections-2col">
+            <div class="profile-box">
+              <h3 style="margin:0 0 10px;font-size:1rem;">Данные профиля</h3>
+              <div style="display:grid;gap:8px;">
+                <div>
+                  <label for="profile-name">Имя / ник</label>
+                  <input id="profile-name" type="text" placeholder="Лавина" />
+                </div>
+                <div>
+                  <label for="profile-cwid">ID CatWar</label>
+                  <input id="profile-cwid" type="text" placeholder="1715172" />
+                </div>
+                <div>
+                  <label for="profile-vk">Ссылка на VK</label>
+                  <input id="profile-vk" type="url" placeholder="https://vk.com/..." />
+                </div>
+              </div>
+              <div class="profile-actions-row">
+                <button type="button" class="btn" id="save-profile-btn">Сохранить профиль</button>
+                <span id="profile-status" class="muted"></span>
+              </div>
+            </div>
+
+            <div class="profile-box">
+              <h3 style="margin:0 0 10px;font-size:1rem;">Цитата на модерацию</h3>
+              <label for="profile-quote-pending">Новая цитата</label>
+              <textarea id="profile-quote-pending" rows="4" maxlength="240" placeholder="Напишите цитату для карточки..."></textarea>
+              <div class="profile-actions-row">
+                <button type="button" class="subtab-btn" id="send-quote-btn">Отправить цитату</button>
+                <span id="quote-status-msg" class="muted"></span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <p id="status-info-box" class="notice" style="display:none; margin-top:12px;"></p>
+
+      <div style="margin-top:20px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div class="status-banners-title" style="margin:0;">Доски статусов</div>
+          <span id="board-sync-badge" class="badge">автосборка</span>
+        </div>
+
+        <div class="boards-stack" id="profile-boards-stack">
+          <div class="board-card">
+            <div class="board-card-head"><span>Остров Юности</span><span class="muted" id="board-youth-meta"></span></div>
+            <div class="board-preview-wrap" id="board-youth-wrap"></div>
+          </div>
+          <div class="board-card">
+            <div class="board-card-head"><span>Команды</span><span class="muted" id="board-teams-meta"></span></div>
+            <div class="board-preview-wrap" id="board-teams-wrap"></div>
+          </div>
+          <div class="board-card">
+            <div class="board-card-head"><span>Острова</span><span class="muted" id="board-islands-meta"></span></div>
+            <div class="board-preview-wrap" id="board-islands-wrap"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -93,6 +254,63 @@
       </div>
     </div>
   </main>
+
+  <div class="status-modal-backdrop" id="status-request-modal" aria-hidden="true">
+    <div class="status-modal" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <h3 id="status-modal-title" style="margin:0;">Запрос и сборка досок статуса</h3>
+        <button type="button" class="subtab-btn" id="close-status-modal-btn">Закрыть</button>
+      </div>
+
+      <div class="picker-grid-3">
+        <div class="picker-box">
+          <strong>Остров Юности</strong>
+          <div class="check-list" id="youth-squads-list"></div>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer;">
+            <input type="checkbox" id="youth-bingo-check" style="width:auto;margin:0;" />
+            <span>Бинго выполнено</span>
+          </label>
+        </div>
+
+        <div class="picker-box">
+          <strong>Команды (название — должность)</strong>
+          <div id="teams-picker-list"></div>
+        </div>
+
+        <div class="picker-box">
+          <strong>Острова</strong>
+          <div class="check-list" id="islands-picker-list"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label for="req-status-preview">Текст заявки</label>
+        <textarea id="req-status-preview" rows="2" readonly></textarea>
+      </div>
+
+      <div class="boards-stack" style="margin-top:12px;">
+        <div class="board-card">
+          <div class="board-card-head"><span>Превью: Остров Юности</span><span class="muted" id="preview-youth-size"></span></div>
+          <div class="board-preview-wrap" id="preview-youth-wrap"></div>
+        </div>
+        <div class="board-card">
+          <div class="board-card-head"><span>Превью: Команды</span><span class="muted" id="preview-teams-size"></span></div>
+          <div class="board-preview-wrap" id="preview-teams-wrap"></div>
+        </div>
+        <div class="board-card">
+          <div class="board-card-head"><span>Превью: Острова</span><span class="muted" id="preview-islands-size"></span></div>
+          <div class="board-preview-wrap" id="preview-islands-wrap"></div>
+        </div>
+      </div>
+
+      <div class="profile-actions-row">
+        <button type="button" class="btn" id="submit-status-request-btn">Собрать и отправить на модерацию</button>
+        <button type="button" class="subtab-btn" id="copy-status-request-btn">Скопировать текст</button>
+        <span id="status-request-msg" class="muted"></span>
+      </div>
+    </div>
+  </div>
+
   <footer id="site-footer"></footer>
   <script>
     const QUOTE_STATUS_LABELS = {
@@ -101,40 +319,185 @@
       approved: "одобрена",
       rejected: "отклонена"
     };
+    const PENDING_BUCKET = "status-boards-pending";
+
+    function esc(v) {
+      if (typeof window.escapeHtml === "function") return window.escapeHtml(v);
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function normalizeVk(raw) {
+      if (typeof window.normalizeVkUrl === "function") return window.normalizeVkUrl(raw);
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      if (/^https?:\/\//i.test(val)) return val;
+      return `https://${val.replace(/^\/+/, "")}`;
+    }
 
     function applyProfileViewMode(canStaff) {
       const wrap = document.getElementById("staff-plain-toggle-wrap");
       const toggle = document.getElementById("plain-profile-toggle");
-      const plain = canStaff && window.isProfilePlainMode();
+      const plain = Boolean(canStaff && window.isProfilePlainMode?.());
 
       if (wrap) wrap.style.display = canStaff ? "" : "none";
       if (toggle) toggle.checked = plain;
-
       document.querySelectorAll(".staff-only").forEach((el) => {
         el.style.display = (!canStaff || plain) ? "none" : "";
       });
     }
 
-    document.addEventListener("DOMContentLoaded", async () => {
-      await initPortalPage("profile");
-      const sb = window.portal.supabase;
-      const user = window.portal.user;
-      const p = window.portal.profile;
-      const canStaff = isStaffRole(window.portal.role || p?.role);
+    function buildPickerControls(initialSelection) {
+      const cfg = window.StatusBoards?.config;
+      if (!cfg) return;
 
-      applyProfileViewMode(canStaff);
+      const youthWrap = document.getElementById("youth-squads-list");
+      const youthSet = new Set(initialSelection?.youthSquads || []);
+      youthWrap.innerHTML = cfg.youth.squads.map((s) => `
+        <label>
+          <input type="checkbox" class="youth-squad-cb" value="${esc(s.id)}" ${youthSet.has(s.id) ? "checked" : ""} />
+          <span>${esc(s.label)}</span>
+        </label>
+      `).join("");
+      document.getElementById("youth-bingo-check").checked = Boolean(initialSelection?.youthBingo);
 
-      document.getElementById("plain-profile-toggle")?.addEventListener("change", (e) => {
-        window.setProfilePlainMode(e.target.checked);
-        applyProfileViewMode(canStaff);
+      const teamsWrap = document.getElementById("teams-picker-list");
+      const teamsInit = initialSelection?.teams || {};
+      teamsWrap.innerHTML = cfg.teams.items.map((item) => {
+        const cur = teamsInit[item.id] || "NET";
+        const opts = cfg.teams.ranks.map((r) =>
+          `<option value="${esc(r.id)}" ${cur === r.id ? "selected" : ""}>${esc(r.label)}</option>`
+        ).join("");
+        return `
+          <div class="team-row">
+            <span>${esc(item.label)}</span>
+            <select class="team-rank-select" data-team="${esc(item.id)}">${opts}</select>
+          </div>
+        `;
+      }).join("");
+
+      const islandsWrap = document.getElementById("islands-picker-list");
+      const islandsInit = initialSelection?.islands || {};
+      islandsWrap.innerHTML = cfg.islands.items.map((item) => `
+        <label>
+          <input type="checkbox" class="island-cb" value="${esc(item.id)}" ${islandsInit[item.id] ? "checked" : ""} />
+          <span>${esc(item.label)}</span>
+        </label>
+      `).join("");
+    }
+
+    function readPickerSelection() {
+      const youthSquads = [...document.querySelectorAll(".youth-squad-cb:checked")].map((el) => el.value);
+      const youthBingo = Boolean(document.getElementById("youth-bingo-check")?.checked);
+      const teams = {};
+      document.querySelectorAll(".team-rank-select").forEach((sel) => {
+        teams[sel.dataset.team] = sel.value || "NET";
       });
+      const islands = {};
+      document.querySelectorAll(".island-cb").forEach((cb) => {
+        islands[cb.value] = cb.checked;
+      });
+      return { youthSquads, youthBingo, teams, islands };
+    }
 
-      document.querySelectorAll(".status-link").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const box = document.getElementById("status-info-box");
-          box.textContent = btn.dataset.statusInfo;
-          box.style.display = "block";
-        });
+    function selectionFromStatusRow(row) {
+      const teamsState = row?.teams_state || {};
+      const teams = {};
+      for (const key of ["IS", "SOB", "STR", "NAD"]) {
+        const info = teamsState[key];
+        if (info?.is_leader) teams[key] = "KOM";
+        else if (info?.rank) teams[key] = info.rank;
+        else teams[key] = "NET";
+      }
+      const islands = {};
+      const islandSet = new Set(row?.islands_unlocked || []);
+      for (const key of ["BOM", "OPA", "OPO", "UN", "VES"]) {
+        islands[key] = islandSet.has(key);
+      }
+      return {
+        youthSquads: row?.youth_unlocked || [],
+        youthBingo: Boolean(row?.youth_bingo_done),
+        teams,
+        islands
+      };
+    }
+
+    async function renderBoardsIntoContainers(selection, targets, approvedUrls) {
+      const sbApi = window.StatusBoards;
+      if (!sbApi) return null;
+
+      const rendered = await sbApi.renderAllBoards(selection);
+      const keys = ["youth", "teams", "islands"];
+
+      for (const k of keys) {
+        const wrap = document.getElementById(targets[k].wrapId);
+        const meta = document.getElementById(targets[k].metaId);
+        if (!wrap) continue;
+
+        const item = rendered[k];
+        if (meta) meta.textContent = `${item.width}×${item.height}`;
+
+        const approvedUrl = approvedUrls?.[k];
+        if (approvedUrl) {
+          const sep = approvedUrl.includes("?") ? "&" : "?";
+          wrap.innerHTML = `<img src="${esc(`${approvedUrl}${sep}v=${Date.now()}`)}" alt="${esc(k)}" />`;
+        } else {
+          wrap.innerHTML = "";
+          wrap.appendChild(item.canvas);
+        }
+      }
+      return rendered;
+    }
+
+    async function loadMedalsShelf(sb, targetUserId) {
+      const shelf = document.getElementById("profile-medals-shelf");
+      if (!shelf || !sb || !targetUserId) return;
+
+      const { data: grants, error } = await sb
+        .from("requests")
+        .select("target_id,status,created_at")
+        .eq("user_id", targetUserId)
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+      if (error) return;
+
+      const codes = [...new Set(
+        (grants || [])
+          .map((r) => String(r.target_id || "").trim())
+          .filter((code) => /^\d+$/.test(code))
+      )];
+      if (!codes.length) return;
+
+      const { data: medals } = await sb.from("medals").select("code,title,icon_url").in("code", codes);
+      const medalMap = new Map((medals || []).map((m) => [String(m.code), m]));
+
+      shelf.innerHTML = codes.map((code) => {
+        const info = medalMap.get(code);
+        const title = info?.title || `Медаль #${code}`;
+        const icon = info?.icon_url ? `<img src="${esc(info.icon_url)}" alt="${esc(title)}" class="medal-icon" />` : "";
+        return `<div class="mini-card">${icon}<div><strong>#${esc(code)}</strong> ${esc(title)}</div></div>`;
+      }).join("");
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof window.initPortalPage === "function") {
+        try { await window.initPortalPage("profile"); } catch (_) {}
+      }
+
+      const sb = window.portal?.supabase;
+      const user = window.portal?.user;
+      const p = window.portal?.profile;
+      const isStaff = typeof window.isStaffRole === "function"
+        ? window.isStaffRole(window.portal?.role || p?.role)
+        : false;
+
+      applyProfileViewMode(isStaff);
+      document.getElementById("plain-profile-toggle")?.addEventListener("change", (e) => {
+        window.setProfilePlainMode?.(e.target.checked);
+        applyProfileViewMode(isStaff);
       });
 
       if (p) {
@@ -145,9 +508,9 @@
         document.getElementById("profile-cwid").value = p.catwar_id || "";
         document.getElementById("profile-vk").value = p.vk_url || "";
 
-        const vk = normalizeVkUrl(p.vk_url);
+        const vk = normalizeVk(p.vk_url);
         document.getElementById("p-vk").innerHTML = vk
-          ? `<a href="${escapeHtml(vk)}" target="_blank" rel="noopener noreferrer">VK</a>`
+          ? `<a href="${esc(vk)}" target="_blank" rel="noopener noreferrer">VK</a>`
           : "VK не указан";
 
         if (p.avatar_url) {
@@ -164,14 +527,133 @@
         }
       }
 
+      const targetId = p?.id || user?.id;
+      let statusRow = null;
+      if (sb && targetId) {
+        const [{ data: stData }] = await Promise.all([
+          sb.from("player_statuses").select("*").eq("user_id", targetId).maybeSingle(),
+          loadMedalsShelf(sb, targetId)
+        ]);
+        statusRow = stData || null;
+      }
+
+      const initialSelection = selectionFromStatusRow(statusRow);
+      buildPickerControls(initialSelection);
+
+      const approvedUrls = {
+        youth: statusRow?.approved_youth_url || "",
+        teams: statusRow?.approved_teams_url || "",
+        islands: statusRow?.approved_islands_url || ""
+      };
+      document.getElementById("board-sync-badge").textContent =
+        (approvedUrls.youth || approvedUrls.teams || approvedUrls.islands) ? "одобрено" : "автосборка";
+
+      await renderBoardsIntoContainers(initialSelection, {
+        youth: { wrapId: "board-youth-wrap", metaId: "board-youth-meta" },
+        teams: { wrapId: "board-teams-wrap", metaId: "board-teams-meta" },
+        islands: { wrapId: "board-islands-wrap", metaId: "board-islands-meta" }
+      }, approvedUrls);
+
+      const modal = document.getElementById("status-request-modal");
+      const previewText = document.getElementById("req-status-preview");
+      let latestRendered = null;
+
+      const refreshModalPreview = async () => {
+        const sel = readPickerSelection();
+        const name = (document.getElementById("profile-name")?.value || p?.nickname || user?.email || "Игрок").trim();
+        const catwarId = (document.getElementById("profile-cwid")?.value || p?.catwar_id || "—").trim();
+        previewText.value = window.StatusBoards.formatRequestText({
+          name,
+          catwarId,
+          teams: sel.teams,
+          islands: sel.islands
+        });
+        latestRendered = await renderBoardsIntoContainers(sel, {
+          youth: { wrapId: "preview-youth-wrap", metaId: "preview-youth-size" },
+          teams: { wrapId: "preview-teams-wrap", metaId: "preview-teams-size" },
+          islands: { wrapId: "preview-islands-wrap", metaId: "preview-islands-size" }
+        });
+      };
+
+      document.getElementById("open-status-modal-btn")?.addEventListener("click", async () => {
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        await refreshModalPreview();
+      });
+
+      const closeModal = () => {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+      };
+      document.getElementById("close-status-modal-btn")?.addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+      modal.addEventListener("change", refreshModalPreview);
+      ["profile-name", "profile-cwid"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("input", refreshModalPreview);
+      });
+
+      document.getElementById("copy-status-request-btn")?.addEventListener("click", async () => {
+        const msg = document.getElementById("status-request-msg");
+        try {
+          await navigator.clipboard.writeText(previewText.value);
+          msg.textContent = "Текст скопирован.";
+        } catch (_) {
+          msg.textContent = "Не удалось скопировать.";
+        }
+      });
+
+      document.getElementById("submit-status-request-btn")?.addEventListener("click", async () => {
+        const msg = document.getElementById("status-request-msg");
+        if (!sb || !user) {
+          msg.textContent = "Сначала войдите в аккаунт.";
+          return;
+        }
+        msg.textContent = "Собираем PNG и загружаем...";
+        const sel = readPickerSelection();
+        const built = latestRendered || await window.StatusBoards.renderAllBoards(sel);
+        const stamp = Date.now();
+        const pendingPaths = {};
+
+        for (const key of ["youth", "teams", "islands"]) {
+          const blob = built[key]?.blob;
+          if (!blob) continue;
+          const path = `${user.id}/${stamp}_${key}.png`;
+          const { error: upErr } = await sb.storage
+            .from(PENDING_BUCKET)
+            .upload(path, blob, { upsert: false, contentType: "image/png" });
+          if (upErr) {
+            msg.textContent = `Ошибка загрузки (${key}): ${upErr.message}`;
+            return;
+          }
+          pendingPaths[key] = path;
+        }
+
+        const { error: dbErr } = await sb.from("requests").insert({
+          kind: "status_update",
+          type: "status_update",
+          status: "pending",
+          user_id: user.id,
+          item_title: "Обновление досок статуса",
+          note: previewText.value,
+          payload: {
+            selection: sel,
+            pending_bucket: PENDING_BUCKET,
+            pending_paths: pendingPaths
+          }
+        });
+
+        msg.textContent = dbErr ? `Ошибка заявки: ${dbErr.message}` : "Доски и заявка отправлены на модерацию.";
+      });
+
       document.getElementById("save-profile-btn").addEventListener("click", async () => {
-        if (!user || !sb) return alert("Сначала войдите.");
+        const statusEl = document.getElementById("profile-status");
+        if (!user || !sb) return (statusEl.textContent = "Сначала войдите.");
         const nickname = document.getElementById("profile-name").value.trim();
         const catwar_id = document.getElementById("profile-cwid").value.trim();
-        const vk_url = normalizeVkUrl(document.getElementById("profile-vk").value);
+        const vk_url = normalizeVk(document.getElementById("profile-vk").value);
         const { error } = await sb.from("profiles").update({ nickname, catwar_id, vk_url }).eq("id", user.id);
-        document.getElementById("profile-status").textContent = error ? `Ошибка: ${error.message}` : "Профиль сохранён.";
-        await initPortalPage("profile");
+        statusEl.textContent = error ? `Ошибка: ${error.message}` : "Профиль сохранён.";
+        if (!error && typeof window.initPortalPage === "function") await window.initPortalPage("profile");
       });
 
       document.getElementById("send-quote-btn").addEventListener("click", async () => {
@@ -179,16 +661,8 @@
         if (!user || !sb) return (msgEl.textContent = "Сначала войдите.");
         const quote_pending = document.getElementById("profile-quote-pending").value.trim();
         if (!quote_pending) return (msgEl.textContent = "Введите текст цитаты.");
-
-        const { error } = await sb
-          .from("profiles")
-          .update({ quote_pending, quote_status: "pending" })
-          .eq("id", user.id);
-
-        if (error) {
-          msgEl.textContent = `Ошибка: ${error.message}`;
-          return;
-        }
+        const { error } = await sb.from("profiles").update({ quote_pending, quote_status: "pending" }).eq("id", user.id);
+        if (error) return (msgEl.textContent = `Ошибка: ${error.message}`);
         document.getElementById("p-quote-status").textContent = QUOTE_STATUS_LABELS.pending;
         msgEl.textContent = "Цитата отправлена на модерацию.";
       });
@@ -216,4 +690,3 @@
   </script>
 </body>
 </html>
-```[cite: 5]
