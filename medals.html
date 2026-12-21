@@ -388,7 +388,7 @@
       progressMap: new Map(),
       ownedMap: new Map(),
       rulesByMedal: new Map(),
-      sectionSettings: (typeof window.getMedalSectionSettings === 'function' ? window.getMedalSectionSettings() : {}),
+      sectionSettings: (typeof window.getMedalSectionSettings === "function" ? window.getMedalSectionSettings() : {}),
       pendingRequestsCount: 0,
       activeGroup: "all",
       searchQuery: "",
@@ -580,7 +580,7 @@
       if (!query) return true;
       const code = String(m.code || "");
       const rulesText = (state.rulesByMedal.get(code) || []).map((r) => r.label || "").join(" ");
-      const hay = `${code} ${m.title || ""} ${m.group_key || ""} ${rulesText}`.toLowerCase();
+      const hay = `${code} ${m.title || ""} ${m.description || ""} ${m.group_key || ""} ${rulesText}`.toLowerCase();
       return hay.includes(query);
     }
 
