@@ -407,19 +407,11 @@
     }
 
     function isStaffMember() {
-      const sharedSet = window.STAFF_ROLES instanceof Set ? window.STAFF_ROLES : null;
+      if (typeof window.isStaffRole === "function") {
+        return window.isStaffRole(window.portal?.role || window.portal?.profile?.role);
+      }
       const role = String(window.portal?.role || window.portal?.profile?.role || "").trim().toLowerCase();
-      if (sharedSet) return sharedSet.has(role);
-      const fallbackSet = new Set([
-        "admin",
-        "создатель",
-        "хранитель моря",
-        "командир",
-        "глава",
-        "ответственный",
-        "модератор"
-      ]);
-      return fallbackSet.has(role);
+      return role === "создатель";
     }
 
     function renderDayTabs() {
@@ -542,7 +534,7 @@
         ? dayComments.map((c, i) => `
             <div class="comment-item">
               <div class="comment-meta">
-                <span><strong>${safeEscapeHtml(c.author || "Модератор")}</strong>${c.time ? ` · ${safeEscapeHtml(c.time)}` : ""}</span>
+                <span><strong>${safeEscapeHtml(c.author || "Создатель")}</strong>${c.time ? ` · ${safeEscapeHtml(c.time)}` : ""}</span>
                 ${canManageComments ? `<button type="button" class="subtab-btn del-comment-btn" data-index="${i}" style="padding:2px 7px;font-size:0.72rem;">Удалить</button>` : ""}
               </div>
               <div>${safeEscapeHtml(c.text)}</div>
@@ -554,11 +546,11 @@
         ? `
           <form class="comment-form" id="day-comment-form">
             <input type="text" id="comment-time" placeholder="Время (например, 18:30 или внеплан)" maxlength="40" />
-            <textarea id="comment-text" rows="2" placeholder="Заметка модератора или внеплановое мероприятие..." required maxlength="300"></textarea>
+            <textarea id="comment-text" rows="2" placeholder="Заметка создателя или внеплановое мероприятие..." required maxlength="300"></textarea>
             <button type="submit" class="btn">Добавить запись</button>
           </form>
         `
-        : `<p class="muted" style="font-size:0.8rem;margin:8px 0 0;">Добавлять и удалять записи может только модераторский состав.</p>`;
+        : `<p class="muted" style="font-size:0.8rem;margin:8px 0 0;">Добавлять и удалять записи может только создатель.</p>`;
 
       grid.innerHTML = `
         <div class="day-view-layout">
@@ -586,7 +578,7 @@
           window.portal?.profile?.nickname ||
           window.portal?.profile?.name ||
           window.portal?.user?.email?.split("@")[0] ||
-          "Модератор";
+          "Создатель";
 
         const nextMap = loadComments();
         const list = Array.isArray(nextMap[dayIdx]) ? nextMap[dayIdx] : [];
