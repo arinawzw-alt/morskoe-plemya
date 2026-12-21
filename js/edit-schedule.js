@@ -4,8 +4,10 @@
 
   function canEditSchedule() {
     const role = String(window.portal?.role || window.portal?.profile?.role || "").trim().toLowerCase();
-    const rolesSet = window.STAFF_ROLES instanceof Set ? window.STAFF_ROLES : new Set(["создатель"]);
-    return rolesSet.has(role) && typeof window.isEditMode === "function" && window.isEditMode();
+    const isStaff = typeof window.isStaffRole === "function"
+      ? window.isStaffRole(role)
+      : (window.STAFF_ROLES instanceof Set ? window.STAFF_ROLES.has(role) : role === "создатель");
+    return isStaff && typeof window.isEditMode === "function" && window.isEditMode();
   }
 
   function normalizeCells(raw) {
