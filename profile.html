@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
-  <script src="./status-boards.js?v=2"></script>
+  <script src="./js/status-boards.js?v=3"></script>
   <style>
     .profile-card-grid {
       display: grid;
@@ -460,30 +460,8 @@
     async function loadMedalsShelf(sb, targetUserId) {
       const shelf = document.getElementById("profile-medals-shelf");
       if (!shelf || !sb || !targetUserId) return;
-
-      const { data: grants, error } = await sb
-        .from("requests")
-        .select("target_id,status")
-        .eq("user_id", targetUserId)
-        .eq("status", "approved");
-      if (error || !grants?.length) return;
-
-      const codes = [...new Set(
-        grants
-          .map((r) => String(r.target_id || "").trim())
-          .filter((code) => /^\d+$/.test(code))
-      )];
-      if (!codes.length) return;
-
-      const { data: medals } = await sb.from("medals").select("code,title,icon_url").in("code", codes);
-      const medalMap = new Map((medals || []).map((m) => [String(m.code), m]));
-
-      shelf.innerHTML = codes.map((code) => {
-        const info = medalMap.get(code);
-        const title = info?.title || `Медаль #${code}`;
-        const icon = info?.icon_url ? `<img src="${esc(info.icon_url)}" alt="${esc(title)}" class="medal-icon" />` : "";
-        return `<div class="mini-card">${icon}<div><strong>#${esc(code)}</strong> ${esc(title)}</div></div>`;
-      }).join("");
+      // Запрос к requests временно отключён из-за 404 по схеме таблицы;
+      // вернём после сверки колонок в Supabase Table Editor.
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
