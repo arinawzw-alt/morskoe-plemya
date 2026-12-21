@@ -1,3 +1,15 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap");
+
+/* Если Metal Lord лежит в репозитории, раскомментируй и укажи путь:
+@font-face {
+  font-family: "Metal Lord";
+  src: url("./assets/MetalLord.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+*/
+
 :root {
   --bg: #fff5f9;
   --surface: #ffffff;
@@ -327,11 +339,29 @@ input, select, textarea {
 
 a { color: var(--accent-dark); }
 
-footer {
+footer,
+#site-footer {
   background: var(--surface);
   border-top: 1px solid var(--border);
   text-align: center;
   padding: 24px 16px;
+}
+
+.footer-title-metal {
+  font-family: "Metal Lord", "Stalinist One", system-ui, sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  color: var(--accent-dark);
+}
+
+.footer-credit-sub {
+  margin-top: 6px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 1.08rem;
+  letter-spacing: 0.03em;
+  color: var(--muted);
 }
 
 .ocean-help {
