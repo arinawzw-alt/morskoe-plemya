@@ -213,16 +213,21 @@
     }
     .journal-item img.thumb {
       width: 100%;
-      height: 124px;
+      height: 132px;
       object-fit: contain;
+      padding: 6px;
       border-radius: 12px;
       background: #fff8fb;
       border: 1px solid var(--border);
       margin-bottom: 8px;
     }
     .journal-grid.boards-grid .journal-item img.thumb {
-      height: 148px;
-      object-fit: cover;
+      width: 100%;
+      height: auto;
+      min-height: 120px;
+      max-height: 230px;
+      object-fit: contain;
+      padding: 8px;
     }
 
     /* Слои костюма: базовый кот alp 100x150 + костюм сверху */
@@ -350,41 +355,6 @@
       border: 1px solid var(--border);
       font-size: 0.9rem;
     }
-
-    .spheres-strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin: 12px 0 16px;
-    }
-    .sphere-card {
-      padding: 13px 14px;
-      border-radius: 16px;
-      background: #fff;
-      border: 1.5px solid var(--border);
-      text-align: center;
-      cursor: pointer;
-    }
-    .sphere-card.active {
-      border-color: var(--accent);
-      background: #fff6fa;
-    }
-    .scoring-table {
-      width: 100%;
-      border-collapse: collapse;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      font-size: 0.92rem;
-    }
-    .scoring-table th, .scoring-table td {
-      padding: 9px 12px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-    .scoring-table th { background: rgba(255, 232, 242, 0.7); color: var(--text); }
-    .scoring-table tr:last-child td { border-bottom: none; }
 
     /* Редакторка на странице */
     body.edit-mode [data-cms-editable] {
@@ -611,20 +581,6 @@
         </div>
       </div>
     </section>
-
-    <section class="scroll-sheet">
-      <h2 class="ribbon-title" id="cms-activity-title" data-cms-editable="activityTitle">Система активности</h2>
-
-      <div class="spheres-strip" id="spheresStrip"></div>
-      <div id="sphereTableWrap"></div>
-
-      <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-        <span class="muted" id="cms-activity-note" data-cms-editable="activityNote">
-          Запросить костюмы и сборку досок можно через заявку; для костюмов указывайте срок и ID.
-        </span>
-        <button type="button" class="btn" id="openTopupFromGuideBtn">Пополнить жемчужины</button>
-      </div>
-    </section>
   </main>
 
   <div class="modal-backdrop" id="topupModal">
@@ -747,8 +703,6 @@
         costumesSub: "Сезонные костюмы на срок (1–2 недели)",
         boardsTitle: "Украсить дощечку",
         boardsSub: "Сезонные и ивентовые доски, украшения",
-        activityTitle: "Система активности",
-        activityNote: "Запросить костюмы и сборку досок можно через заявку; для костюмов указывайте срок и ID.",
         costumesHubImg: ASSET_COSTUMES,
         boardsHubImg: ASSET_BOARDS,
         seasons: DEFAULT_SEASONS,
@@ -779,7 +733,6 @@
         section: "costumes",
         seasonFilter: "active",
         boardKind: "seasonal",
-        sphere: "teams",
         historyOpen: false
       };
 
@@ -853,8 +806,6 @@
         setText("cms-costumes-sub", "costumesSub");
         setText("cms-boards-title", "boardsTitle");
         setText("cms-boards-sub", "boardsSub");
-        setText("cms-activity-title", "activityTitle");
-        setText("cms-activity-note", "activityNote");
 
         const cImg = document.getElementById("costumesHubImg");
         const bImg = document.getElementById("boardsHubImg");
@@ -1015,7 +966,7 @@
 
         document.getElementById("catalogNote").textContent = isCostumes
           ? "Сезонные костюмы надеваются поверх базового кота alp (100×150). Выберите срок и нажмите «Купить»."
-          : "Картинка в магазине — обзор комплекта. После покупки доска сразу попадает в «Мою коллекцию досок».";
+          : "Картинка в магазине — обзор комплекта. После покупки доска сразу попадает в «Мою коллекцию досок»; сборка 3 отдельных PNG идёт в профиле.";
 
         activeGrid.innerHTML = activeItems.length
           ? activeItems.map((it) => renderItemCard(it, false)).join("")
@@ -1048,37 +999,6 @@
               </div>
             `).join("")
           : `<span class="muted">Пока нет купленных досок. Купленные доски появятся здесь автоматически.</span>`;
-      }
-
-      function renderSpheresGuide() {
-        const map = getSpheresMap();
-        if (!map[state.sphere]) state.sphere = Object.keys(map)[0];
-        const strip = document.getElementById("spheresStrip");
-        strip.innerHTML = Object.entries(map).map(([k, v]) => `
-          <div class="sphere-card ${state.sphere === k ? "active" : ""}" data-sp="${esc(k)}">
-            <strong>${esc(v.label)}</strong>
-          </div>
-        `).join("");
-        strip.querySelectorAll("[data-sp]").forEach((el) => {
-          el.onclick = () => { state.sphere = el.dataset.sp; renderSpheresGuide(); };
-        });
-
-        const cur = map[state.sphere];
-        const rules = Array.isArray(cur?.rules) ? cur.rules : [];
-        document.getElementById("sphereTableWrap").innerHTML = `
-          <table class="scoring-table">
-            <thead><tr><th>Деятельность / условие</th><th>Шаг</th><th>Награда</th></tr></thead>
-            <tbody>
-              ${rules.map((r) => `
-                <tr>
-                  <td>${esc(r.label)}</td>
-                  <td>${Number(r.step || 1)} ${esc(r.unit || "")}</td>
-                  <td>${Number(r.pearls || 1)} ${pearlIconHtml()}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        `;
       }
 
       function renderTopupModal() {
@@ -1193,7 +1113,6 @@
             const target = map[cmsRuleSphere].rules[idx];
             if (!target) return;
             target[field] = (field === "step" || field === "pearls") ? Math.max(1, Number(inp.value || 1)) : inp.value.trim();
-            renderSpheresGuide();
           };
         });
       }
@@ -1211,7 +1130,6 @@
         const label = optLabel ? `${title} (${optLabel})` : title;
         const hadOwned = ownedIds.has(idStr);
 
-        // Оптимистичное списание и перенос доски в коллекцию
         setBalance(prevBalance - cost);
         if (isBoard) {
           ownedIds.add(idStr);
@@ -1271,7 +1189,6 @@
           : `«${label}» куплено.`);
       };
 
-      // Позиционирование тултипа для отключённых кнопок «Купить»
       function bindBuyTooltips() {
         document.addEventListener("pointermove", (e) => {
           const wrap = e.target.closest?.(".buy-tooltip-wrap[data-tip]");
@@ -1363,7 +1280,6 @@
         applyPageContentToDom();
         renderWallet();
         renderCatalog();
-        renderSpheresGuide();
         renderCmsRulesEditor();
         window.initShopEditor?.(items);
       }
@@ -1417,7 +1333,6 @@
           if (!cur) return;
           cur.rules = [...(cur.rules || []), { id: "rule_" + Date.now(), label: "Новое правило", step: 1, unit: "шт.", pearls: 1 }];
           renderCmsRulesEditor();
-          renderSpheresGuide();
         });
 
         document.getElementById("cmsAddSeasonBtn").addEventListener("click", () => {
@@ -1450,7 +1365,6 @@
           } else {
             st.textContent = "Сохранено локально.";
           }
-          renderSpheresGuide();
           renderCatalog();
         });
       }
@@ -1486,7 +1400,6 @@
       const modal = document.getElementById("topupModal");
       const openTopup = () => { renderTopupModal(); modal.classList.add("open"); };
       document.getElementById("openTopupBtn").onclick = openTopup;
-      document.getElementById("openTopupFromGuideBtn").onclick = openTopup;
       document.getElementById("closeTopupBtn").onclick = () => modal.classList.remove("open");
       modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
 
