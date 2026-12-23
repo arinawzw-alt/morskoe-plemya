@@ -74,6 +74,8 @@
 
   let itemsCache = [];
   let editingId = null;
+  let activeTab = "items";
+  let itemFilter = "all";
   let activeSeason = "winter";
   let activeSphere = "teams";
   let pageContent = structuredClone(DEFAULT_CONTENT);
@@ -127,8 +129,7 @@
     if (!text) return null;
     if (text.startsWith("[")) {
       const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed)) throw new Error("JSON вариантов должен быть массивом.");
-      return parsed;
+      return Array.isArray(parsed) ? parsed : null;
     }
     const parts = text.split(",").map((p) => p.trim()).filter(Boolean);
     if (!parts.length) return null;
@@ -157,7 +158,6 @@
       const file = picker.files?.[0];
       const targetId = uploadTargetId;
       if (!file || !targetId) return;
-      const statusEl = document.getElementById("shop-editor-status");
       const sb = window.portal?.supabase;
       let url = URL.createObjectURL(file);
 
@@ -165,14 +165,12 @@
         const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
         const path = `editor/${Date.now()}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
         const { error } = await sb.storage.from("shop").upload(path, file, { upsert: true });
-        if (!error) {
-          url = sb.storage.from("shop").getPublicUrl(path)?.data?.publicUrl || url;
-        }
+        if (!error) url = sb.storage.from("shop").getPublicUrl(path)?.data?.publicUrl || url;
       }
 
       const input = document.getElementById(targetId);
       if (input) input.value = url;
-      if (statusEl) statusEl.textContent = "Файл загружен. Не забудьте нажать «Сохранить».";
+      setStatus("Файл выбран — нажмите «Сохранить».");
     });
 
     return picker;
@@ -183,6 +181,22 @@
     const picker = ensureFilePicker();
     picker.value = "";
     picker.click();
+  }
+
+  function setStatus(msg) {
+    const el = document.getElementById("shop-editor-status");
+    if (el) el.textContent = msg;
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll("[data-se-tab]").forEach((btn) => {
+      const active = btn.dataset.seTab === tab;
+      btn.classList.toggle("btn-ghost", !active);
+    });
+    document.getElementById("se-tab-items").style.display = tab === "items" ? "grid" : "none";
+    document.getElementById("se-tab-meta").style.display = tab === "meta" ? "grid" : "none";
+    document.getElementById("se-tab-rules").style.display = tab === "rules" ? "grid" : "none";
   }
 
   function ensurePanel() {
@@ -197,134 +211,135 @@
     panel.className = "drawer";
     panel.style.marginTop = "20px";
     panel.innerHTML = `
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;">
-        <h3 style="margin:0;">Редактор магазина</h3>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-mini" id="shop-new-item-btn">+ Новая позиция</button>
-          <button type="button" class="btn btn-ghost btn-mini" id="shop-save-meta-btn">Сохранить страницу и сезон</button>
-          <button type="button" class="btn btn-ghost btn-mini" id="shop-reload-btn">Обновить из БД</button>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-mini" data-se-tab="items">Товары</button>
+          <button type="button" class="btn btn-ghost btn-mini" data-se-tab="meta">Сезон и текст</button>
+          <button type="button" class="btn btn-ghost btn-mini" data-se-tab="rules">Жемчужины</button>
         </div>
+        <span class="muted" id="shop-editor-status"></span>
       </div>
 
-      <p class="muted" id="shop-editor-status" style="margin:8px 0 12px;">Выберите позицию для правки или добавьте новую.</p>
+      <div id="se-tab-items" style="display:grid;gap:12px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-mini" data-se-filter="all">Все</button>
+            <button type="button" class="btn btn-ghost btn-mini" data-se-filter="costumes">Костюмы</button>
+            <button type="button" class="btn btn-ghost btn-mini" data-se-filter="boards">Доски</button>
+            <button type="button" class="btn btn-ghost btn-mini" data-se-filter="archived">Архив</button>
+          </div>
+          <button type="button" class="btn btn-mini" id="shop-new-item-btn">+ Добавить</button>
+        </div>
 
-      <div id="shop-meta-box" style="display:grid;gap:10px;margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#fffafd;">
+        <form id="shop-editor-form" class="form-grid" style="display:none;padding:12px;border:1px solid var(--border);border-radius:14px;background:#fffafd;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+            <label>Название<input type="text" id="se-title" required /></label>
+            <label>Раздел
+              <select id="se-section">
+                <option value="costumes">Костюм</option>
+                <option value="boards">Доска</option>
+              </select>
+            </label>
+            <label>Сезон<select id="se-season"></select></label>
+            <label>Цена<input type="number" id="se-price" min="0" value="10" /></label>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+            <label>ID / подпись<input type="text" id="se-desc" /></label>
+            <label id="se-kind-wrap">Вид доски
+              <select id="se-kind">
+                <option value="seasonal">Сезонная</option>
+                <option value="event">Ивентовая</option>
+                <option value="decor">Украшение</option>
+              </select>
+            </label>
+            <label>Картинка / слой
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="se-img" style="flex:1;" />
+                <button type="button" class="btn btn-ghost btn-mini" id="se-up-item-img">PNG</button>
+              </div>
+            </label>
+            <label>Порядок<input type="number" id="se-sort" value="1" /></label>
+          </div>
+          <label id="se-opts-wrap">Сроки и цены (1 неделя:10, 2 недели:15)
+            <input type="text" id="se-options" />
+          </label>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+            <label style="display:flex;gap:6px;align-items:center;margin:0;">
+              <input type="checkbox" id="se-archived" style="width:auto;" />
+              <span>В архив</span>
+            </label>
+            <button type="submit" class="btn btn-mini">Сохранить</button>
+            <button type="button" class="btn btn-ghost btn-mini" id="se-cancel-btn">Отмена</button>
+            <button type="button" class="btn btn-ghost btn-mini" id="se-delete-btn" style="display:none;color:#a8384b;">Удалить</button>
+          </div>
+        </form>
+
+        <div id="shop-editor-list" style="display:grid;gap:8px;"></div>
+      </div>
+
+      <div id="se-tab-meta" style="display:none;gap:10px;padding:12px;border:1px solid var(--border);border-radius:14px;background:#fffafd;">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
           <label>Актуальный сезон
             <div style="display:flex;gap:6px;">
               <select id="se-active-season" style="flex:1;"></select>
-              <button type="button" class="btn btn-ghost btn-mini" id="se-add-season-btn">+ Сезон</button>
+              <button type="button" class="btn btn-ghost btn-mini" id="se-add-season-btn">+</button>
             </div>
           </label>
-          <label>Заголовок страницы<input type="text" id="se-page-title" /></label>
+          <label>Заголовок<input type="text" id="se-page-title" /></label>
           <label>Подпись баланса<input type="text" id="se-wallet-label" /></label>
         </div>
-        <label>Строчка «Политика Морского племени подразумевает...»
-          <textarea id="se-page-intro" rows="2"></textarea>
-        </label>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
-          <label>Картинка хаба костюмов
+        <label>Строчка политики племени<textarea id="se-page-intro" rows="2"></textarea></label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+          <label>Хаб костюмов
             <div style="display:flex;gap:6px;">
               <input type="text" id="se-hub-costumes" style="flex:1;" />
-              <button type="button" class="btn btn-ghost btn-mini" id="se-up-hub-costumes">Файл</button>
+              <button type="button" class="btn btn-ghost btn-mini" id="se-up-hub-costumes">PNG</button>
             </div>
           </label>
-          <label>Картинка хаба досок
+          <label>Хаб досок
             <div style="display:flex;gap:6px;">
               <input type="text" id="se-hub-boards" style="flex:1;" />
-              <button type="button" class="btn btn-ghost btn-mini" id="se-up-hub-boards">Файл</button>
+              <button type="button" class="btn btn-ghost btn-mini" id="se-up-hub-boards">PNG</button>
             </div>
           </label>
         </div>
-
-        <div style="border-top:1px dashed var(--border);padding-top:10px;display:grid;gap:8px;">
-          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">
-            <strong>Правила пополнения жемчужин (чек-боксы в модалке)</strong>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="se-sphere-tabs"></div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <input type="text" id="se-sphere-label" placeholder="Название сферы" style="max-width:260px;" />
-            <button type="button" class="btn btn-ghost btn-mini" id="se-add-sphere-btn">+ Сфера</button>
-            <button type="button" class="btn btn-ghost btn-mini" id="se-add-rule-btn">+ Правило</button>
-          </div>
-          <div id="se-rules-list" style="display:grid;gap:6px;"></div>
-        </div>
+        <div><button type="button" class="btn btn-mini" id="shop-save-meta-btn">Сохранить</button></div>
       </div>
 
-      <form id="shop-editor-form" class="form-grid" style="display:none;margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#fffafd;">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
-          <label>Название<input type="text" id="se-title" required /></label>
-          <label>Раздел
-            <select id="se-section">
-              <option value="costumes">Костюмы</option>
-              <option value="boards">Дощечки</option>
-            </select>
-          </label>
-          <label>Сезон<select id="se-season"></select></label>
-          <label>Порядок<input type="number" id="se-sort" value="1" /></label>
+      <div id="se-tab-rules" style="display:none;gap:10px;padding:12px;border:1px solid var(--border);border-radius:14px;background:#fffafd;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;" id="se-sphere-tabs"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="se-sphere-label" placeholder="Сфера" style="max-width:240px;" />
+          <button type="button" class="btn btn-ghost btn-mini" id="se-add-sphere-btn">+ Сфера</button>
+          <button type="button" class="btn btn-ghost btn-mini" id="se-add-rule-btn">+ Правило</button>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
-          <label>ID / описание<input type="text" id="se-desc" placeholder="ID 8163" /></label>
-          <label>Базовая цена<input type="number" id="se-price" min="0" value="10" /></label>
-          <label>Слой костюма / картинка доски
-            <div style="display:flex;gap:6px;">
-              <input type="text" id="se-img" style="flex:1;" placeholder="${PRESET_COSTUME}" />
-              <button type="button" class="btn btn-ghost btn-mini" id="se-up-item-img">PNG</button>
-            </div>
-          </label>
-          <label id="se-kind-wrap">Вид доски
-            <select id="se-kind">
-              <option value="seasonal">Сезонные</option>
-              <option value="event">Ивентовые</option>
-              <option value="decor">Украшения</option>
-            </select>
-          </label>
-        </div>
-        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
-          <label style="display:flex;gap:6px;align-items:center;margin:0;">
-            <input type="checkbox" id="se-active" checked style="width:auto;" />
-            <span>Активна</span>
-          </label>
-          <label style="display:flex;gap:6px;align-items:center;margin:0;">
-            <input type="checkbox" id="se-archived" style="width:auto;" />
-            <span>В архиве</span>
-          </label>
-          <button type="button" class="btn btn-ghost btn-mini" id="se-preset-costume">Пресет: сундучок</button>
-          <button type="button" class="btn btn-ghost btn-mini" id="se-preset-board">Пресет: дощечка</button>
-        </div>
-        <label>Варианты срока и цены (формат: 1 неделя:10, 2 недели:15 или JSON)
-          <textarea id="se-options" rows="2" placeholder="1 неделя:10, 2 недели:15"></textarea>
-        </label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="submit" class="btn">Сохранить</button>
-          <button type="button" class="btn btn-ghost" id="se-cancel-btn">Отмена</button>
-          <button type="button" class="btn btn-ghost" id="se-delete-btn" style="display:none;color:#a8384b;">Удалить</button>
-        </div>
-      </form>
-
-      <div id="shop-editor-list" style="display:grid;gap:8px;"></div>
+        <div id="se-rules-list" style="display:grid;gap:6px;"></div>
+        <div><button type="button" class="btn btn-mini" id="shop-save-rules-btn">Сохранить</button></div>
+      </div>
     `;
 
     main.appendChild(panel);
 
+    panel.querySelectorAll("[data-se-tab]").forEach((b) => {
+      b.addEventListener("click", () => switchTab(b.dataset.seTab));
+    });
+    panel.querySelectorAll("[data-se-filter]").forEach((b) => {
+      b.addEventListener("click", () => {
+        itemFilter = b.dataset.seFilter;
+        panel.querySelectorAll("[data-se-filter]").forEach((x) => x.classList.toggle("btn-ghost", x !== b));
+        renderEditorList();
+      });
+    });
+
     document.getElementById("shop-new-item-btn")?.addEventListener("click", () => openForm(null));
-    document.getElementById("shop-reload-btn")?.addEventListener("click", reloadItems);
-    document.getElementById("shop-save-meta-btn")?.addEventListener("click", saveMetaAndRules);
     document.getElementById("se-cancel-btn")?.addEventListener("click", closeForm);
     document.getElementById("se-delete-btn")?.addEventListener("click", deleteCurrent);
     document.getElementById("shop-editor-form")?.addEventListener("submit", saveForm);
+    document.getElementById("se-section")?.addEventListener("change", syncFormKind);
 
-    document.getElementById("se-section")?.addEventListener("change", syncKindVisibility);
+    document.getElementById("se-up-item-img")?.addEventListener("click", () => triggerUpload("se-img"));
     document.getElementById("se-up-hub-costumes")?.addEventListener("click", () => triggerUpload("se-hub-costumes"));
     document.getElementById("se-up-hub-boards")?.addEventListener("click", () => triggerUpload("se-hub-boards"));
-    document.getElementById("se-up-item-img")?.addEventListener("click", () => triggerUpload("se-img"));
-
-    document.getElementById("se-preset-costume")?.addEventListener("click", () => {
-      document.getElementById("se-img").value = PRESET_COSTUME;
-    });
-    document.getElementById("se-preset-board")?.addEventListener("click", () => {
-      document.getElementById("se-img").value = PRESET_BOARD;
-    });
 
     document.getElementById("se-add-season-btn")?.addEventListener("click", () => {
       const label = prompt("Название сезона:");
@@ -334,6 +349,9 @@
       activeSeason = id;
       syncMetaInputs();
     });
+
+    document.getElementById("shop-save-meta-btn")?.addEventListener("click", saveMetaAndRules);
+    document.getElementById("shop-save-rules-btn")?.addEventListener("click", saveMetaAndRules);
 
     document.getElementById("se-add-sphere-btn")?.addEventListener("click", () => {
       const label = prompt("Название сферы:");
@@ -347,7 +365,7 @@
     document.getElementById("se-add-rule-btn")?.addEventListener("click", () => {
       const cur = pageContent.spheres[activeSphere];
       if (!cur) return;
-      cur.rules = [...(cur.rules || []), { id: "rule_" + Date.now(), label: "Новое правило", step: 1, unit: "шт.", pearls: 1 }];
+      cur.rules = [...(cur.rules || []), { id: "rule_" + Date.now(), label: "Правило", step: 1, unit: "шт.", pearls: 1 }];
       renderRulesEditor();
     });
 
@@ -356,10 +374,12 @@
     return panel;
   }
 
-  function syncKindVisibility() {
+  function syncFormKind() {
     const isCostume = document.getElementById("se-section")?.value === "costumes";
     const kindWrap = document.getElementById("se-kind-wrap");
+    const optsWrap = document.getElementById("se-opts-wrap");
     if (kindWrap) kindWrap.style.display = isCostume ? "none" : "";
+    if (optsWrap) optsWrap.style.display = isCostume ? "" : "none";
   }
 
   function syncMetaInputs() {
@@ -405,11 +425,11 @@
 
     const rules = Array.isArray(cur?.rules) ? cur.rules : [];
     listEl.innerHTML = rules.map((r, i) => `
-      <div style="display:grid;grid-template-columns:2fr 74px 96px 74px auto;gap:6px;align-items:center;">
+      <div style="display:grid;grid-template-columns:2fr 70px 92px 70px auto;gap:6px;align-items:center;">
         <input type="text" data-ri="${i}" data-rf="label" value="${esc(r.label)}" />
-        <input type="number" min="1" data-ri="${i}" data-rf="step" value="${Number(r.step || 1)}" title="Шаг" />
-        <input type="text" data-ri="${i}" data-rf="unit" value="${esc(r.unit || "")}" title="Единицы" />
-        <input type="number" min="1" data-ri="${i}" data-rf="pearls" value="${Number(r.pearls || 1)}" title="Жемчужин" />
+        <input type="number" min="1" data-ri="${i}" data-rf="step" value="${Number(r.step || 1)}" />
+        <input type="text" data-ri="${i}" data-rf="unit" value="${esc(r.unit || "")}" />
+        <input type="number" min="1" data-ri="${i}" data-rf="pearls" value="${Number(r.pearls || 1)}" />
         <button type="button" class="btn btn-ghost btn-mini" data-rdel="${i}" style="color:#a8384b;">×</button>
       </div>
     `).join("");
@@ -429,8 +449,6 @@
 
   async function saveMetaAndRules() {
     const sb = window.portal?.supabase;
-    const statusEl = document.getElementById("shop-editor-status");
-
     activeSeason = document.getElementById("se-active-season")?.value || activeSeason;
     pageContent.pageTitle = document.getElementById("se-page-title")?.value.trim() || DEFAULT_CONTENT.pageTitle;
     pageContent.walletLabel = document.getElementById("se-wallet-label")?.value.trim() || DEFAULT_CONTENT.walletLabel;
@@ -447,11 +465,11 @@
         sb.from(SETTINGS_TABLE).upsert({ id: "default", active_season: activeSeason, updated_at: new Date().toISOString() })
       ]);
       if (cRes.error || sRes.error) {
-        if (statusEl) statusEl.textContent = `Сохранено локально (БД: ${(cRes.error || sRes.error).message})`;
+        setStatus("Сохранено локально");
         return;
       }
     }
-    if (statusEl) statusEl.textContent = "Страница, сезон и правила сохранены.";
+    setStatus("Сохранено");
     document.dispatchEvent(new CustomEvent("portal:shop-updated", { detail: itemsCache }));
   }
 
@@ -462,6 +480,7 @@
   }
 
   function openForm(item) {
+    switchTab("items");
     const form = document.getElementById("shop-editor-form");
     if (!form) return;
     editingId = item?.id ?? null;
@@ -470,15 +489,14 @@
     document.getElementById("se-title").value = item?.title || item?.name || "";
     document.getElementById("se-section").value = getSection(item || {});
     document.getElementById("se-season").value = String(item?.season || activeSeason);
-    document.getElementById("se-sort").value = String(item?.sort_order ?? (itemsCache.length + 1));
-    document.getElementById("se-desc").value = item?.code_or_desc || item?.description || "";
     document.getElementById("se-price").value = String(item?.price ?? item?.cost ?? 10);
+    document.getElementById("se-desc").value = item?.code_or_desc || item?.description || "";
     document.getElementById("se-kind").value = item?.kind || "seasonal";
     document.getElementById("se-img").value = item?.image_url || item?.image_path || item?.image || "";
-    document.getElementById("se-active").checked = item?.is_active !== false;
+    document.getElementById("se-sort").value = String(item?.sort_order ?? (itemsCache.length + 1));
     document.getElementById("se-archived").checked = Boolean(item?.is_archived);
     document.getElementById("se-options").value = formatOptionsText(item?.options);
-    syncKindVisibility();
+    syncFormKind();
 
     const delBtn = document.getElementById("se-delete-btn");
     if (delBtn) delBtn.style.display = editingId ? "" : "none";
@@ -500,7 +518,7 @@
       code_or_desc: document.getElementById("se-desc").value.trim() || null,
       price: Number(document.getElementById("se-price").value || 0),
       options,
-      is_active: Boolean(document.getElementById("se-active").checked),
+      is_active: true,
       is_archived: Boolean(document.getElementById("se-archived").checked),
       image_url: imgVal ? encodeURI(decodeURI(imgVal)) : null,
       sort_order: Number(document.getElementById("se-sort").value || 0),
@@ -511,79 +529,75 @@
   async function saveForm(e) {
     e.preventDefault();
     const sb = window.portal?.supabase;
-    const statusEl = document.getElementById("shop-editor-status");
     if (!sb) return;
 
     let payload;
     try {
       payload = buildPayload();
     } catch (err) {
-      if (statusEl) statusEl.textContent = `Ошибка в полях: ${err.message}`;
+      setStatus(err.message);
       return;
     }
-
-    if (!payload.title) {
-      if (statusEl) statusEl.textContent = "Укажите название позиции.";
-      return;
-    }
+    if (!payload.title) return;
 
     const res = editingId
       ? await sb.from(SHOP_TABLE).update(payload).eq("id", editingId)
       : await sb.from(SHOP_TABLE).insert(payload);
 
     if (res.error) {
-      if (statusEl) statusEl.textContent = `Ошибка сохранения: ${res.error.message}`;
+      setStatus("Ошибка сохранения");
       return;
     }
 
     closeForm();
-    if (statusEl) statusEl.textContent = "Сохранено.";
+    setStatus("Сохранено");
     await reloadItems();
   }
 
   async function toggleArchive(item) {
     const sb = window.portal?.supabase;
-    const statusEl = document.getElementById("shop-editor-status");
     if (!sb || !item?.id) return;
-    const nextArchived = !Boolean(item.is_archived);
-    const { error } = await sb.from(SHOP_TABLE).update({ is_archived: nextArchived, updated_at: new Date().toISOString() }).eq("id", item.id);
-    if (error) {
-      if (statusEl) statusEl.textContent = `Ошибка архивации: ${error.message}`;
-      return;
+    const { error } = await sb
+      .from(SHOP_TABLE)
+      .update({ is_archived: !Boolean(item.is_archived), updated_at: new Date().toISOString() })
+      .eq("id", item.id);
+    if (!error) {
+      setStatus(item.is_archived ? "Возвращено" : "В архиве");
+      await reloadItems();
     }
-    if (statusEl) statusEl.textContent = nextArchived ? "Перенесено в архив." : "Возвращено из архива.";
-    await reloadItems();
   }
 
   async function deleteCurrent() {
     const sb = window.portal?.supabase;
-    const statusEl = document.getElementById("shop-editor-status");
     if (!sb || !editingId) return;
-
     const { error } = await sb.from(SHOP_TABLE).delete().eq("id", editingId);
-    if (error) {
-      if (statusEl) statusEl.textContent = `Ошибка удаления: ${error.message}`;
-      return;
+    if (!error) {
+      closeForm();
+      setStatus("Удалено");
+      await reloadItems();
     }
-
-    closeForm();
-    if (statusEl) statusEl.textContent = "Позиция удалена.";
-    await reloadItems();
   }
 
   function renderEditorList() {
     const list = document.getElementById("shop-editor-list");
     if (!list) return;
 
-    if (!itemsCache.length) {
-      list.innerHTML = `<div class="muted">В таблице ${SHOP_TABLE} пока нет записей.</div>`;
+    const filtered = itemsCache.filter((item) => {
+      if (itemFilter === "archived") return Boolean(item.is_archived);
+      if (itemFilter === "costumes") return !item.is_archived && getSection(item) === "costumes";
+      if (itemFilter === "boards") return !item.is_archived && getSection(item) === "boards";
+      return true;
+    });
+
+    if (!filtered.length) {
+      list.innerHTML = `<div class="muted">Пусто.</div>`;
       return;
     }
 
-    list.innerHTML = itemsCache.map((item) => {
+    list.innerHTML = filtered.map((item) => {
       const sec = getSection(item);
       const thumb = sec === "costumes"
-        ? `<span style="position:relative;display:inline-block;width:30px;height:45px;vertical-align:middle;margin-right:8px;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:#fff8fb;">
+        ? `<span style="position:relative;display:inline-block;width:28px;height:42px;vertical-align:middle;margin-right:8px;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:#fff8fb;">
              <img src="${ALP_BASE}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${ALP_FALLBACK}';}" />
              ${item.image_url ? `<img src="${esc(item.image_url)}" alt="" style="position:relative;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />` : ""}
            </span>`
@@ -594,13 +608,13 @@
           <div style="display:flex;align-items:center;">
             ${thumb}
             <div>
-              <strong>${esc(item.title || item.name || "Без названия")}</strong>
-              <span class="muted"> · ${esc(sec)} · ${esc(item.season || "winter")} · ${item.is_archived ? "в архиве" : (item.is_active === false ? "скрыта" : "активна")}</span>
+              <strong>${esc(item.title || "Без названия")}</strong>
+              <span class="muted"> · ${esc(item.season || "winter")}${item.is_archived ? " · архив" : ""}</span>
             </div>
           </div>
           <div style="display:flex;gap:6px;">
             <button type="button" class="btn btn-ghost btn-mini" data-se-arch="${esc(item.id)}">${item.is_archived ? "Вернуть" : "В архив"}</button>
-            <button type="button" class="btn btn-ghost btn-mini" data-se-edit="${esc(item.id)}">Править</button>
+            <button type="button" class="btn btn-ghost btn-mini" data-se-edit="${esc(item.id)}">✎</button>
           </div>
         </div>
       `;
@@ -623,7 +637,6 @@
 
   async function reloadItems() {
     const sb = window.portal?.supabase;
-    const statusEl = document.getElementById("shop-editor-status");
     if (!sb) return;
 
     const [itemsRes, settingsRes, contentRes] = await Promise.all([
@@ -632,11 +645,7 @@
       sb.from(CONTENT_TABLE).select("data").eq("id", "shop").maybeSingle()
     ]);
 
-    if (itemsRes.error) {
-      if (statusEl) statusEl.textContent = `Ошибка загрузки: ${itemsRes.error.message}`;
-      return;
-    }
-
+    if (itemsRes.error) return;
     if (!settingsRes.error && settingsRes.data?.active_season) activeSeason = String(settingsRes.data.active_season);
     if (!contentRes.error && contentRes.data?.data && typeof contentRes.data.data === "object") {
       pageContent = { ...DEFAULT_CONTENT, ...contentRes.data.data, spheres: { ...DEFAULT_SPHERES, ...(contentRes.data.data.spheres || {}) } };
