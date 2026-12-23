@@ -16,6 +16,14 @@
       gap: 20px;
     }
 
+    .pearl-inline {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+      vertical-align: -3px;
+      display: inline-block;
+    }
+
     .wallet-strip {
       display: flex;
       flex-wrap: wrap;
@@ -24,8 +32,8 @@
       gap: 14px;
       padding: 16px 22px;
       border-radius: 20px;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 240, 247, 0.96) 100%);
-      border: 1px solid rgba(201, 152, 74, 0.38);
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
       box-shadow: var(--shadow);
     }
     .wallet-balance {
@@ -59,7 +67,7 @@
     .history-drawer {
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px dashed rgba(201, 152, 74, 0.35);
+      border-top: 1px dashed var(--border);
       display: none;
       gap: 8px;
     }
@@ -80,28 +88,27 @@
 
     .scroll-sheet {
       position: relative;
-      background: linear-gradient(180deg, rgba(255, 253, 249, 0.97) 0%, rgba(255, 247, 251, 0.96) 100%);
-      border: 1px solid rgba(201, 152, 74, 0.36);
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 28px 26px;
+      padding: 26px;
       box-shadow: var(--shadow);
     }
     .ribbon-title {
-      margin: 0 0 16px;
-      padding: 8px 16px;
-      border-left: 6px solid #c9984a;
-      background: linear-gradient(90deg, rgba(235, 206, 145, 0.28) 0%, rgba(255, 232, 242, 0.25) 100%);
+      margin: 0 0 14px;
+      padding: 0 0 10px;
+      border-bottom: 1px solid var(--border);
       font-family: "Cormorant Garamond", Georgia, serif;
-      font-size: 1.75rem;
+      font-size: 1.7rem;
       font-weight: 600;
-      letter-spacing: 0.04em;
-      color: var(--text);
+      letter-spacing: 0.02em;
+      color: var(--accent-dark);
     }
     .lead-quote {
-      margin: 0 0 22px;
+      margin: 0 0 20px;
       padding: 12px 16px;
-      border-left: 4px solid #c9984a;
-      background: rgba(255, 255, 255, 0.75);
+      border-left: 3px solid var(--accent);
+      background: rgba(255, 245, 250, 0.72);
       border-radius: 0 14px 14px 0;
       line-height: 1.6;
       color: var(--text);
@@ -118,8 +125,8 @@
       text-align: center;
       padding: 20px 16px;
       border-radius: 18px;
-      background: rgba(255, 255, 255, 0.88);
-      border: 1.5px solid rgba(201, 152, 74, 0.35);
+      background: #fff;
+      border: 1.5px solid var(--border);
       cursor: pointer;
       transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
@@ -144,7 +151,7 @@
     .catalog-sheet {
       margin-top: 8px;
       padding-top: 22px;
-      border-top: 1px dashed rgba(201, 152, 74, 0.45);
+      border-top: 1px dashed var(--border);
     }
     .bar-row {
       display: flex;
@@ -182,6 +189,13 @@
       grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
       gap: 16px;
     }
+    .journal-grid.boards-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (max-width: 720px) {
+      .journal-grid.boards-grid { grid-template-columns: 1fr; }
+    }
+
     .journal-item {
       position: relative;
       display: flex;
@@ -191,7 +205,7 @@
       padding: 15px;
       border-radius: 16px;
       background: #fff;
-      border: 1px solid rgba(201, 152, 74, 0.32);
+      border: 1px solid var(--border);
     }
     .journal-item.archived {
       background: rgba(247, 241, 244, 0.88);
@@ -206,22 +220,112 @@
       border: 1px solid var(--border);
       margin-bottom: 8px;
     }
+    .journal-grid.boards-grid .journal-item img.thumb {
+      height: 148px;
+      object-fit: cover;
+    }
+
+    /* Слои костюма: базовый кот alp 100x150 + костюм сверху */
+    .costume-stage {
+      position: relative;
+      width: 100px;
+      height: 150px;
+      margin: 0 auto 10px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff8fb;
+      border: 1px solid var(--border);
+    }
+    .costume-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .costume-stage .layer-base { z-index: 1; }
+    .costume-stage .layer-overlay { z-index: 2; }
+
+    .term-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .term-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff8fb;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .term-chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+
     .journal-item .title { font-weight: 700; font-size: 1rem; }
     .journal-item .meta { font-size: 0.84rem; color: var(--muted); }
-    .price-line {
+
+    .buy-footer {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .price-line {
+      display: inline-flex;
+      align-items: center;
       gap: 6px;
-      font-weight: 700;
-      margin-bottom: 8px;
+      font-weight: 800;
+      font-size: 1rem;
     }
     .price-line img { width: 18px; height: 18px; object-fit: contain; }
     .action-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
+    /* Тултип для неактивной кнопки «Купить» */
+    .buy-tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+    .buy-tooltip-wrap[data-tip]::after {
+      content: attr(data-tip);
+      position: fixed;
+      transform: translate(-50%, calc(-100% - 8px));
+      left: var(--tip-x, -9999px);
+      top: var(--tip-y, -9999px);
+      background: #2f1a24;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      z-index: 90;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    }
+    .buy-tooltip-wrap.show-tip[data-tip]::after {
+      opacity: 1;
+    }
+    .btn[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
     .archive-section {
       margin-top: 24px;
       padding-top: 16px;
-      border-top: 1px dashed rgba(124, 86, 106, 0.35);
+      border-top: 1px dashed var(--border);
     }
     .wardrobe-strip {
       margin-top: 20px;
@@ -243,7 +347,7 @@
       padding: 8px 12px;
       border-radius: 14px;
       background: #fff;
-      border: 1px solid rgba(201, 152, 74, 0.4);
+      border: 1px solid var(--border);
       font-size: 0.9rem;
     }
 
@@ -251,13 +355,13 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
-      margin: 14px 0 18px;
+      margin: 12px 0 16px;
     }
     .sphere-card {
-      padding: 14px;
+      padding: 13px 14px;
       border-radius: 16px;
       background: #fff;
-      border: 1.5px solid rgba(201, 152, 74, 0.32);
+      border: 1.5px solid var(--border);
       text-align: center;
       cursor: pointer;
     }
@@ -269,7 +373,7 @@
       width: 100%;
       border-collapse: collapse;
       background: #fff;
-      border: 1px solid rgba(201, 152, 74, 0.4);
+      border: 1px solid var(--border);
       border-radius: 14px;
       overflow: hidden;
       font-size: 0.92rem;
@@ -279,7 +383,7 @@
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
-    .scoring-table th { background: rgba(235, 206, 145, 0.35); color: var(--text); }
+    .scoring-table th { background: rgba(255, 232, 242, 0.7); color: var(--text); }
     .scoring-table tr:last-child td { border-bottom: none; }
 
     /* Редакторка на странице */
@@ -364,7 +468,7 @@
     .sphere-tile {
       padding: 10px 8px;
       border-radius: 14px;
-      border: 1.5px solid rgba(201, 152, 74, 0.35);
+      border: 1.5px solid var(--border);
       background: #fff;
       text-align: center;
       font-weight: 700;
@@ -395,7 +499,7 @@
       gap: 6px;
     }
     .stepper .val {
-      min-width: 104px;
+      min-width: 108px;
       text-align: center;
       font-weight: 800;
       font-size: 0.9rem;
@@ -454,7 +558,7 @@
     </section>
 
     <section class="scroll-sheet">
-      <h1 class="ribbon-title" id="cms-page-title" data-cms-editable="pageTitle">НАГРАДЫ ЗА АКТИВНОСТЬ</h1>
+      <h1 class="ribbon-title" id="cms-page-title" data-cms-editable="pageTitle">Награды за активность</h1>
       <p class="lead-quote" id="cms-page-intro" data-cms-editable="pageIntro">
         Политика Морского племени подразумевает награждение тех, кто работает. За вклад в племя помимо медалей вы можете получить сезонные костюмы, доски-статусы и украшения.
       </p>
@@ -509,10 +613,7 @@
     </section>
 
     <section class="scroll-sheet">
-      <h2 class="ribbon-title" id="cms-activity-title" data-cms-editable="activityTitle">СИСТЕМА АКТИВНОСТИ</h2>
-      <p class="lead-quote" id="cms-activity-intro" data-cms-editable="activityIntro">
-        Жемчужины — валюта Морского племени. Выберите сферу, чтобы посмотреть разбалловку. Суммирование разных правил и сфер запрещено.
-      </p>
+      <h2 class="ribbon-title" id="cms-activity-title" data-cms-editable="activityTitle">Система активности</h2>
 
       <div class="spheres-strip" id="spheresStrip"></div>
       <div id="sphereTableWrap"></div>
@@ -572,16 +673,26 @@
 
       const ASSET_PEARL = encodeURI("./assets/pearl-balance.png");
       const ASSET_PEARL_FALLBACK = encodeURI("./assets/альб.png");
+      const ASSET_ALP = encodeURI("./assets/alp.png");
+      const ASSET_ALP_FALLBACK = encodeURI("./assets/альб.png");
       const ASSET_COSTUMES = encodeURI("./assets/сундук костюм.png");
       const ASSET_BOARDS = encodeURI("./assets/доскамагаз.png");
 
-      const pearlImg = document.getElementById("pearlIcon");
-      pearlImg.src = ASSET_PEARL;
-      pearlImg.onerror = () => {
-        if (pearlImg.dataset.fb) { pearlImg.style.display = "none"; return; }
-        pearlImg.dataset.fb = "1";
-        pearlImg.src = ASSET_PEARL_FALLBACK;
-      };
+      function bindPearlImg(img) {
+        if (!img) return;
+        img.src = ASSET_PEARL;
+        img.onerror = () => {
+          if (img.dataset.fb) { img.style.display = "none"; return; }
+          img.dataset.fb = "1";
+          img.src = ASSET_PEARL_FALLBACK;
+        };
+      }
+
+      function pearlIconHtml() {
+        return `<img class="pearl-inline" src="${ASSET_PEARL}" alt="жемчужина" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${ASSET_PEARL_FALLBACK}';}else{this.style.display='none';}" />`;
+      }
+
+      bindPearlImg(document.getElementById("pearlIcon"));
 
       const DEFAULT_SEASONS = [
         { id: "winter", label: "Зима" },
@@ -630,14 +741,13 @@
 
       const DEFAULT_PAGE_CONTENT = {
         walletLabel: "Ваш баланс жемчужин",
-        pageTitle: "НАГРАДЫ ЗА АКТИВНОСТЬ",
+        pageTitle: "Награды за активность",
         pageIntro: "Политика Морского племени подразумевает награждение тех, кто работает. За вклад в племя помимо медалей вы можете получить сезонные костюмы, доски-статусы и украшения.",
         costumesTitle: "Открыть сундучок с костюмами",
         costumesSub: "Сезонные костюмы на срок (1–2 недели)",
         boardsTitle: "Украсить дощечку",
         boardsSub: "Сезонные и ивентовые доски, украшения",
-        activityTitle: "СИСТЕМА АКТИВНОСТИ",
-        activityIntro: "Жемчужины — валюта Морского племени. Выберите сферу, чтобы посмотреть разбалловку. Суммирование разных правил и сфер запрещено.",
+        activityTitle: "Система активности",
         activityNote: "Запросить костюмы и сборку досок можно через заявку; для костюмов указывайте срок и ID.",
         costumesHubImg: ASSET_COSTUMES,
         boardsHubImg: ASSET_BOARDS,
@@ -648,7 +758,7 @@
       const DEFAULT_ITEMS = [
         { id: "c1", section: "costumes", kind: "costume", season: "winter", title: "Звёздочка", code_or_desc: "ID 8163", options: [{ label: "1 неделя", price: 10 }, { label: "2 недели", price: 15 }], is_archived: false, sort_order: 1 },
         { id: "c_old1", section: "costumes", kind: "costume", season: "autumn", title: "Листопад", code_or_desc: "ID 7901", price: 10, is_archived: true, sort_order: 2 },
-        { id: "b1", section: "boards", kind: "seasonal", season: "winter", title: "Зимний сет досок", code_or_desc: "Обзор 3 досок · сборка в профиле", price: 35, image_url: ASSET_BOARDS, is_archived: false, sort_order: 3 },
+        { id: "b1", section: "boards", kind: "seasonal", season: "winter", title: "Зимний сет досок", code_or_desc: "Обзор 3 досок · сборка в профиле", price: 35, image_url: encodeURI("./assets/зимадоска.png"), is_archived: false, sort_order: 3 },
         { id: "b_ev1", section: "boards", kind: "event", season: "winter", event_label: "Ивент прилива", code_or_desc: "Ивентовый стиль", price: 40, image_url: ASSET_BOARDS, is_archived: false, sort_order: 4 },
         { id: "b_old1", section: "boards", kind: "seasonal", season: "autumn", title: "Янтарный отлив", code_or_desc: "Прошлый сезон", price: 35, is_archived: true, sort_order: 5 }
       ];
@@ -661,6 +771,7 @@
       let activeSeason = "winter";
       let activeCmsImgKey = null;
       let cmsRuleSphere = "teams";
+      const selectedOptionIdx = {};
 
       const state = {
         balance: 0,
@@ -682,6 +793,24 @@
         return typeof window.escapeHtml === "function"
           ? window.escapeHtml(v)
           : String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function getBalance() {
+        const p = window.portal?.profile;
+        if (p?.pearls != null && !Number.isNaN(Number(p.pearls))) {
+          return Number(p.pearls);
+        }
+        return Number(state.balance || 0);
+      }
+
+      function setBalance(nextVal) {
+        const val = Math.max(0, Number(nextVal || 0));
+        state.balance = val;
+        if (window.portal?.profile) {
+          window.portal.profile.pearls = val;
+        }
+        renderWallet();
+        renderCatalog();
       }
 
       function getSpheresMap() {
@@ -725,7 +854,6 @@
         setText("cms-boards-title", "boardsTitle");
         setText("cms-boards-sub", "boardsSub");
         setText("cms-activity-title", "activityTitle");
-        setText("cms-activity-intro", "activityIntro");
         setText("cms-activity-note", "activityNote");
 
         const cImg = document.getElementById("costumesHubImg");
@@ -741,9 +869,7 @@
       }
 
       function renderWallet() {
-        const p = window.portal?.profile;
-        const balance = p?.pearls != null ? Number(p.pearls) : state.balance;
-        document.getElementById("balanceValue").textContent = String(balance);
+        document.getElementById("balanceValue").textContent = String(getBalance());
 
         const drawer = document.getElementById("historyDrawer");
         drawer.classList.toggle("open", state.historyOpen);
@@ -754,7 +880,7 @@
               <div class="history-row">
                 <div><strong>${esc(h.title)}</strong> <span class="muted">· ${esc(h.date)}</span></div>
                 <div style="display:flex;gap:8px;align-items:center;">
-                  <span class="${h.delta >= 0 ? "delta-plus" : "delta-minus"}">${h.delta >= 0 ? "+" : ""}${h.delta}</span>
+                  <span class="${h.delta >= 0 ? "delta-plus" : "delta-minus"}">${h.delta >= 0 ? "+" : ""}${h.delta} ${pearlIconHtml()}</span>
                   <span class="badge ${esc(h.status)}">${esc(statusLabel[h.status] || h.status)}</span>
                 </div>
               </div>
@@ -762,53 +888,93 @@
           : `<div class="history-row"><span class="muted">История пока пуста.</span></div>`;
       }
 
+      function renderBuyButton(label, price, onclickExpr) {
+        const bal = getBalance();
+        const cost = Number(price || 0);
+        const enough = bal >= cost;
+        const tip = enough ? "" : "Недостаточно жемчужин на балансе";
+        return `
+          <span class="buy-tooltip-wrap" ${tip ? `data-tip="${esc(tip)}"` : ""}>
+            <button type="button" class="btn btn-mini" ${enough ? "" : "disabled"} onclick="${onclickExpr}">
+              ${esc(label)}
+            </button>
+          </span>
+        `;
+      }
+
       function renderItemCard(item, isArchive) {
         const idStr = String(item.id);
         const section = getSection(item);
-        const isOwned = section === "boards" && ownedIds.has(idStr);
-        const img = item.image_url || item.preview_url || item.image_path || (section === "boards" ? ASSET_BOARDS : "");
-        const opts = Array.isArray(item.options) && item.options.length ? item.options : null;
-        const basePrice = Number(item.price ?? item.cost ?? 0);
+        const isCostume = section === "costumes";
+        const isOwned = !isCostume && ownedIds.has(idStr);
 
-        let actionHtml = "";
-        if (isArchive) {
-          actionHtml = `<span class="badge">В архиве</span>`;
-        } else if (isOwned) {
-          actionHtml = `
-            <span class="badge">Куплено</span>
-            <a class="btn btn-mini" href="./profile.html?board=${encodeURIComponent(idStr)}#boards">Нарядить / Запросить</a>
+        const opts = Array.isArray(item.options) && item.options.length ? item.options : null;
+        const optIdx = Math.min(Number(selectedOptionIdx[idStr] || 0), opts ? opts.length - 1 : 0);
+        const activeOpt = opts ? opts[optIdx] : null;
+        const price = activeOpt ? Number(activeOpt.price ?? item.price ?? 0) : Number(item.price ?? item.cost ?? 0);
+        const optLabel = activeOpt ? String(activeOpt.label || "") : "";
+
+        const overlayImg = item.image_url || item.preview_url || item.image_path || "";
+        let previewHtml = "";
+        if (isCostume) {
+          previewHtml = `
+            <div class="costume-stage" title="Базовый кот alp (100×150) + слой костюма">
+              <img class="layer-base" src="${ASSET_ALP}" alt="alp" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${ASSET_ALP_FALLBACK}';}" />
+              ${overlayImg ? `<img class="layer-overlay" src="${esc(overlayImg)}" alt="" onerror="this.style.display='none'" />` : ""}
+            </div>
           `;
-        } else if (opts) {
-          actionHtml = opts.map((o) => `
-            <button type="button" class="btn btn-mini" onclick="window.requestPurchase(${JSON.stringify(item.title || "")}, ${JSON.stringify(o.label || "")}, ${Number(o.price ?? basePrice)}, ${JSON.stringify(item.id)}, ${JSON.stringify(section)})">
-              ${esc(o.label)} · ${Number(o.price ?? basePrice)}
-            </button>
-          `).join("");
         } else {
-          actionHtml = `
-            <button type="button" class="btn btn-mini" onclick="window.requestPurchase(${JSON.stringify(item.title || "")}, '', ${basePrice}, ${JSON.stringify(item.id)}, ${JSON.stringify(section)})">
-              Запросить · ${basePrice}
-            </button>
+          const boardImg = overlayImg || ASSET_BOARDS;
+          previewHtml = `<img class="thumb" src="${esc(boardImg)}" alt="" onerror="this.style.display='none'" />`;
+        }
+
+        const termPickerHtml = isCostume && opts && !isArchive
+          ? `
+            <div class="term-picker">
+              ${opts.map((o, idx) => `
+                <button type="button" class="term-chip ${idx === optIdx ? "active" : ""}" data-term-item="${esc(idStr)}" data-term-idx="${idx}">
+                  ${esc(o.label)}
+                </button>
+              `).join("")}
+            </div>
+          `
+          : "";
+
+        let footerRightHtml = "";
+        if (isArchive) {
+          footerRightHtml = `<span class="badge">В архиве</span>`;
+        } else if (isOwned) {
+          footerRightHtml = `
+            <div class="action-row">
+              <span class="badge">Куплено</span>
+              <a class="btn btn-mini" href="./profile.html?board=${encodeURIComponent(idStr)}#boards">Нарядить</a>
+            </div>
           `;
+        } else {
+          const handler = `window.buyShopItem(${JSON.stringify(item.title || "")}, ${JSON.stringify(optLabel)}, ${price}, ${JSON.stringify(item.id)}, ${JSON.stringify(section)})`;
+          footerRightHtml = renderBuyButton("Купить", price, handler);
         }
 
         return `
           <article class="journal-item ${isArchive ? "archived" : ""}">
             <div>
-              ${img ? `<img class="thumb" src="${esc(img)}" alt="" onerror="this.style.display='none'" />` : ""}
+              ${previewHtml}
               <div class="title">${esc(item.title || item.name || "Без названия")}</div>
               <div class="meta">${esc(item.event_label || item.code_or_desc || item.description || "")}</div>
+              ${termPickerHtml}
             </div>
             <div>
-              ${!isArchive && !isOwned ? `
-                <div class="price-line">
-                  <img src="${ASSET_PEARL}" alt="" onerror="this.src='${ASSET_PEARL_FALLBACK}'" />
-                  <span>${opts ? opts.map((o) => Number(o.price ?? basePrice)).join(" / ") : basePrice}</span>
+              <div class="buy-footer">
+                ${!isArchive && !isOwned ? `
+                  <div class="price-line">
+                    ${pearlIconHtml()}
+                    <span>${price}</span>
+                  </div>
+                ` : `<span></span>`}
+                <div class="action-row">
+                  ${footerRightHtml}
+                  <button type="button" class="btn btn-ghost btn-mini" data-edit-shop-id="${esc(item.id)}" style="display:none;">✎</button>
                 </div>
-              ` : ""}
-              <div class="action-row">
-                ${actionHtml}
-                <button type="button" class="btn btn-ghost btn-mini" data-edit-shop-id="${esc(item.id)}" style="display:none;">✎</button>
               </div>
             </div>
           </article>
@@ -820,6 +986,11 @@
         document.getElementById("catalogHeading").textContent = isCostumes ? "Сундучок с костюмами" : "Украсить дощечку";
         document.getElementById("boardKindBar").style.display = isCostumes ? "none" : "flex";
         document.getElementById("wardrobeSection").style.display = isCostumes ? "none" : "block";
+
+        const activeGrid = document.getElementById("activeCatalogGrid");
+        const archiveGrid = document.getElementById("archiveCatalogGrid");
+        activeGrid.classList.toggle("boards-grid", !isCostumes);
+        archiveGrid.classList.toggle("boards-grid", !isCostumes);
 
         const seasons = getSeasons();
         const seasonBar = document.getElementById("seasonFilterBar");
@@ -843,16 +1014,23 @@
         const archivedItems = sectionItems.filter((i) => Boolean(i.is_archived));
 
         document.getElementById("catalogNote").textContent = isCostumes
-          ? "Костюмы выдаются на выбранный срок; архивные модели оставлены только для истории."
-          : "Картинка в магазине — обзор комплекта. Купленная доска попадает в коллекцию; сборка 3 отдельных PNG идёт в профиле.";
+          ? "Сезонные костюмы надеваются поверх базового кота alp (100×150). Выберите срок и нажмите «Купить»."
+          : "Картинка в магазине — обзор комплекта. После покупки доска сразу попадает в «Мою коллекцию досок».";
 
-        document.getElementById("activeCatalogGrid").innerHTML = activeItems.length
+        activeGrid.innerHTML = activeItems.length
           ? activeItems.map((it) => renderItemCard(it, false)).join("")
           : `<div class="muted">В этом разделе пока нет доступных позиций.</div>`;
 
-        document.getElementById("archiveCatalogGrid").innerHTML = archivedItems.length
+        archiveGrid.innerHTML = archivedItems.length
           ? archivedItems.map((it) => renderItemCard(it, true)).join("")
           : `<div class="muted">Архив пуст.</div>`;
+
+        activeGrid.querySelectorAll("[data-term-item]").forEach((chip) => {
+          chip.onclick = () => {
+            selectedOptionIdx[chip.dataset.termItem] = Number(chip.dataset.termIdx || 0);
+            renderCatalog();
+          };
+        });
 
         renderWardrobe();
         window.syncShopEditorButtons?.();
@@ -869,7 +1047,7 @@
                 <a class="btn btn-mini" href="./profile.html?board=${encodeURIComponent(String(b.id))}#boards">Нарядить / Запросить</a>
               </div>
             `).join("")
-          : `<span class="muted">Пока нет купленных досок. После одобрения покупки они появятся здесь.</span>`;
+          : `<span class="muted">Пока нет купленных досок. Купленные доски появятся здесь автоматически.</span>`;
       }
 
       function renderSpheresGuide() {
@@ -895,7 +1073,7 @@
                 <tr>
                   <td>${esc(r.label)}</td>
                   <td>${Number(r.step || 1)} ${esc(r.unit || "")}</td>
-                  <td>${Number(r.pearls || 1)} 🫧</td>
+                  <td>${Number(r.pearls || 1)} ${pearlIconHtml()}</td>
                 </tr>
               `).join("")}
             </tbody>
@@ -930,11 +1108,11 @@
             <div class="rule-row ${checked ? "selected" : ""}">
               <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;flex:1;min-width:220px;">
                 <input type="checkbox" name="topup_rule" value="${esc(r.id)}" ${checked ? "checked" : ""} style="width:auto;" />
-                <span><strong>${esc(r.label)}</strong> <span class="muted">(${step} ${esc(r.unit || "")} = ${pearlsPerStep} 🫧)</span></span>
+                <span><strong>${esc(r.label)}</strong> <span class="muted">(${step} ${esc(r.unit || "")} = ${pearlsPerStep} ${pearlIconHtml()})</span></span>
               </label>
               <div class="stepper">
-                <button type="button" class="btn btn-ghost btn-mini" data-minus="${esc(r.id)}">−</button>
-                <span class="val">${mult * step} · ${mult * pearlsPerStep} 🫧</span>
+                <button type="button" class="btn btn-ghost btn-mini" data-minus="${esc(r.id)}">-</button>
+                <span class="val">${mult * step} · ${mult * pearlsPerStep} ${pearlIconHtml()}</span>
                 <button type="button" class="btn btn-ghost btn-mini" data-plus="${esc(r.id)}">+</button>
               </div>
             </div>
@@ -947,7 +1125,7 @@
           const mult = Math.max(1, Number(topupCalc.mults[activeRule.id] || 1));
           const step = Math.max(1, Number(activeRule.step || 1));
           const pearls = mult * Math.max(1, Number(activeRule.pearls || 1));
-          summaryEl.textContent = `Сфера: ${map[topupCalc.sphere].label} · ${activeRule.label}: ${mult * step} ${activeRule.unit || ""} → ${pearls} жемчужин.`;
+          summaryEl.innerHTML = `Сфера: ${esc(map[topupCalc.sphere].label)} · ${esc(activeRule.label)}: ${mult * step} ${esc(activeRule.unit || "")} → <strong>${pearls}</strong> ${pearlIconHtml()}`;
         } else {
           summaryEl.textContent = "Выберите правило.";
         }
@@ -1020,34 +1198,105 @@
         });
       }
 
-      window.requestPurchase = async function (title, optLabel, price, itemId, section) {
+      window.buyShopItem = async function (title, optLabel, price, itemId, section) {
+        const cost = Number(price || 0);
+        const prevBalance = getBalance();
+        if (prevBalance < cost) {
+          alert("Недостаточно жемчужин на балансе.");
+          return;
+        }
+
+        const idStr = String(itemId);
+        const isBoard = section === "boards";
         const label = optLabel ? `${title} (${optLabel})` : title;
+        const hadOwned = ownedIds.has(idStr);
+
+        // Оптимистичное списание и перенос доски в коллекцию
+        setBalance(prevBalance - cost);
+        if (isBoard) {
+          ownedIds.add(idStr);
+          localStorage.setItem(OWNED_KEY, JSON.stringify(Array.from(ownedIds)));
+        }
+        state.history.unshift({
+          title: `Покупка: ${label}`,
+          delta: -cost,
+          status: "pending",
+          date: "только что"
+        });
+        state.historyOpen = true;
+        renderWallet();
+        renderCatalog();
+
         const sb = window.portal?.supabase;
         const user = window.portal?.user;
         if (sb && user) {
-          const { error } = await sb.from(REQUESTS_TABLE).insert({
+          const reqRes = await sb.from(REQUESTS_TABLE).insert({
             kind: "shop_purchase",
             type: "shop_purchase",
             status: "pending",
             user_id: user.id,
-            target_id: String(itemId),
+            target_id: idStr,
             item_title: title,
             option_label: optLabel || null,
-            price: Number(price || 0),
+            price: cost,
             payload: { section }
           });
-          if (error) return alert(`Ошибка отправки заявки: ${error.message}`);
+
+          if (reqRes.error) {
+            setBalance(prevBalance);
+            if (isBoard && !hadOwned) {
+              ownedIds.delete(idStr);
+              localStorage.setItem(OWNED_KEY, JSON.stringify(Array.from(ownedIds)));
+            }
+            state.history.shift();
+            renderWallet();
+            renderCatalog();
+            alert(`Ошибка покупки: ${reqRes.error.message}`);
+            return;
+          }
+
+          await sb.from("profiles").update({ pearls: prevBalance - cost }).eq("id", user.id);
+          if (isBoard) {
+            await sb.from(OWNED_TABLE).upsert({
+              user_id: user.id,
+              shop_item_id: idStr,
+              item_title: title,
+              item_kind: "board"
+            }, { onConflict: "user_id,shop_item_id" });
+          }
         }
-        state.history.unshift({ title: `Покупка: ${label}`, delta: -Number(price || 0), status: "pending", date: "только что" });
-        state.historyOpen = true;
-        renderWallet();
-        alert(`Заявка на «${label}» отправлена.`);
+
+        alert(isBoard
+          ? `«${label}» куплено и добавлено в «Мою коллекцию досок».`
+          : `«${label}» куплено.`);
       };
+
+      // Позиционирование тултипа для отключённых кнопок «Купить»
+      function bindBuyTooltips() {
+        document.addEventListener("pointermove", (e) => {
+          const wrap = e.target.closest?.(".buy-tooltip-wrap[data-tip]");
+          document.querySelectorAll(".buy-tooltip-wrap.show-tip").forEach((el) => {
+            if (el !== wrap) el.classList.remove("show-tip");
+          });
+          if (!wrap) return;
+          const rect = wrap.getBoundingClientRect();
+          wrap.style.setProperty("--tip-x", `${rect.left + rect.width / 2}px`);
+          wrap.style.setProperty("--tip-y", `${rect.top}px`);
+          wrap.classList.add("show-tip");
+        });
+        document.addEventListener("pointerleave", () => {
+          document.querySelectorAll(".buy-tooltip-wrap.show-tip").forEach((el) => el.classList.remove("show-tip"));
+        }, true);
+      }
 
       async function loadData() {
         const sb = window.portal?.supabase;
         const user = window.portal?.user;
         const noteEl = document.getElementById("catalogSourceNote");
+
+        if (window.portal?.profile?.pearls != null) {
+          state.balance = Number(window.portal.profile.pearls);
+        }
 
         try {
           const localC = JSON.parse(localStorage.getItem(CONTENT_KEY) || "null");
@@ -1098,7 +1347,7 @@
               ts: new Date(l.created_at).getTime()
             }));
             (reqRes.data || []).forEach((r) => combined.push({
-              title: `Заявка: ${r.item_title || "товар"}${r.option_label ? ` (${r.option_label})` : ""}`,
+              title: `Покупка: ${r.item_title || "товар"}${r.option_label ? ` (${r.option_label})` : ""}`,
               delta: -Number(r.price || 0),
               status: r.status || "pending",
               date: new Date(r.created_at).toLocaleDateString("ru-RU"),
@@ -1289,6 +1538,7 @@
 
       document.addEventListener("DOMContentLoaded", async () => {
         bindCmsEditing();
+        bindBuyTooltips();
         if (typeof window.initPortalPage === "function") {
           try { await window.initPortalPage("shop"); } catch (_) {}
         }
