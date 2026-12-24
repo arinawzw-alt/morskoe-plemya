@@ -61,11 +61,11 @@
     walletLabel: "Ваш баланс жемчужин",
     pageTitle: "Награды за активность",
     pageIntro:
-      "Политика Морского племени подразумевает награждение тех, кто работает. За вклад в племя помимо медалей вы можете получить сезонные костюмы, доски-статусы и украшения.",
+      "Политика Морского племени подразумевает награждение тех, кто работает. За вклад в племя помимо медалей вы можете получить сезонные костюмы и доски-статусы.",
     costumesTitle: "Открыть сундучок с костюмами",
     costumesSub: "Сезонные костюмы на срок (1–2 недели)",
     boardsTitle: "Украсить дощечку",
-    boardsSub: "Сезонные и ивентовые доски, украшения",
+    boardsSub: "Сезонные и ивентовые доски",
     costumesHubImg: PRESET_COSTUME,
     boardsHubImg: PRESET_BOARD,
     seasons: DEFAULT_SEASONS,
@@ -100,7 +100,7 @@
 
   function getSection(item) {
     const raw = String(item?.section || item?.kind || item?.type || "costumes").toLowerCase();
-    return raw.includes("board") || raw.includes("decor") || raw.includes("event") || raw.includes("seasonal") || raw.includes("дощ") || raw.includes("доск")
+    return raw.includes("board") || raw.includes("event") || raw.includes("seasonal") || raw.includes("дощ") || raw.includes("доск")
       ? "boards"
       : "costumes";
   }
@@ -214,7 +214,7 @@
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-mini" data-se-tab="items">Товары</button>
-          <button type="button" class="btn btn-ghost btn-mini" data-se-tab="meta">Сезон и текст</button>
+          <button type="button" class="btn btn-ghost btn-mini" data-se-tab="meta">Сезон</button>
           <button type="button" class="btn btn-ghost btn-mini" data-se-tab="rules">Жемчужины</button>
         </div>
         <span class="muted" id="shop-editor-status"></span>
@@ -249,7 +249,6 @@
               <select id="se-kind">
                 <option value="seasonal">Сезонная</option>
                 <option value="event">Ивентовая</option>
-                <option value="decor">Украшение</option>
               </select>
             </label>
             <label>Картинка / слой
@@ -285,11 +284,6 @@
               <button type="button" class="btn btn-ghost btn-mini" id="se-add-season-btn">+</button>
             </div>
           </label>
-          <label>Заголовок<input type="text" id="se-page-title" /></label>
-          <label>Подпись баланса<input type="text" id="se-wallet-label" /></label>
-        </div>
-        <label>Строчка политики племени<textarea id="se-page-intro" rows="2"></textarea></label>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
           <label>Хаб костюмов
             <div style="display:flex;gap:6px;">
               <input type="text" id="se-hub-costumes" style="flex:1;" />
@@ -393,9 +387,6 @@
       itemSel.innerHTML = seasons.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("");
     }
     const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ""; };
-    setVal("se-page-title", pageContent.pageTitle);
-    setVal("se-wallet-label", pageContent.walletLabel);
-    setVal("se-page-intro", pageContent.pageIntro);
     setVal("se-hub-costumes", pageContent.costumesHubImg);
     setVal("se-hub-boards", pageContent.boardsHubImg);
   }
@@ -450,9 +441,6 @@
   async function saveMetaAndRules() {
     const sb = window.portal?.supabase;
     activeSeason = document.getElementById("se-active-season")?.value || activeSeason;
-    pageContent.pageTitle = document.getElementById("se-page-title")?.value.trim() || DEFAULT_CONTENT.pageTitle;
-    pageContent.walletLabel = document.getElementById("se-wallet-label")?.value.trim() || DEFAULT_CONTENT.walletLabel;
-    pageContent.pageIntro = document.getElementById("se-page-intro")?.value.trim() || DEFAULT_CONTENT.pageIntro;
     pageContent.costumesHubImg = document.getElementById("se-hub-costumes")?.value.trim() || PRESET_COSTUME;
     pageContent.boardsHubImg = document.getElementById("se-hub-boards")?.value.trim() || PRESET_BOARD;
 
@@ -491,7 +479,7 @@
     document.getElementById("se-season").value = String(item?.season || activeSeason);
     document.getElementById("se-price").value = String(item?.price ?? item?.cost ?? 10);
     document.getElementById("se-desc").value = item?.code_or_desc || item?.description || "";
-    document.getElementById("se-kind").value = item?.kind || "seasonal";
+    document.getElementById("se-kind").value = item?.kind === "event" ? "event" : "seasonal";
     document.getElementById("se-img").value = item?.image_url || item?.image_path || item?.image || "";
     document.getElementById("se-sort").value = String(item?.sort_order ?? (itemsCache.length + 1));
     document.getElementById("se-archived").checked = Boolean(item?.is_archived);
@@ -705,3 +693,4 @@
     setTimeout(() => initShopEditor(itemsCache), 150);
   });
 })();
+```[cite: 11]
