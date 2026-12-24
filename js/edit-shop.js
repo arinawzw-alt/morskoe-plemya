@@ -78,8 +78,13 @@
   let itemFilter = "all";
   let activeSeason = "winter";
   let activeSphere = "teams";
-  let pageContent = structuredClone(DEFAULT_CONTENT);
+  let pageContent = cloneContent(DEFAULT_CONTENT);
   let uploadTargetId = null;
+
+  function cloneContent(obj) {
+    if (typeof structuredClone === "function") return structuredClone(obj);
+    return JSON.parse(JSON.stringify(obj));
+  }
 
   function canEditShop() {
     const role = String(window.portal?.role || window.portal?.profile?.role || "").trim().toLowerCase();
@@ -100,7 +105,11 @@
 
   function getSection(item) {
     const raw = String(item?.section || item?.kind || item?.type || "costumes").toLowerCase();
-    return raw.includes("board") || raw.includes("event") || raw.includes("seasonal") || raw.includes("дощ") || raw.includes("доск")
+    return raw.includes("board") ||
+      raw.includes("event") ||
+      raw.includes("seasonal") ||
+      raw.includes("дощ") ||
+      raw.includes("доск")
       ? "boards"
       : "costumes";
   }
@@ -596,7 +605,7 @@
           <div style="display:flex;align-items:center;">
             ${thumb}
             <div>
-              <strong>${esc(item.title || "Без названия")}</strong>
+              <strong>${esc(item.title || item.name || "Без названия")}</strong>
               <span class="muted"> · ${esc(item.season || "winter")}${item.is_archived ? " · архив" : ""}</span>
             </div>
           </div>
@@ -643,26 +652,35 @@
     syncMetaInputs();
     renderRulesEditor();
     renderEditorList();
+    syncShopEditorButtons();
     document.dispatchEvent(new CustomEvent("portal:shop-updated", { detail: itemsCache }));
+  }
+
+  function openEditorForItemId(itemId) {
+    const found = itemsCache.find((x) => String(x.id) === String(itemId));
+    const panel = ensurePanel();
+    if (panel) {
+      panel.style.display = "";
+      panel.classList.add("open");
+    }
+    openForm(found || null);
+    panel?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   function syncShopEditorButtons() {
     const allowed = canEditShop();
     document.querySelectorAll("[data-edit-shop-id]").forEach((btn) => {
       btn.style.display = allowed ? "" : "none";
-      if (allowed && !btn.dataset.boundEdit) {
-        btn.dataset.boundEdit = "1";
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const found = itemsCache.find((x) => String(x.id) === String(btn.dataset.editShopId));
-          const panel = ensurePanel();
-          if (panel) panel.classList.add("open");
-          openForm(found || null);
-          panel?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-      }
     });
   }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-edit-shop-id]");
+    if (!btn || !canEditShop()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openEditorForItemId(btn.dataset.editShopId);
+  });
 
   async function initShopEditor(initialItems) {
     loadLocalContent();
@@ -693,4 +711,3 @@
     setTimeout(() => initShopEditor(itemsCache), 150);
   });
 })();
-```[cite: 11]
