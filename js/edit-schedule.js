@@ -1,6 +1,9 @@
 (function () {
   const DAY_LABELS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
   let currentRows = [];
+  let baselineById = new Map();
+  let isSaving = false;
+  let isSyncing = false;
 
   function canEditSchedule() {
     const role = String(window.portal?.role || window.portal?.profile?.role || "").trim().toLowerCase();
@@ -20,13 +23,36 @@
       const dayItems = arr[i];
       if (!Array.isArray(dayItems)) return [];
       return dayItems.map((item) => {
-        if (typeof item === "string") return item;
+        if (typeof item === "string") return item.trim();
         if (item && typeof item === "object") {
-          return item.title || item.text || item.label || item.name || JSON.stringify(item);
+          return String(item.title || item.text || item.label || item.name || "").trim();
         }
-        return String(item ?? "");
+        return String(item ?? "").trim();
       }).filter(Boolean);
     });
+  }
+
+  function normalizeClanCols(raw) {
+    if (!Array.isArray(raw)) return [];
+    return [...new Set(raw.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 7))].sort((a, b) => a - b);
+  }
+
+  function serializeRowState(timeLabel, cells, clanCols) {
+    return JSON.stringify({
+      time_label: String(timeLabel || "").trim(),
+      cells: normalizeCells(cells),
+      clan_cols: normalizeClanCols(clanCols)
+    });
+  }
+
+  async function waitForSupabase(timeoutMs = 5000) {
+    if (window.portal?.supabase) return window.portal.supabase;
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      if (window.portal?.supabase) return window.portal.supabase;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return window.portal?.supabase || null;
   }
 
   function ensurePanel() {
@@ -45,7 +71,7 @@
         <h3 style="margin:0;">Редактор расписания</h3>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           <button type="button" class="subtab-btn" id="sched-reload-btn">Обновить из базы</button>
-          <button type="button" class="btn" id="sched-save-all-btn">Сохранить все строки</button>
+          <button type="button" class="btn" id="sched-save-all-btn">Сохранить изменения</button>
         </div>
       </div>
       <p class="muted" id="sched-editor-status" style="margin:8px 0 12px;">Каждая строка — отдельное событие дня (по одному на строку).</p>
@@ -54,20 +80,24 @@
 
     main.appendChild(panel);
     document.getElementById("sched-reload-btn")?.addEventListener("click", syncScheduleEditor);
-    document.getElementById("sched-save-all-btn")?.addEventListener("click", saveAllRows);
+    document.getElementById("sched-save-all-btn")?.addEventListener("click", saveChangedRows);
     return panel;
   }
 
   async function fetchRows() {
-    const sb = window.portal?.supabase;
-    if (!sb) return [];
+    const sb = await waitForSupabase(3000);
+    const statusEl = document.getElementById("sched-editor-status");
+    if (!sb) {
+      if (statusEl) statusEl.textContent = "Нет подключения к базе данных.";
+      return [];
+    }
+
     const { data, error } = await sb
       .from("schedule_slots")
       .select("id,sort_order,time_label,start_min,end_min,clan_cols,cells,updated_at")
       .order("sort_order", { ascending: true })
       .order("id", { ascending: true });
 
-    const statusEl = document.getElementById("sched-editor-status");
     if (error) {
       if (statusEl) statusEl.textContent = `Ошибка загрузки: ${error.message}`;
       return [];
@@ -79,7 +109,9 @@
     const wrap = document.getElementById("sched-editor-grid");
     if (!wrap) return;
 
-    currentRows = rows || [];
+    currentRows = Array.isArray(rows) ? rows : [];
+    baselineById = new Map();
+
     if (!currentRows.length) {
       wrap.innerHTML = `<p class="muted">В таблице schedule_slots пока нет строк.</p>`;
       return;
@@ -88,7 +120,10 @@
     const head = DAY_LABELS.map((d) => `<th style="padding:8px;border-bottom:1px solid var(--border);">${d}</th>`).join("");
     const body = currentRows.map((row) => {
       const cells = normalizeCells(row.cells);
-      const clanSet = new Set(Array.isArray(row.clan_cols) ? row.clan_cols.map(Number) : []);
+      const clanCols = normalizeClanCols(row.clan_cols);
+      const clanSet = new Set(clanCols);
+
+      baselineById.set(String(row.id), serializeRowState(row.time_label, cells, clanCols));
 
       const tds = DAY_LABELS.map((dayLabel, dayIdx) => {
         const textVal = window.escapeHtml((cells[dayIdx] || []).join("\n"));
@@ -127,17 +162,14 @@
     `;
   }
 
-  async function saveAllRows() {
-    const sb = window.portal?.supabase;
-    const statusEl = document.getElementById("sched-editor-status");
-    if (!sb || !currentRows.length) return;
-
-    if (statusEl) statusEl.textContent = "Сохраняем...";
+  function collectDirtyRows() {
+    const dirty = [];
 
     for (const row of currentRows) {
       const id = row.id;
+      const key = String(id);
       const labelInput = document.querySelector(`.sched-time-label[data-row-id="${id}"]`);
-      const time_label = labelInput ? labelInput.value.trim() : (row.time_label || "");
+      const time_label = labelInput ? labelInput.value.trim() : String(row.time_label || "").trim();
 
       const cells = Array.from({ length: 7 }, (_, dayIdx) => {
         const ta = document.querySelector(`.sched-cell-text[data-row-id="${id}"][data-day="${dayIdx}"]`);
@@ -151,43 +183,107 @@
         if (cb?.checked) clan_cols.push(dayIdx);
       }
 
-      const { error } = await sb
-        .from("schedule_slots")
-        .update({
-          time_label,
-          cells,
-          clan_cols,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", id);
-
-      if (error) {
-        if (statusEl) statusEl.textContent = `Ошибка на строке #${id}: ${error.message}`;
-        return;
+      const nextSig = serializeRowState(time_label, cells, clan_cols);
+      if (nextSig !== baselineById.get(key)) {
+        dirty.push({ id, key, time_label, cells, clan_cols, nextSig });
       }
     }
 
-    if (statusEl) statusEl.textContent = "Расписание сохранено.";
-    document.dispatchEvent(new CustomEvent("portal:schedule-updated"));
+    return dirty;
+  }
+
+  async function saveChangedRows() {
+    if (isSaving) return;
+    const sb = await waitForSupabase(2000);
+    const statusEl = document.getElementById("sched-editor-status");
+    const saveBtn = document.getElementById("sched-save-all-btn");
+    if (!sb || !currentRows.length) return;
+
+    const dirty = collectDirtyRows();
+    if (!dirty.length) {
+      if (statusEl) statusEl.textContent = "Нет несохранённых изменений.";
+      return;
+    }
+
+    isSaving = true;
+    if (saveBtn) saveBtn.disabled = true;
+    if (statusEl) statusEl.textContent = `Сохраняем изменённые строки (${dirty.length})...`;
+
+    const nowIso = new Date().toISOString();
+    const results = await Promise.all(
+      dirty.map(async (item) => {
+        const { error } = await sb
+          .from("schedule_slots")
+          .update({
+            time_label: item.time_label,
+            cells: item.cells,
+            clan_cols: item.clan_cols,
+            updated_at: nowIso
+          })
+          .eq("id", item.id);
+        return { item, error };
+      })
+    );
+
+    const failed = [];
+    let savedCount = 0;
+
+    for (const { item, error } of results) {
+      if (error) {
+        failed.push(`#${item.id}: ${error.message}`);
+      } else {
+        savedCount += 1;
+        baselineById.set(item.key, item.nextSig);
+        const target = currentRows.find((r) => String(r.id) === item.key);
+        if (target) {
+          target.time_label = item.time_label;
+          target.cells = item.cells;
+          target.clan_cols = item.clan_cols;
+          target.updated_at = nowIso;
+        }
+      }
+    }
+
+    isSaving = false;
+    if (saveBtn) saveBtn.disabled = false;
+
+    if (failed.length) {
+      if (statusEl) {
+        statusEl.textContent = `Сохранено ${savedCount} из ${dirty.length}. Ошибки: ${failed.join("; ")}`;
+      }
+    } else if (statusEl) {
+      statusEl.textContent = `Сохранено строк: ${savedCount}.`;
+    }
+
+    if (savedCount > 0) {
+      document.dispatchEvent(new CustomEvent("portal:schedule-updated"));
+    }
   }
 
   async function syncScheduleEditor() {
+    if (isSyncing) return;
     const panel = document.getElementById("schedule-editor-panel");
     if (!canEditSchedule()) {
       if (panel) panel.style.display = "none";
       return;
     }
-    const activePanel = ensurePanel();
-    if (!activePanel) return;
-    activePanel.style.display = "";
-    const rows = await fetchRows();
-    buildEditorTable(rows);
+
+    isSyncing = true;
+    try {
+      const activePanel = ensurePanel();
+      if (!activePanel) return;
+      activePanel.style.display = "";
+      const rows = await fetchRows();
+      buildEditorTable(rows);
+    } finally {
+      isSyncing = false;
+    }
   }
 
   window.initScheduleEditor = syncScheduleEditor;
 
   document.addEventListener("portal:edit-mode-change", syncScheduleEditor);
   document.addEventListener("DOMContentLoaded", () => {
-    setTimeout(syncScheduleEditor, 120);
+    syncScheduleEditor();
   });
 })();
