@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Редактор</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+  <style>
+    .editor-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .editor-tabs { display:flex; flex-wrap:wrap; gap:8px; }
+    .editor-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:12px; }
+    .editor-card { display:grid; gap:8px; padding:14px; border-radius:14px; background:var(--surface-soft); border:1px solid var(--border); }
+    .editor-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+    .editor-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+    .sched-table { width:100%; border-collapse:collapse; font-size:0.84rem; }
+    .sched-table th, .sched-table td { border:1px solid var(--border); padding:6px; vertical-align:top; min-width:150px; background:#fff; }
+    .sched-table textarea { margin:0 0 4px; font-size:0.82rem; padding:6px; }
+    .comment-mod-row { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; padding:8px 12px; border-radius:12px; background:#fff; border:1px solid var(--border); margin-bottom:8px; }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <section class="card">
+      <div class="editor-head">
+        <div>
+          <h1 style="margin:0;">Редактор портала</h1>
+          <p class="muted" style="margin:4px 0 0;">Публичные страницы остаются лёгкими — всё редактирование вынесено сюда.</p>
+        </div>
+        <div class="editor-tabs" id="editor-tabs">
+          <button type="button" class="subtab-btn active" data-tab="shop">Магазин</button>
+          <button type="button" class="subtab-btn" data-tab="medals">Медали</button>
+          <button type="button" class="subtab-btn" data-tab="schedule">Расписание</button>
+          <button type="button" class="subtab-btn" data-tab="profiles">Профили и роли</button>
+        </div>
+      </div>
+
+      <div id="editor-notice" class="notice" style="display:none;"></div>
+
+      <section id="panel-shop" class="editor-panel"></section>
+      <section id="panel-medals" class="editor-panel" style="display:none;"></section>
+      <section id="panel-schedule" class="editor-panel" style="display:none;"></section>
+      <section id="panel-profiles" class="editor-panel" style="display:none;"></section>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script>
+    (function () {
+      const DAY_LABELS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+      const COMMENTS_STORAGE_KEY = "morskoe_schedule_comments_v1";
+      let sb = null;
+
+      const esc = (v) => (typeof window.escapeHtml === "function" ? window.escapeHtml(v) : String(v ?? ""));
+      function notice(msg) {
+        const el = document.getElementById("editor-notice");
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = msg ? "block" : "none";
+      }
+
+      function setTab(tab) {
+        const valid = new Set(["shop", "medals", "schedule", "profiles"]);
+        const active = valid.has(tab) ? tab : "shop";
+        document.querySelectorAll("#editor-tabs .subtab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === active));
+        document.querySelectorAll(".editor-panel").forEach((p) => { p.style.display = p.id === `panel-${active}` ? "" : "none"; });
+        const url = new URL(window.location.href);
+        url.searchParams.set("tab", active);
+        history.replaceState(null, "", url.toString());
+        if (active === "shop") loadShopTab();
+        if (active === "medals") loadMedalsTab();
+        if (active === "schedule") loadScheduleTab();
+        if (active === "profiles") loadProfilesTab();
+      }
+
+      async function loadShopTab() {
+        const box = document.getElementById("panel-shop");
+        box.innerHTML = `<div class="muted">Загрузка магазина...</div>`;
+        const [itemsRes, setRes] = await Promise.all([
+          sb.from("shop_items").select("*").order("sort_order", { ascending: true }).order("id", { ascending: true }),
+          sb.from("shop_settings").select("active_season").eq("id", "default").maybeSingle()
+        ]);
+        const season = setRes.data?.active_season || "winter";
+        const rows = itemsRes.data || [];
+        box.innerHTML = `
+          <div class="editor-toolbar">
+            <label style="margin:0;">Сезон:
+              <select id="ed-season" style="width:auto;display:inline-block;margin-left:6px;">
+                ${["winter","spring","summer","autumn"].map((s) => `<option value="${s}" ${season===s?"selected":""}>${s}</option>`).join("")}
+              </select>
+            </label>
+            <button type="button" class="btn" id="ed-save-season">Сохранить сезон</button>
+            <a class="subtab-btn" href="./shop.html">Открыть магазин</a>
+          </div>
+          <div class="editor-grid">${rows.map((it) => `
+            <div class="editor-card" data-id="${esc(it.id)}">
+              <strong>${esc(it.title || it.name || it.id)}</strong>
+              <label>Название <input class="s-title" value="${esc(it.title || it.name || "")}" /></label>
+              <div class="editor-row">
+                <label style="flex:1;">Цена <input type="number" class="s-price" value="${Number(it.price ?? 0)}" /></label>
+                <label style="flex:1;">Сезон <input class="s-season" value="${esc(it.season || "winter")}" /></label>
+              </div>
+              <label><input type="checkbox" class="s-arch" style="width:auto;" ${it.is_archived ? "checked" : ""} /> В архиве</label>
+              <button type="button" class="subtab-btn s-save">Сохранить</button>
+            </div>
+          `).join("")}</div>
+        `;
+        document.getElementById("ed-save-season")?.addEventListener("click", async () => {
+          const val = document.getElementById("ed-season").value;
+          const { error } = await sb.from("shop_settings").upsert({ id: "default", active_season: val });
+          notice(error ? `Ошибка: ${error.message}` : `Сезон обновлён: ${val}`);
+        });
+        box.querySelectorAll(".editor-card").forEach((card) => {
+          card.querySelector(".s-save")?.addEventListener("click", async () => {
+            const id = card.dataset.id;
+            const title = card.querySelector(".s-title").value.trim();
+            const price = Number(card.querySelector(".s-price").value || 0);
+            const seasonVal = card.querySelector(".s-season").value.trim() || "winter";
+            const is_archived = card.querySelector(".s-arch").checked;
+            const { error } = await sb.from("shop_items").update({ title, price, season: seasonVal, is_archived }).eq("id", id);
+            notice(error ? `Ошибка: ${error.message}` : `Товар «${title}» сохранён.`);
+          });
+        });
+      }
+
+      async function loadMedalsTab() {
+        const box = document.getElementById("panel-medals");
+        box.innerHTML = `<div class="muted">Загрузка медалей...</div>`;
+        const { data, error } = await sb.from("medals").select("code,title,group_key,self_report_enabled,is_archived").order("code").limit(400);
+        if (error) { box.innerHTML = `<div class="notice">${esc(error.message)}</div>`; return; }
+        const all = data || [];
+        box.innerHTML = `
+          <div class="editor-toolbar">
+            <input type="search" id="ed-medal-q" placeholder="Поиск по коду или названию..." style="max-width:320px;margin:0;" />
+            <a class="subtab-btn" href="./medals.html">Открыть медали</a>
+          </div>
+          <div class="editor-grid" id="ed-medal-list"></div>
+        `;
+        const listEl = document.getElementById("ed-medal-list");
+        const draw = (q = "") => {
+          const needle = q.trim().toLowerCase();
+          const filtered = all.filter((m) => !needle || `${m.code} ${m.title} ${m.group_key}`.toLowerCase().includes(needle)).slice(0, 80);
+          listEl.innerHTML = filtered.map((m) => `
+            <div class="editor-card" data-code="${esc(m.code)}">
+              <strong>#${esc(m.code)}</strong>
+              <label>Название <input class="m-title" value="${esc(m.title || "")}" /></label>
+              <label>Группа <input class="m-group" value="${esc(m.group_key || "")}" /></label>
+              <label><input type="checkbox" class="m-self" style="width:auto;" ${m.self_report_enabled !== false ? "checked" : ""} /> Самоотпись</label>
+              <label><input type="checkbox" class="m-arch" style="width:auto;" ${m.is_archived ? "checked" : ""} /> Архив</label>
+              <button type="button" class="subtab-btn m-save">Сохранить</button>
+            </div>
+          `).join("");
+          listEl.querySelectorAll(".editor-card").forEach((card) => {
+            card.querySelector(".m-save")?.addEventListener("click", async () => {
+              const code = card.dataset.code;
+              const { error: e } = await sb.from("medals").update({
+                title: card.querySelector(".m-title").value.trim(),
+                group_key: card.querySelector(".m-group").value.trim(),
+                self_report_enabled: card.querySelector(".m-self").checked,
+                is_archived: card.querySelector(".m-arch").checked
+              }).eq("code", code);
+              notice(e ? `Ошибка: ${e.message}` : `Медаль #${code} сохранена.`);
+            });
+          });
+        };
+        draw();
+        document.getElementById("ed-medal-q")?.addEventListener("input", (e) => draw(e.target.value));
+      }
+
+      async function loadScheduleTab() {
+        const box = document.getElementById("panel-schedule");
+        box.innerHTML = `<div class="muted">Загрузка расписания...</div>`;
+        const { data: rows, error } = await sb.from("schedule_slots").select("id,sort_order,time_label,clan_cols,cells").order("sort_order").order("id");
+        if (error) { box.innerHTML = `<div class="notice">${esc(error.message)}</div>`; return; }
+
+        let comments = [];
+        const cRes = await sb.from("schedule_comments").select("id,day_index,author,time_label,text,created_at").order("created_at", { ascending: false }).limit(50);
+        if (!cRes.error && Array.isArray(cRes.data)) {
+          comments = cRes.data;
+        } else {
+          try {
+            const localMap = JSON.parse(localStorage.getItem(COMMENTS_STORAGE_KEY) || "{}");
+            Object.entries(localMap).forEach(([d, arr]) => (arr || []).forEach((item, i) => comments.push({ id: `local_${d}_${i}`, day_index: Number(d), ...item })));
+          } catch (_) {}
+        }
+
+        const list = rows || [];
+        box.innerHTML = `
+          <div class="editor-toolbar">
+            <button type="button" class="btn" id="ed-save-sched">Сохранить сетку</button>
+            <a class="subtab-btn" href="./schedule.html">Открыть расписание</a>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="sched-table">
+              <thead><tr><th>Время</th>${DAY_LABELS.map((d) => `<th>${d}</th>`).join("")}</tr></thead>
+              <tbody>${list.map((r) => {
+                const cells = Array.isArray(r.cells) ? r.cells : [];
+                const clan = new Set(Array.isArray(r.clan_cols) ? r.clan_cols.map(Number) : []);
+                return `<tr data-id="${esc(r.id)}">
+                  <th><input class="sc-time" value="${esc(r.time_label || "")}" style="width:110px;margin:0;" /></th>
+                  ${DAY_LABELS.map((d, i) => `<td>
+                    <textarea class="sc-cell" data-day="${i}" rows="3">${esc((cells[i] || []).join("\n"))}</textarea>
+                    <label style="display:inline-flex;gap:4px;margin:0;font-size:0.78rem;"><input type="checkbox" class="sc-clan" data-day="${i}" style="width:auto;margin:0;" ${clan.has(i) ? "checked" : ""} />Племенной</label>
+                  </td>`).join("")}
+                </tr>`;
+              }).join("")}</tbody>
+            </table>
+          </div>
+          <h3 style="margin:18px 0 8px;">Комментарии дней</h3>
+          <div id="ed-comments-box">${comments.length ? comments.map((c) => `
+            <div class="comment-mod-row">
+              <div><strong>${DAY_LABELS[c.day_index] ?? c.day_index}</strong> · ${esc(c.author || "Создатель")}${c.time_label || c.time ? ` (${esc(c.time_label || c.time)})` : ""}: ${esc(c.text)}</div>
+              ${String(c.id).startsWith("local_") ? "" : `<button type="button" class="subtab-btn btn-sm del-c" data-cid="${esc(c.id)}">Удалить</button>`}
+            </div>
+          `).join("") : `<div class="muted">Комментариев нет.</div>`}</div>
+        `;
+
+        document.getElementById("ed-save-sched")?.addEventListener("click", async () => {
+          const updates = [...box.querySelectorAll("tbody tr")].map((tr) => {
+            const id = tr.dataset.id;
+            const time_label = tr.querySelector(".sc-time").value.trim();
+            const cells = DAY_LABELS.map((_, i) => tr.querySelector(`.sc-cell[data-day="${i}"]`).value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean));
+            const clan_cols = DAY_LABELS.map((_, i) => tr.querySelector(`.sc-clan[data-day="${i}"]`).checked ? i : -1).filter((i) => i >= 0);
+            return sb.from("schedule_slots").update({ time_label, cells, clan_cols, updated_at: new Date().toISOString() }).eq("id", id);
+          });
+          const res = await Promise.all(updates);
+          const errs = res.filter((x) => x.error).map((x) => x.error.message);
+          notice(errs.length ? `Ошибки: ${errs.join("; ")}` : "Расписание сохранено.");
+        });
+
+        box.querySelectorAll(".del-c").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const { error: e } = await sb.from("schedule_comments").delete().eq("id", btn.dataset.cid);
+            notice(e ? `Ошибка: ${e.message}` : "Комментарий удалён.");
+            loadScheduleTab();
+          });
+        });
+      }
+
+      async function loadProfilesTab() {
+        const box = document.getElementById("panel-profiles");
+        box.innerHTML = `<div class="muted">Загрузка профилей...</div>`;
+        const { data, error } = await sb.from("profiles").select("id,nickname,catwar_id,role,pearls").order("nickname").limit(300);
+        if (error) { box.innerHTML = `<div class="notice">${esc(error.message)}</div>`; return; }
+        box.innerHTML = `
+          <div class="editor-toolbar"><a class="subtab-btn" href="./players.html">Открыть игроков</a></div>
+          <div class="editor-grid">${(data || []).map((p) => `
+            <div class="editor-card" data-uid="${esc(p.id)}">
+              <strong>${esc(p.nickname || "Без ника")}</strong>
+              <div class="muted">ID: ${esc(p.catwar_id || "—")} · 🫧 ${Number(p.pearls || 0)}</div>
+              <select class="p-role">
+                ${["member","создатель"].map((r) => `<option value="${r}" ${String(p.role||"member").toLowerCase()===r?"selected":""}>${r}</option>`).join("")}
+              </select>
+              <button type="button" class="subtab-btn p-save">Сохранить роль</button>
+            </div>
+          `).join("")}</div>
+        `;
+        box.querySelectorAll(".editor-card").forEach((card) => {
+          card.querySelector(".p-save")?.addEventListener("click", async () => {
+            const uid = card.dataset.uid;
+            const role = card.querySelector(".p-role").value;
+            const { error: e } = await sb.from("profiles").update({ role }).eq("id", uid);
+            notice(e ? `Ошибка: ${e.message}` : `Роль обновлена: ${role}`);
+          });
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        await window.initPortalPage("editor", { requireAdmin: true });
+        sb = window.portal?.supabase;
+        if (!sb) { notice("Нет клиента Supabase."); return; }
+        document.querySelectorAll("#editor-tabs .subtab-btn").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+        setTab(new URLSearchParams(window.location.search).get("tab") || "shop");
+      });
+    })();
+  </script>
+</body>
+</html>
