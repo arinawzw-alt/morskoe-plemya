@@ -601,7 +601,7 @@
 
       <form class="form-grid" id="topupForm">
         <label>Комментарий к заявке
-          <textarea name="note" rows="3" placeholder="Уточнения, ID, прочее"></textarea>
+          <textarea name="note" rows="3" placeholder="Утончения, ID, прочее"></textarea>
         </label>
         <button type="submit" class="btn btn-topup-accent">Запросить жемчужины</button>
       </form>
@@ -800,26 +800,11 @@
         return Object.keys(map).length ? map : DEFAULT_SPHERES;
       }
 
-      function normalizeSeasonsList(rawList) {
-        const source = Array.isArray(rawList) && rawList.length ? rawList : DEFAULT_SEASONS;
-        const seenIds = new Set();
-        const seenLabels = new Set();
-        const out = [];
-        for (const s of source) {
-          if (!s || typeof s !== "object") continue;
-          const id = String(s.id || "winter").trim();
-          const label = String(s.label || s.id || "Сезон").trim();
-          const lk = label.toLowerCase();
-          if (seenIds.has(id) || seenLabels.has(lk)) continue;
-          seenIds.add(id);
-          seenLabels.add(lk);
-          out.push({ id, label });
-        }
-        return out.length ? out : DEFAULT_SEASONS.slice();
-      }
-
       function getSeasons() {
-        return normalizeSeasonsList(pageContent.seasons);
+        const list = Array.isArray(pageContent.seasons) && pageContent.seasons.length
+          ? pageContent.seasons
+          : DEFAULT_SEASONS;
+        return list.map((s) => ({ id: String(s.id || "winter"), label: String(s.label || s.id || "Сезон") }));
       }
 
       function getSection(item) {
@@ -1185,60 +1170,11 @@
         }
 
         const idStr = String(itemId);
-        const itemObj = items.find((x) => String(x.id) === idStr) || null;
         const isBoard = section === "boards";
         const label = optLabel ? `${title} (${optLabel})` : title;
         const hadOwned = ownedIds.has(idStr);
-        const nextBalance = prevBalance - cost;
 
-        const sb = window.portal?.supabase;
-        const user = window.portal?.user;
-
-        if (sb && user) {
-          const { error: balErr } = await sb
-            .from("profiles")
-            .update({ pearls: nextBalance })
-            .eq("id", user.id);
-
-          if (balErr) {
-            alert(`Ошибка списания жемчужин: ${balErr.message}`);
-            return;
-          }
-
-          const reqRes = await sb.from(REQUESTS_TABLE).insert({
-            kind: "shop_purchase",
-            type: "shop_purchase",
-            status: "pending",
-            user_id: user.id,
-            target_id: idStr,
-            item_title: title,
-            option_label: optLabel || null,
-            price: cost,
-            payload: { section, image_url: itemObj?.image_url || null, season: itemObj?.season || null }
-          });
-
-          if (reqRes.error) {
-            await sb.from("profiles").update({ pearls: prevBalance }).eq("id", user.id);
-            alert(`Ошибка покупки: ${reqRes.error.message}`);
-            return;
-          }
-
-          if (isBoard) {
-            const { error: ownErr } = await sb.from(OWNED_TABLE).upsert({
-              user_id: user.id,
-              shop_item_id: idStr,
-              item_title: title,
-              item_kind: "board",
-              image_url: itemObj?.image_url || null,
-              season: itemObj?.season || null
-            }, { onConflict: "user_id,shop_item_id" });
-            if (ownErr) {
-              console.warn("user_shop_items upsert:", ownErr.message);
-            }
-          }
-        }
-
-        setBalance(nextBalance);
+        setBalance(prevBalance - cost);
         if (isBoard) {
           ownedIds.add(idStr);
           localStorage.setItem(OWNED_KEY, JSON.stringify(Array.from(ownedIds)));
@@ -1252,6 +1188,45 @@
         state.historyOpen = true;
         renderWallet();
         renderCatalog();
+
+        const sb = window.portal?.supabase;
+        const user = window.portal?.user;
+        if (sb && user) {
+          const reqRes = await sb.from(REQUESTS_TABLE).insert({
+            kind: "shop_purchase",
+            type: "shop_purchase",
+            status: "pending",
+            user_id: user.id,
+            target_id: idStr,
+            item_title: title,
+            option_label: optLabel || null,
+            price: cost,
+            payload: { section }
+          });
+
+          if (reqRes.error) {
+            setBalance(prevBalance);
+            if (isBoard && !hadOwned) {
+              ownedIds.delete(idStr);
+              localStorage.setItem(OWNED_KEY, JSON.stringify(Array.from(ownedIds)));
+            }
+            state.history.shift();
+            renderWallet();
+            renderCatalog();
+            alert(`Ошибка покупки: ${reqRes.error.message}`);
+            return;
+          }
+
+          await sb.from("profiles").update({ pearls: prevBalance - cost }).eq("id", user.id);
+          if (isBoard) {
+            await sb.from(OWNED_TABLE).upsert({
+              user_id: user.id,
+              shop_item_id: idStr,
+              item_title: title,
+              item_kind: "board"
+            }, { onConflict: "user_id,shop_item_id" });
+          }
+        }
 
         alert(isBoard
           ? `«${label}» куплено и добавлено в «Мою коллекцию досок».`
@@ -1286,12 +1261,7 @@
         try {
           const localC = JSON.parse(localStorage.getItem(CONTENT_KEY) || "null");
           if (localC && typeof localC === "object") {
-            pageContent = {
-              ...DEFAULT_PAGE_CONTENT,
-              ...localC,
-              seasons: normalizeSeasonsList(localC.seasons),
-              spheres: { ...DEFAULT_SPHERES, ...(localC.spheres || {}) }
-            };
+            pageContent = { ...DEFAULT_PAGE_CONTENT, ...localC, spheres: { ...DEFAULT_SPHERES, ...(localC.spheres || {}) } };
           }
         } catch (_) {}
         activeSeason = localStorage.getItem(SEASON_KEY) || "winter";
@@ -1310,12 +1280,7 @@
           if (!settingsRes.error && settingsRes.data?.active_season) activeSeason = String(settingsRes.data.active_season);
           if (!contentRes.error && contentRes.data?.data && typeof contentRes.data.data === "object") {
             const d = contentRes.data.data;
-            pageContent = {
-              ...DEFAULT_PAGE_CONTENT,
-              ...d,
-              seasons: normalizeSeasonsList(d.seasons),
-              spheres: { ...DEFAULT_SPHERES, ...(d.spheres || {}) }
-            };
+            pageContent = { ...DEFAULT_PAGE_CONTENT, ...d, spheres: { ...DEFAULT_SPHERES, ...(d.spheres || {}) } };
           }
           if (!itemsRes.error && Array.isArray(itemsRes.data) && itemsRes.data.length) {
             items = itemsRes.data;
@@ -1413,14 +1378,8 @@
         document.getElementById("cmsAddSeasonBtn").addEventListener("click", () => {
           const label = prompt("Название сезона:");
           if (!label || !label.trim()) return;
-          const cleanLabel = label.trim();
-          const existing = getSeasons();
-          if (existing.some((s) => s.label.toLowerCase() === cleanLabel.toLowerCase())) {
-            alert("Такой сезон уже есть.");
-            return;
-          }
-          const id = cleanLabel.toLowerCase().replace(/[^a-zа-яё0-9]+/gi, "_") + "_" + Date.now().toString().slice(-3);
-          pageContent.seasons = normalizeSeasonsList([...existing, { id, label: cleanLabel }]);
+          const id = label.trim().toLowerCase().replace(/[^a-zа-яё0-9]+/gi, "_") + "_" + Date.now().toString().slice(-3);
+          pageContent.seasons = [...getSeasons(), { id, label: label.trim() }];
           activeSeason = id;
           localStorage.setItem(CONTENT_KEY, JSON.stringify(pageContent));
           applyPageContentToDom();
@@ -1431,7 +1390,6 @@
           document.querySelectorAll("[data-cms-editable]").forEach((el) => {
             pageContent[el.dataset.cmsEditable] = el.textContent.trim();
           });
-          pageContent.seasons = normalizeSeasonsList(pageContent.seasons);
           localStorage.setItem(CONTENT_KEY, JSON.stringify(pageContent));
           localStorage.setItem(SEASON_KEY, activeSeason);
 
