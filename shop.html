@@ -113,6 +113,12 @@
       line-height: 1.6;
       color: var(--text);
     }
+    .lead-quote a {
+      color: var(--accent-dark);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
 
     .hub-showcase {
       display: grid;
@@ -531,8 +537,8 @@
 
     <section class="scroll-sheet">
       <h1 class="ribbon-title" id="cms-page-title" data-cms-editable="pageTitle">Награды за активность</h1>
-      <p class="lead-quote" id="cms-page-intro" data-cms-editable="pageIntro">
-        Политика Морского племени подразумевает награждение тех, кто работает. За вклад в племя помимо медалей вы можете получить сезонные костюмы, доски-статусы и украшения.
+      <p class="lead-quote" id="cms-page-intro">
+        Жемчужины <img class="pearl-inline" id="introPearlIcon" alt="жемчужина" /> — уникальная валюта Морского племени (они же баллы активности), которую можно зарабатывать в разных сферах жизнедеятельности. Ознакомиться подробнее с разбалловкой можно в блоге <a href="https://catwar.su/blog71205" target="_blank" rel="noopener noreferrer">«Сокровищница Кэпа»</a> или нажав на кнопку «+ Пополнить».
       </p>
 
       <div class="hub-showcase">
@@ -554,7 +560,6 @@
       <div class="catalog-sheet" id="catalogSheet">
         <div class="bar-row">
           <h2 id="catalogHeading" style="margin:0;color:var(--accent-dark);">Сундучок с костюмами</h2>
-          <span class="muted" id="catalogSourceNote"></span>
         </div>
 
         <div class="bar-row">
@@ -600,11 +605,8 @@
       <div class="notice" id="topupSummary" style="margin-bottom:12px;"></div>
 
       <form class="form-grid" id="topupForm">
-        <label>Ссылка на отпись / пост (необязательно)
-          <input type="url" name="proof_url" placeholder="https://catwar.su/..." />
-        </label>
         <label>Комментарий к заявке
-          <textarea name="note" rows="3" placeholder="Уточнения, ID, ссылки на отписи..."></textarea>
+          <textarea name="note" rows="3" placeholder="Утончения, ID, прочее"></textarea>
         </label>
         <button type="submit" class="btn btn-topup-accent">Запросить жемчужины</button>
       </form>
@@ -650,7 +652,35 @@
         return `<img class="pearl-inline" src="${ASSET_PEARL}" alt="жемчужина" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${ASSET_PEARL_FALLBACK}';}else{this.style.display='none';}" />`;
       }
 
+      function pluralRu(n, one, few, many) {
+        const abs = Math.abs(Math.floor(Number(n) || 0)) % 100;
+        const n1 = abs % 10;
+        if (abs > 10 && abs < 20) return many;
+        if (n1 > 1 && n1 < 5) return few;
+        if (n1 === 1) return one;
+        return many;
+      }
+
+      function formatUnitRu(count, unitRaw) {
+        const u = String(unitRaw || "").trim();
+        const forms = {
+          "посещение": ["посещение", "посещения", "посещений"],
+          "посещений": ["посещение", "посещения", "посещений"],
+          "проведение": ["проведение", "проведения", "проведений"],
+          "проведений": ["проведение", "проведения", "проведений"],
+          "сбор": ["сбор", "сбора", "сборов"],
+          "сборов": ["сбор", "сбора", "сборов"],
+          "сдача": ["сдача", "сдачи", "сдач"],
+          "сдач": ["сдача", "сдачи", "сдач"],
+          "работа": ["работа", "работы", "работ"],
+          "работ": ["работа", "работы", "работ"]
+        };
+        const f = forms[u.toLowerCase()];
+        return f ? pluralRu(count, f[0], f[1], f[2]) : u;
+      }
+
       bindPearlImg(document.getElementById("pearlIcon"));
+      bindPearlImg(document.getElementById("introPearlIcon"));
 
       const DEFAULT_SEASONS = [
         { id: "winter", label: "Зима" },
@@ -700,7 +730,6 @@
       const DEFAULT_PAGE_CONTENT = {
         walletLabel: "Ваш баланс жемчужин",
         pageTitle: "Награды за активность",
-        pageIntro: "Политика Морского племени подразумевает награждение тех, кто работает. За вклад в племя помимо медалей вы можете получить сезонные костюмы, доски-статусы и украшения.",
         costumesTitle: "Открыть сундучок с костюмами",
         costumesSub: "Сезонные костюмы на срок (1–2 недели)",
         boardsTitle: "Украсить дощечку",
@@ -804,7 +833,6 @@
         };
         setText("cms-wallet-label", "walletLabel");
         setText("cms-page-title", "pageTitle");
-        setText("cms-page-intro", "pageIntro");
         setText("cms-costumes-title", "costumesTitle");
         setText("cms-costumes-sub", "costumesSub");
         setText("cms-boards-title", "boardsTitle");
@@ -883,7 +911,7 @@
         let previewHtml = "";
         if (isCostume) {
           previewHtml = `
-            <div class="costume-stage" title="Базовый кот alp (100×150) + слой костюма">
+            <div class="costume-stage">
               <img class="layer-base" src="${ASSET_ALP}" alt="alp" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${ASSET_ALP_FALLBACK}';}" />
               ${overlayImg ? `<img class="layer-overlay" src="${esc(overlayImg)}" alt="" onerror="this.style.display='none'" />` : ""}
             </div>
@@ -980,9 +1008,14 @@
         });
         const archivedItems = sectionItems.filter((i) => Boolean(i.is_archived));
 
-        document.getElementById("catalogNote").textContent = isCostumes
-          ? "Сезонные костюмы надеваются поверх базового кота alp (100×150). Выберите срок и нажмите «Купить»."
-          : "Картинка в магазине — обзор комплекта. После покупки доска сразу попадает в «Мою коллекцию досок»; сборка 3 отдельных PNG идёт в профиле.";
+        const noteEl = document.getElementById("catalogNote");
+        if (isCostumes) {
+          noteEl.textContent = "";
+          noteEl.style.display = "none";
+        } else {
+          noteEl.textContent = "Картинка в магазине — обзор комплекта. После покупки доска сразу попадает в «Мою коллекцию досок»; запрос досок доступен в вашем профиле.";
+          noteEl.style.display = "";
+        }
 
         activeGrid.innerHTML = activeItems.length
           ? activeItems.map((it) => renderItemCard(it, false)).join("")
@@ -1044,11 +1077,11 @@
             <div class="rule-row ${checked ? "selected" : ""}">
               <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;flex:1;min-width:220px;">
                 <input type="checkbox" name="topup_rule" value="${esc(r.id)}" ${checked ? "checked" : ""} style="width:auto;" />
-                <span><strong>${esc(r.label)}</strong> <span class="muted">(${step} ${esc(r.unit || "")} = ${pearlsPerStep} ${pearlIconHtml()})</span></span>
+                <span><strong>${esc(r.label)}</strong> <span class="muted">(${step} ${esc(formatUnitRu(step, r.unit))} = ${pearlsPerStep} ${pearlIconHtml()})</span></span>
               </label>
               <div class="stepper">
                 <button type="button" class="btn btn-ghost btn-mini" data-minus="${esc(r.id)}">-</button>
-                <span class="val">${mult * step} · ${mult * pearlsPerStep} ${pearlIconHtml()}</span>
+                <span class="val">${mult * step} → ${mult * pearlsPerStep} ${pearlIconHtml()}</span>
                 <button type="button" class="btn btn-ghost btn-mini" data-plus="${esc(r.id)}">+</button>
               </div>
             </div>
@@ -1060,8 +1093,9 @@
         if (activeRule) {
           const mult = Math.max(1, Number(topupCalc.mults[activeRule.id] || 1));
           const step = Math.max(1, Number(activeRule.step || 1));
+          const totalUnits = mult * step;
           const pearls = mult * Math.max(1, Number(activeRule.pearls || 1));
-          summaryEl.innerHTML = `Сфера: ${esc(map[topupCalc.sphere].label)} · ${esc(activeRule.label)}: ${mult * step} ${esc(activeRule.unit || "")} → <strong>${pearls}</strong> ${pearlIconHtml()}`;
+          summaryEl.innerHTML = `Сфера: ${esc(map[topupCalc.sphere].label)} · ${esc(activeRule.label)}: ${totalUnits} ${esc(formatUnitRu(totalUnits, activeRule.unit))} → <strong>${pearls}</strong> ${pearlIconHtml()}`;
         } else {
           summaryEl.textContent = "Выберите правило.";
         }
@@ -1225,7 +1259,6 @@
       async function loadData() {
         const sb = window.portal?.supabase;
         const user = window.portal?.user;
-        const noteEl = document.getElementById("catalogSourceNote");
 
         if (window.portal?.profile?.pearls != null) {
           state.balance = Number(window.portal.profile.pearls);
@@ -1257,9 +1290,6 @@
           }
           if (!itemsRes.error && Array.isArray(itemsRes.data) && itemsRes.data.length) {
             items = itemsRes.data;
-            if (noteEl) noteEl.textContent = `БД: ${items.length} поз.`;
-          } else if (noteEl) {
-            noteEl.textContent = "Базовый каталог";
           }
 
           if (user) {
@@ -1436,12 +1466,12 @@
         const mult = Math.max(1, Number(topupCalc.mults[rule.id] || 1));
         const step = Math.max(1, Number(rule.step || 1));
         const units = mult * step;
+        const unitLabel = formatUnitRu(units, rule.unit);
         const pearls = mult * Math.max(1, Number(rule.pearls || 1));
 
         const fd = new FormData(e.target);
-        const proof = String(fd.get("proof_url") || "").trim();
         const note = String(fd.get("note") || "").trim();
-        const summary = `${sphereObj.label}: ${rule.label} (${units} ${rule.unit || ""})${note ? ` · ${note}` : ""}${proof ? ` · ${proof}` : ""}`;
+        const summary = `${sphereObj.label}: ${rule.label} (${units} ${unitLabel})${note ? ` · ${note}` : ""}`;
 
         const sb = window.portal?.supabase;
         const user = window.portal?.user;
@@ -1456,7 +1486,7 @@
           if (error) return alert(`Ошибка отправки: ${error.message}`);
         }
 
-        state.history.unshift({ title: `${rule.label} (${units} ${rule.unit || ""})`, delta: pearls, status: "pending", date: "только что" });
+        state.history.unshift({ title: `${rule.label} (${units} ${unitLabel})`, delta: pearls, status: "pending", date: "только что" });
         state.historyOpen = true;
         renderWallet();
         modal.classList.remove("open");
