@@ -45,6 +45,7 @@
   let pendingFile = null;
   let pendingPreviewUrl = null;
   let sectionSettings = loadSectionSettings();
+  let editorSearchQuery = "";
 
   function inferGroupKey(row) {
     if (row?.group_key && GROUP_LABELS[row.group_key]) return row.group_key;
@@ -138,6 +139,11 @@
       pendingPreviewUrl = null;
     }
     pendingFile = null;
+  }
+
+  function setDisabledBoxVisibility(mode) {
+    const box = document.getElementById("me-disabled-box");
+    if (box) box.style.display = mode === "disabled" ? "block" : "none";
   }
 
   function ensureEditorModal() {
@@ -238,13 +244,9 @@
     `;
     document.body.appendChild(modal);
 
-    const toggleDisabledBox = () => {
-      const box = document.getElementById("me-disabled-box");
-      const mode = document.getElementById("me-mode")?.value;
-      if (box) box.style.display = mode === "disabled" ? "block" : "none";
-    };
-
-    document.getElementById("me-mode")?.addEventListener("change", toggleDisabledBox);
+    document.getElementById("me-mode")?.addEventListener("change", (e) => {
+      setDisabledBoxVisibility(e.target.value);
+    });
     document.getElementById("me-modal-close")?.addEventListener("click", closeEditorModal);
     document.getElementById("me-cancel-btn")?.addEventListener("click", closeEditorModal);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeEditorModal(); });
@@ -341,8 +343,9 @@
 
     document.getElementById("me-title").value = m?.title || "";
     document.getElementById("me-group").value = m?.group_key || "non_degree";
-    document.getElementById("me-mode").value = isSelfReportAllowed(m) ? "enabled" : "disabled";
-    document.getElementById("me-mode").dispatchEvent(new Event("change"));
+    const modeVal = isSelfReportAllowed(m) ? "enabled" : "disabled";
+    document.getElementById("me-mode").value = modeVal;
+    setDisabledBoxVisibility(modeVal);
 
     document.getElementById("me-t3").value = m?.tier_3 ?? "";
     document.getElementById("me-t2").value = m?.tier_2 ?? "";
@@ -427,7 +430,10 @@
     e.preventDefault();
     const sb = window.portal?.supabase;
     const statusEl = document.getElementById("me-modal-status");
-    if (!sb) return;
+    if (!sb) {
+      if (statusEl) statusEl.textContent = "Нет подключения к базе данных.";
+      return;
+    }
 
     const code = String(document.getElementById("me-code").value || "").trim();
     const title = String(document.getElementById("me-title").value || "").trim();
@@ -442,6 +448,7 @@
     }
 
     try {
+      if (statusEl) statusEl.textContent = "Сохраняем...";
       const imgPath = await uploadMedalImage(sb, code);
       const groupKey = document.getElementById("me-group").value;
       const selfEnabled = document.getElementById("me-mode").value === "enabled";
@@ -480,17 +487,39 @@
 
       let { error } = await sb.from("medals").upsert(payload, { onConflict: "code" });
       if (error && /column/i.test(error.message)) {
-        const { self_report_enabled, disabled_notice_title, disabled_notice_body, disabled_notice_btn, unique_entity_label, unique_entity_target, ...fallback } = payload;
+        const {
+          self_report_enabled,
+          disabled_notice_title,
+          disabled_notice_body,
+          disabled_notice_btn,
+          unique_entity_label,
+          unique_entity_target,
+          ...fallback
+        } = payload;
         ({ error } = await sb.from("medals").upsert(fallback, { onConflict: "code" }));
       }
       if (error) throw new Error(error.message);
 
-      await sb.from("medal_requirement_rules").delete().eq("medal_code", code);
       if (rules.length) {
         const { error: rErr } = await sb.from("medal_requirement_rules").insert(rules);
-        if (rErr) throw new Error(rErr.message);
+        if (rErr) throw new Error(`Правила не сохранены: ${rErr.message}`);
+        const insertedIds = new Set((rules || []).map((r) => r.sort_order));
+        const { data: oldRows } = await sb
+          .from("medal_requirement_rules")
+          .select("id,sort_order")
+          .eq("medal_code", code);
+        const staleIds = (oldRows || [])
+          .filter((r) => !insertedIds.has(r.sort_order))
+          .map((r) => r.id);
+        if (staleIds.length) {
+          await sb.from("medal_requirement_rules").delete().in("id", staleIds);
+        }
+      } else {
+        const { error: dErr } = await sb.from("medal_requirement_rules").delete().eq("medal_code", code);
+        if (dErr) throw new Error(`Очистка правил: ${dErr.message}`);
       }
 
+      rulesByMedalCache.set(code, rules);
       closeEditorModal();
       document.dispatchEvent(new CustomEvent("portal:medals-updated"));
     } catch (err) {
@@ -537,6 +566,7 @@
       if (statusEl) statusEl.textContent = `Ошибка удаления: ${error.message}`;
       return;
     }
+    rulesByMedalCache.delete(editingCode);
     closeEditorModal();
     document.dispatchEvent(new CustomEvent("portal:medals-updated"));
   }
@@ -558,7 +588,7 @@
         </div>
         <p class="muted" id="me-status" style="margin:8px 0 12px;"></p>
 
-        <form id="me-copy-form" style="display:none;margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft);">
+        <form id="me-copy-form" style="display:none;margin-bottom:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft);">
           <div class="grid-2">
             <div><label>Кнопка «Отписать»</label><input id="cp-reportBtn" value="${esc(copy.reportBtn || "")}" /></div>
             <div><label>Кнопка «Недоступно»</label><input id="cp-disabledReportBtn" value="${esc(copy.disabledReportBtn || "")}" /></div>
@@ -578,6 +608,9 @@
         </form>
 
         <div id="me-sections-box" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:14px;"></div>
+        <div style="margin-bottom:8px;">
+          <input type="search" id="me-search" placeholder="Поиск медали по коду или названию..." value="${esc(editorSearchQuery)}" style="max-width:360px;margin:0;" />
+        </div>
         <div id="me-list" style="display:grid;gap:6px;max-height:240px;overflow:auto;"></div>
       `;
       panel.dataset.built = "1";
@@ -585,6 +618,10 @@
       document.getElementById("me-new-btn")?.addEventListener("click", () => openEditorModal(null));
       document.getElementById("me-reload-btn")?.addEventListener("click", () => {
         document.dispatchEvent(new CustomEvent("portal:medals-updated"));
+      });
+      document.getElementById("me-search")?.addEventListener("input", (e) => {
+        editorSearchQuery = e.target.value.trim().toLowerCase();
+        renderEditorList();
       });
       document.getElementById("me-copy-toggle-btn")?.addEventListener("click", () => {
         const f = document.getElementById("me-copy-form");
@@ -647,7 +684,20 @@
   function renderEditorList() {
     const list = document.getElementById("me-list");
     if (!list) return;
-    list.innerHTML = medalsCache.map((raw) => {
+    const filtered = editorSearchQuery
+      ? medalsCache.filter((raw) => {
+          const m = normalizeMedal(raw);
+          return String(m.code || "").toLowerCase().includes(editorSearchQuery)
+            || String(m.title || "").toLowerCase().includes(editorSearchQuery);
+        })
+      : medalsCache;
+
+    if (!filtered.length) {
+      list.innerHTML = `<div class="muted">Ничего не найдено.</div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map((raw) => {
       const m = normalizeMedal(raw);
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);">
