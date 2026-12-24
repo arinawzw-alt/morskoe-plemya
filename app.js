@@ -37,17 +37,12 @@ window.setProfilePlainMode = function (enabled) {
   document.body.classList.toggle("profile-plain", Boolean(enabled));
 };
 
-let resolvePortalReady;
-const portalReadyPromise = new Promise((resolve) => {
-  resolvePortalReady = resolve;
-});
-
 window.portal = {
   supabase: null,
   user: null,
   profile: null,
   role: "",
-  ready: portalReadyPromise
+  ready: null
 };
 
 try {
@@ -149,33 +144,12 @@ function renderShell(activePage) {
       if (window.portal.supabase) {
         await window.portal.supabase.auth.signOut();
       }
-      window.portal.user = null;
-      window.portal.profile = null;
-      window.portal.role = "";
       window.location.href = "./auth.html";
     });
   }
 
   window.renderSiteFooter();
 }
-
-window.refreshPortalProfile = async function () {
-  const sb = window.portal.supabase;
-  const user = window.portal.user;
-  if (!sb || !user) {
-    window.portal.profile = null;
-    window.portal.role = "";
-    return null;
-  }
-  const { data } = await sb
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-  window.portal.profile = data ?? null;
-  window.portal.role = normalizePortalRole(data?.role);
-  return window.portal.profile;
-};
 
 window.initPortalPage = async function (activePage, options = {}) {
   renderShell(activePage);
@@ -185,7 +159,13 @@ window.initPortalPage = async function (activePage, options = {}) {
     window.portal.user = session?.user ?? null;
 
     if (window.portal.user) {
-      await window.refreshPortalProfile();
+      const { data } = await window.portal.supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", window.portal.user.id)
+        .maybeSingle();
+      window.portal.profile = data ?? null;
+      window.portal.role = normalizePortalRole(data?.role);
     } else {
       window.portal.profile = null;
       window.portal.role = "";
@@ -193,19 +173,10 @@ window.initPortalPage = async function (activePage, options = {}) {
   }
 
   if (options.requireAdmin && !isStaffRole(window.portal.role || window.portal.profile?.role)) {
-    if (typeof resolvePortalReady === "function") {
-      resolvePortalReady(window.portal);
-      resolvePortalReady = null;
-    }
     window.location.href = "./index.html";
     return;
   }
 
   syncBodyModeClasses();
   renderShell(activePage);
-
-  if (typeof resolvePortalReady === "function") {
-    resolvePortalReady(window.portal);
-    resolvePortalReady = null;
-  }
 };
