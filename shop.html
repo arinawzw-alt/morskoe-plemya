@@ -238,7 +238,6 @@
       padding: 8px;
     }
 
-    /* Слои костюма: базовый кот alp 100x150 + костюм сверху */
     .costume-stage {
       position: relative;
       width: 100px;
@@ -303,7 +302,6 @@
     .price-line img { width: 18px; height: 18px; object-fit: contain; }
     .action-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
-    /* Тултип для неактивной кнопки «Купить» */
     .buy-tooltip-wrap {
       position: relative;
       display: inline-flex;
@@ -364,7 +362,6 @@
       font-size: 0.9rem;
     }
 
-    /* Редакторка на странице */
     body.edit-mode [data-cms-editable] {
       outline: 1.5px dashed rgba(196, 74, 126, 0.65);
       border-radius: 8px;
@@ -411,7 +408,6 @@
       gap: 6px;
     }
 
-    /* Модалка пополнения */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -553,7 +549,7 @@
           <button type="button" class="cms-img-btn" data-cms-img="boardsHubImg">✎ Фото</button>
           <img id="boardsHubImg" alt="Украсить дощечку" />
           <h3 id="cms-boards-title" data-cms-editable="boardsTitle">Украсить дощечку</h3>
-          <div class="muted" id="cms-boards-sub" data-cms-editable="boardsSub">Сезонные и ивентовые доски, украшения</div>
+          <div class="muted" id="cms-boards-sub" data-cms-editable="boardsSub">Сезонные и ивентовые доски</div>
         </div>
       </div>
 
@@ -567,7 +563,6 @@
           <div class="pill-group" id="boardKindBar" style="display:none;">
             <button type="button" class="pill-btn active" data-bkind="seasonal">Сезонные</button>
             <button type="button" class="pill-btn" data-bkind="event">Ивентовые</button>
-            <button type="button" class="pill-btn" data-bkind="decor">Украшения</button>
           </div>
         </div>
 
@@ -733,7 +728,7 @@
         costumesTitle: "Открыть сундучок с костюмами",
         costumesSub: "Сезонные костюмы на срок (1–2 недели)",
         boardsTitle: "Украсить дощечку",
-        boardsSub: "Сезонные и ивентовые доски, украшения",
+        boardsSub: "Сезонные и ивентовые доски",
         costumesHubImg: ASSET_COSTUMES,
         boardsHubImg: ASSET_BOARDS,
         seasons: DEFAULT_SEASONS,
@@ -814,14 +809,13 @@
 
       function getSection(item) {
         const raw = String(item?.section || item?.kind || "costumes").toLowerCase();
-        return raw.includes("board") || raw.includes("decor") || raw.includes("event") || raw.includes("seasonal") || raw.includes("дощ")
+        return raw.includes("board") || raw.includes("event") || raw.includes("seasonal") || raw.includes("дощ")
           ? "boards"
           : "costumes";
       }
 
       function getBoardKind(item) {
         const raw = String(item?.kind || item?.category || "").toLowerCase();
-        if (raw.includes("decor") || raw.includes("украш")) return "decor";
         if (raw.includes("event") || raw.includes("ивент")) return "event";
         return "seasonal";
       }
