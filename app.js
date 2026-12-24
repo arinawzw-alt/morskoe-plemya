@@ -3,10 +3,14 @@ const SUPABASE_ANON_KEY = "sb_publishable_-SwmhJtJ8y1_1DSDPklBqA_E0RPjgbb";
 
 const MP_EDIT_MODE_KEY = "mp_edit_mode";
 const MP_PROFILE_PLAIN_KEY = "mp_profile_plain";
+const MP_LAST_UID_KEY = "mp_last_user_id";
 
-const STAFF_ROLES = new Set([
-  "создатель"
-]);
+const USER_SCOPED_STORAGE_KEYS = [
+  "morskoe_shop_owned_v1",
+  "morskoe_shop_active_season_v1"
+];
+
+const STAFF_ROLES = new Set(["создатель"]);
 
 function normalizePortalRole(role) {
   return String(role || "").trim().toLowerCase();
@@ -19,20 +23,22 @@ function isStaffRole(role) {
 window.STAFF_ROLES = STAFF_ROLES;
 window.isStaffRole = isStaffRole;
 
-window.isEditMode = function () {
-  return localStorage.getItem(MP_EDIT_MODE_KEY) === "1";
-};
+function clearUserScopedCache() {
+  for (const k of USER_SCOPED_STORAGE_KEYS) {
+    try { localStorage.removeItem(k); } catch (_) {}
+  }
+}
 
-window.setEditMode = function (enabled) {
+window.isEditMode = () => localStorage.getItem(MP_EDIT_MODE_KEY) === "1";
+
+window.setEditMode = (enabled) => {
   localStorage.setItem(MP_EDIT_MODE_KEY, enabled ? "1" : "0");
   document.body.classList.toggle("edit-mode", Boolean(enabled));
 };
 
-window.isProfilePlainMode = function () {
-  return localStorage.getItem(MP_PROFILE_PLAIN_KEY) === "1";
-};
+window.isProfilePlainMode = () => localStorage.getItem(MP_PROFILE_PLAIN_KEY) === "1";
 
-window.setProfilePlainMode = function (enabled) {
+window.setProfilePlainMode = (enabled) => {
   localStorage.setItem(MP_PROFILE_PLAIN_KEY, enabled ? "1" : "0");
   document.body.classList.toggle("profile-plain", Boolean(enabled));
 };
@@ -53,16 +59,14 @@ try {
   console.warn("Supabase init warning:", err);
 }
 
-window.escapeHtml = function (value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-};
+window.escapeHtml = (value) => String(value ?? "")
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;");
 
-window.normalizeVkUrl = function (raw) {
+window.normalizeVkUrl = (raw) => {
   const cleaned = String(raw || "").trim().replace(/^https?:\/\/vk\.ru\//i, "https://vk.com/");
   if (!cleaned) return "";
   return /^https?:\/\//i.test(cleaned) ? cleaned : "https://" + cleaned;
@@ -74,7 +78,7 @@ function syncBodyModeClasses() {
   document.body.classList.toggle("profile-plain", canStaff && window.isProfilePlainMode());
 }
 
-window.renderSiteFooter = function () {
+window.renderSiteFooter = () => {
   const footer = document.getElementById("site-footer");
   if (!footer) return;
   footer.innerHTML = `
@@ -141,6 +145,8 @@ function renderShell(activePage) {
     });
 
     document.getElementById("portal-logout-btn")?.addEventListener("click", async () => {
+      clearUserScopedCache();
+      localStorage.removeItem(MP_LAST_UID_KEY);
       if (window.portal.supabase) {
         await window.portal.supabase.auth.signOut();
       }
@@ -151,32 +157,65 @@ function renderShell(activePage) {
   window.renderSiteFooter();
 }
 
-window.initPortalPage = async function (activePage, options = {}) {
-  renderShell(activePage);
+async function hydratePortalSession() {
+  const sb = window.portal.supabase;
+  if (!sb) return;
 
-  if (window.portal.supabase) {
-    const { data: { session } } = await window.portal.supabase.auth.getSession();
-    window.portal.user = session?.user ?? null;
+  const { data: { session } } = await sb.auth.getSession();
+  const nextUser = session?.user ?? null;
+  const prevUid = localStorage.getItem(MP_LAST_UID_KEY) || "";
 
-    if (window.portal.user) {
-      const { data } = await window.portal.supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", window.portal.user.id)
-        .maybeSingle();
-      window.portal.profile = data ?? null;
-      window.portal.role = normalizePortalRole(data?.role);
-    } else {
-      window.portal.profile = null;
-      window.portal.role = "";
-    }
+  if (!nextUser && prevUid) {
+    clearUserScopedCache();
+    localStorage.removeItem(MP_LAST_UID_KEY);
+  } else if (nextUser && prevUid && prevUid !== nextUser.id) {
+    clearUserScopedCache();
   }
+
+  window.portal.user = nextUser;
+
+  if (nextUser) {
+    localStorage.setItem(MP_LAST_UID_KEY, nextUser.id);
+    const { data } = await sb
+      .from("profiles")
+      .select("*")
+      .eq("id", nextUser.id)
+      .maybeSingle();
+    window.portal.profile = data ?? null;
+    window.portal.role = normalizePortalRole(data?.role);
+  } else {
+    window.portal.profile = null;
+    window.portal.role = "";
+  }
+}
+
+window.initPortalPage = async (activePage, options = {}) => {
+  renderShell(activePage);
+  await hydratePortalSession();
 
   if (options.requireAdmin && !isStaffRole(window.portal.role || window.portal.profile?.role)) {
     window.location.href = "./index.html";
-    return;
+    return null;
   }
 
   syncBodyModeClasses();
   renderShell(activePage);
+
+  if (window.portal.supabase && !window.portal._authBound) {
+    window.portal._authBound = true;
+    window.portal.supabase.auth.onAuthStateChange(async (event) => {
+      if (event === "SIGNED_OUT") {
+        clearUserScopedCache();
+        localStorage.removeItem(MP_LAST_UID_KEY);
+      }
+      await hydratePortalSession();
+      syncBodyModeClasses();
+      renderShell(activePage);
+      document.dispatchEvent(new CustomEvent("portal:session-change", {
+        detail: { event, user: window.portal.user, profile: window.portal.profile }
+      }));
+    });
+  }
+
+  return window.portal.profile;
 };
