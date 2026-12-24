@@ -391,7 +391,13 @@
             .update({ role: sel.value })
             .eq("id", sel.dataset.userId);
           if (uErr) alert(`Ошибка смены роли: ${uErr.message}`);
-          else await renderPlayers();
+          else {
+            if (currentUser && String(sel.dataset.userId) === String(currentUser.id)) {
+              try { sessionStorage.removeItem("mp_role_cache_v1"); } catch (_) {}
+              await initPortalPage("players");
+            }
+            await renderPlayers();
+          }
         });
       });
 
