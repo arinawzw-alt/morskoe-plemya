@@ -60,8 +60,6 @@
   const DEFAULT_CONTENT = {
     walletLabel: "Ваш баланс жемчужин",
     pageTitle: "Награды за активность",
-    pageIntro:
-      "Политика Морского племени подразумевает награждение тех, кто работает. За вклад в племя помимо медалей вы можете получить сезонные костюмы и доски-статусы.",
     costumesTitle: "Открыть сундучок с костюмами",
     costumesSub: "Сезонные костюмы на срок (1–2 недели)",
     boardsTitle: "Украсить дощечку",
@@ -80,10 +78,22 @@
   let activeSphere = "teams";
   let pageContent = cloneContent(DEFAULT_CONTENT);
   let uploadTargetId = null;
+  let lastObjectUrl = null;
 
   function cloneContent(obj) {
     if (typeof structuredClone === "function") return structuredClone(obj);
     return JSON.parse(JSON.stringify(obj));
+  }
+
+  function safeEncodeUrl(raw) {
+    const val = String(raw || "").trim();
+    if (!val) return null;
+    if (/^(https?:\/\/|blob:|data:)/i.test(val)) return val;
+    try {
+      return encodeURI(decodeURI(val));
+    } catch (_) {
+      return encodeURI(val);
+    }
   }
 
   function canEditShop() {
@@ -105,11 +115,7 @@
 
   function getSection(item) {
     const raw = String(item?.section || item?.kind || item?.type || "costumes").toLowerCase();
-    return raw.includes("board") ||
-      raw.includes("event") ||
-      raw.includes("seasonal") ||
-      raw.includes("дощ") ||
-      raw.includes("доск")
+    return raw.includes("board") || raw.includes("event") || raw.includes("seasonal") || raw.includes("дощ") || raw.includes("доск")
       ? "boards"
       : "costumes";
   }
@@ -197,13 +203,21 @@
       const targetId = uploadTargetId;
       if (!file || !targetId) return;
       const sb = window.portal?.supabase;
+
+      if (lastObjectUrl) {
+        URL.revokeObjectURL(lastObjectUrl);
+        lastObjectUrl = null;
+      }
       let url = URL.createObjectURL(file);
+      lastObjectUrl = url;
 
       if (sb) {
         const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
         const path = `editor/${Date.now()}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
         const { error } = await sb.storage.from("shop").upload(path, file, { upsert: true });
-        if (!error) url = sb.storage.from("shop").getPublicUrl(path)?.data?.publicUrl || url;
+        if (!error) {
+          url = sb.storage.from("shop").getPublicUrl(path)?.data?.publicUrl || url;
+        }
       }
 
       const input = document.getElementById(targetId);
@@ -229,8 +243,7 @@
   function switchTab(tab) {
     activeTab = tab;
     document.querySelectorAll("[data-se-tab]").forEach((btn) => {
-      const active = btn.dataset.seTab === tab;
-      btn.classList.toggle("btn-ghost", !active);
+      btn.classList.toggle("btn-ghost", btn.dataset.seTab !== tab);
     });
     document.getElementById("se-tab-items").style.display = tab === "items" ? "grid" : "none";
     document.getElementById("se-tab-meta").style.display = tab === "meta" ? "grid" : "none";
@@ -247,12 +260,11 @@
     panel = document.createElement("section");
     panel.id = "shop-editor-panel";
     panel.className = "drawer";
-    panel.style.marginTop = "20px";
     panel.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-mini" data-se-tab="items">Товары</button>
-          <button type="button" class="btn btn-ghost btn-mini" data-se-tab="meta">Сезон</button>
+          <button type="button" class="btn btn-ghost btn-mini" data-se-tab="meta">Сезон и хабы</button>
           <button type="button" class="btn btn-ghost btn-mini" data-se-tab="rules">Жемчужины</button>
         </div>
         <span class="muted" id="shop-editor-status"></span>
@@ -347,12 +359,12 @@
       <div id="se-tab-rules" style="display:none;gap:10px;padding:12px;border:1px solid var(--border);border-radius:14px;background:#fffafd;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;" id="se-sphere-tabs"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <input type="text" id="se-sphere-label" placeholder="Сфера" style="max-width:240px;" />
+          <input type="text" id="se-sphere-label" placeholder="Название сферы" style="max-width:240px;" />
           <button type="button" class="btn btn-ghost btn-mini" id="se-add-sphere-btn">+ Сфера</button>
           <button type="button" class="btn btn-ghost btn-mini" id="se-add-rule-btn">+ Правило</button>
         </div>
         <div id="se-rules-list" style="display:grid;gap:6px;"></div>
-        <div><button type="button" class="btn btn-mini" id="shop-save-rules-btn">Сохранить</button></div>
+        <div><button type="button" class="btn btn-mini" id="shop-save-rules-btn">Сохранить всё</button></div>
       </div>
     `;
 
@@ -384,12 +396,12 @@
     });
 
     document.getElementById("se-add-season-btn")?.addEventListener("click", () => {
-      const label = prompt("Название сезона (например, Зима 2026):");
+      const label = prompt("Название сезона (например, Зима 2027):");
       if (!label || !label.trim()) return;
       const cleanLabel = label.trim();
       const exists = getSeasons(true).some((s) => s.label.toLowerCase() === cleanLabel.toLowerCase());
       if (exists) {
-        setStatus("Такой сезон уже есть");
+        setStatus("Такой сезон уже есть.");
         return;
       }
       const id = cleanLabel.toLowerCase().replace(/[^a-zа-яё0-9]+/gi, "_") + "_" + Date.now().toString().slice(-3);
@@ -446,7 +458,7 @@
               <span class="muted"> · ${esc(s.id)}${isCurrent ? " · текущий" : ""}${s.archived ? " · архив" : ""}</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-ghost btn-mini" data-season-rename="${esc(s.id)}" title="Переименовать">✎</button>
+              <button type="button" class="btn btn-ghost btn-mini" data-season-rename="${esc(s.id)}">✎</button>
               <button type="button" class="btn btn-ghost btn-mini" data-season-archive="${esc(s.id)}">${s.archived ? "Вернуть" : "В архив"}</button>
               <button type="button" class="btn btn-ghost btn-mini" data-season-delete="${esc(s.id)}" style="color:#a8384b;">Удалить</button>
             </div>
@@ -478,7 +490,7 @@
         if (!target) return;
         const nextArchived = !target.archived;
         if (nextArchived && list.filter((s) => !s.archived).length <= 1) {
-          setStatus("Нельзя отправить в архив единственный активный сезон");
+          setStatus("Нельзя отправить в архив единственный активный сезон.");
           return;
         }
         target.archived = nextArchived;
@@ -494,7 +506,7 @@
         const id = btn.dataset.seasonDelete;
         const list = getSeasons(true);
         if (list.length <= 1) {
-          setStatus("Нельзя удалить последний сезон");
+          setStatus("Нельзя удалить последний сезон.");
           return;
         }
         const target = list.find((s) => s.id === id);
@@ -536,6 +548,22 @@
     renderSeasonsList();
   }
 
+  function collectRulesFromDom() {
+    const spheres = pageContent.spheres || DEFAULT_SPHERES;
+    const cur = spheres[activeSphere];
+    if (!cur) return;
+    const labelEl = document.getElementById("se-sphere-label");
+    if (labelEl) cur.label = labelEl.value.trim() || activeSphere;
+
+    const rules = Array.isArray(cur.rules) ? cur.rules : [];
+    document.querySelectorAll("#se-rules-list [data-ri]").forEach((inp) => {
+      const i = Number(inp.dataset.ri);
+      const f = inp.dataset.rf;
+      if (!rules[i]) return;
+      rules[i][f] = f === "step" || f === "pearls" ? Math.max(1, Number(inp.value || 1)) : inp.value.trim();
+    });
+  }
+
   function renderRulesEditor() {
     const tabsEl = document.getElementById("se-sphere-tabs");
     const listEl = document.getElementById("se-rules-list");
@@ -554,6 +582,7 @@
       .join("");
     tabsEl.querySelectorAll("[data-se-sp]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        collectRulesFromDom();
         activeSphere = btn.dataset.seSp;
         renderRulesEditor();
       });
@@ -562,12 +591,7 @@
     const cur = spheres[activeSphere];
     if (labelEl) {
       labelEl.value = cur?.label || "";
-      labelEl.onchange = () => {
-        if (cur) {
-          cur.label = labelEl.value.trim() || activeSphere;
-          renderRulesEditor();
-        }
-      };
+      labelEl.onchange = collectRulesFromDom;
     }
 
     const rules = Array.isArray(cur?.rules) ? cur.rules : [];
@@ -586,15 +610,11 @@
       .join("");
 
     listEl.querySelectorAll("[data-rf]").forEach((inp) => {
-      inp.onchange = () => {
-        const i = Number(inp.dataset.ri);
-        const f = inp.dataset.rf;
-        if (!rules[i]) return;
-        rules[i][f] = f === "step" || f === "pearls" ? Math.max(1, Number(inp.value || 1)) : inp.value.trim();
-      };
+      inp.onchange = collectRulesFromDom;
     });
     listEl.querySelectorAll("[data-rdel]").forEach((btn) => {
       btn.onclick = () => {
+        collectRulesFromDom();
         rules.splice(Number(btn.dataset.rdel), 1);
         renderRulesEditor();
       };
@@ -602,12 +622,13 @@
   }
 
   async function saveMetaAndRules() {
+    collectRulesFromDom();
     const sb = window.portal?.supabase;
     pageContent.seasons = normalizeSeasons(pageContent.seasons);
     ensureActiveSeasonValid();
     activeSeason = document.getElementById("se-active-season")?.value || activeSeason;
-    pageContent.costumesHubImg = document.getElementById("se-hub-costumes")?.value.trim() || PRESET_COSTUME;
-    pageContent.boardsHubImg = document.getElementById("se-hub-boards")?.value.trim() || PRESET_BOARD;
+    pageContent.costumesHubImg = safeEncodeUrl(document.getElementById("se-hub-costumes")?.value) || PRESET_COSTUME;
+    pageContent.boardsHubImg = safeEncodeUrl(document.getElementById("se-hub-boards")?.value) || PRESET_BOARD;
 
     localStorage.setItem(SEASON_KEY, activeSeason);
     localStorage.setItem(CONTENT_KEY, JSON.stringify(pageContent));
@@ -618,12 +639,12 @@
         sb.from(SETTINGS_TABLE).upsert({ id: "default", active_season: activeSeason, updated_at: new Date().toISOString() })
       ]);
       if (cRes.error || sRes.error) {
-        setStatus("Сохранено локально");
+        setStatus(`Сохранено локально (БД: ${(cRes.error || sRes.error).message})`);
         return;
       }
     }
     syncMetaInputs();
-    setStatus("Сохранено");
+    setStatus("Сохранено в БД.");
     document.dispatchEvent(new CustomEvent("portal:shop-updated", { detail: itemsCache }));
   }
 
@@ -662,7 +683,7 @@
   function buildPayload() {
     const sec = document.getElementById("se-section").value;
     const options = sec === "costumes" ? parseOptionsText(document.getElementById("se-options").value) : null;
-    const imgVal = document.getElementById("se-img").value.trim();
+    const imgVal = safeEncodeUrl(document.getElementById("se-img").value);
 
     return {
       title: document.getElementById("se-title").value.trim(),
@@ -674,7 +695,7 @@
       options,
       is_active: true,
       is_archived: Boolean(document.getElementById("se-archived").checked),
-      image_url: imgVal ? encodeURI(decodeURI(imgVal)) : null,
+      image_url: imgVal,
       sort_order: Number(document.getElementById("se-sort").value || 0),
       updated_at: new Date().toISOString()
     };
@@ -689,7 +710,7 @@
     try {
       payload = buildPayload();
     } catch (err) {
-      setStatus(err.message);
+      setStatus(`Ошибка формата: ${err.message}`);
       return;
     }
     if (!payload.title) return;
@@ -699,12 +720,12 @@
       : await sb.from(SHOP_TABLE).insert(payload);
 
     if (res.error) {
-      setStatus("Ошибка сохранения");
+      setStatus(`Ошибка сохранения: ${res.error.message}`);
       return;
     }
 
     closeForm();
-    setStatus("Сохранено");
+    setStatus("Сохранено.");
     await reloadItems();
   }
 
@@ -802,7 +823,10 @@
       sb.from(CONTENT_TABLE).select("data").eq("id", "shop").maybeSingle()
     ]);
 
-    if (itemsRes.error) return;
+    if (itemsRes.error) {
+      setStatus(`Ошибка загрузки товаров: ${itemsRes.error.message}`);
+      return;
+    }
     if (!settingsRes.error && settingsRes.data?.active_season) activeSeason = String(settingsRes.data.active_season);
     if (!contentRes.error && contentRes.data?.data && typeof contentRes.data.data === "object") {
       pageContent = {
@@ -860,6 +884,8 @@
     }
     syncShopEditorButtons();
     if (allowed) {
+      syncMetaInputs();
+      renderRulesEditor();
       renderEditorList();
       if (!itemsCache.length) await reloadItems();
     }
@@ -870,9 +896,5 @@
 
   document.addEventListener("portal:edit-mode-change", () => {
     initShopEditor(itemsCache);
-  });
-
-  document.addEventListener("DOMContentLoaded", () => {
-    setTimeout(() => initShopEditor(itemsCache), 150);
   });
 })();
