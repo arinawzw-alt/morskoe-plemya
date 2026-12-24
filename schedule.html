@@ -7,7 +7,6 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
-  <script src="./js/edit-schedule.js" defer></script>
   <style>
     .schedule-top-bar {
       display: flex;
@@ -668,13 +667,7 @@
         }
       }
       await renderSchedule();
-      if (typeof window.initScheduleEditor === "function") {
-        try {
-          await window.initScheduleEditor();
-        } catch (err) {
-          console.error("initScheduleEditor error:", err);
-        }
-      }
+
       document.addEventListener("portal:schedule-updated", renderSchedule);
       document.addEventListener("portal:edit-mode-change", drawSchedule);
     });
