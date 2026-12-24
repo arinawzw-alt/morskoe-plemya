@@ -140,14 +140,15 @@
     }
 
     async function decideRequest(id, status) {
-      const { error } = await sb
-        .from("requests")
-        .update({ status, reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() })
-        .eq("id", id);
+      const { error } = await sb.rpc("review_request", {
+        p_request_id: Number(id),
+        p_status: status
+      });
       if (error) {
         alert(`Ошибка обновления запроса: ${error.message}`);
         return;
       }
+      await loadReferenceData();
       await renderRequestsPanel();
     }
 
