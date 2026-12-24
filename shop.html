@@ -1009,11 +1009,40 @@
         const profile = window.portal?.profile || null;
         const costumeCode = item.code_or_desc || item.code || idStr;
 
-        setBalance(prevBalance - cost);
-        if (isBoard) {
-          ownedIds.add(idStr);
-          localStorage.setItem(OWNED_KEY, JSON.stringify(Array.from(ownedIds)));
+        const sb = window.portal?.supabase;
+        const user = window.portal?.user;
+
+        if (sb && user) {
+          const { data: rpcData, error: rpcErr } = await sb.rpc("purchase_shop_item", {
+            p_item_id: idStr,
+            p_option_index: optIdx
+          });
+
+          if (rpcErr) {
+            const msg = rpcErr.message || "";
+            if (msg.includes("INSUFFICIENT_PEARLS")) {
+              alert("Недостаточно жемчужин на балансе.");
+            } else if (msg.includes("UNAUTHORIZED")) {
+              alert("Сначала войдите в аккаунт.");
+            } else {
+              alert(`Ошибка покупки: ${msg}`);
+            }
+            return;
+          }
+
+          const nextBal = rpcData?.new_balance != null ? Number(rpcData.new_balance) : (prevBalance - cost);
+          setBalance(nextBal);
+          if (isBoard) {
+            ownedIds.add(idStr);
+          }
+        } else {
+          setBalance(prevBalance - cost);
+          if (isBoard) {
+            ownedIds.add(idStr);
+            localStorage.setItem(OWNED_KEY, JSON.stringify(Array.from(ownedIds)));
+          }
         }
+
         state.history.unshift({
           title: `Покупка: ${label}`,
           delta: -cost,
@@ -1023,61 +1052,6 @@
         state.historyOpen = true;
         renderWallet();
         renderCatalog();
-
-        const sb = window.portal?.supabase;
-        const user = window.portal?.user;
-        if (sb && user) {
-          const reqRes = await sb.from(REQUESTS_TABLE).insert({
-            kind: "shop_purchase",
-            type: "shop_purchase",
-            status: "pending",
-            user_id: user.id,
-            target_id: idStr,
-            item_title: title,
-            option_label: optLabel || null,
-            price: cost,
-            payload: {
-              section,
-              shop_item_id: idStr,
-              costume_code: costumeCode,
-              buyer_catwar_id: profile?.catwar_id || null,
-              buyer_nickname: profile?.nickname || null
-            }
-          });
-
-          if (reqRes.error) {
-            setBalance(prevBalance);
-            if (isBoard && !hadOwned) {
-              ownedIds.delete(idStr);
-              localStorage.setItem(OWNED_KEY, JSON.stringify(Array.from(ownedIds)));
-            }
-            state.history.shift();
-            renderWallet();
-            renderCatalog();
-            alert(`Ошибка покупки: ${reqRes.error.message}`);
-            return;
-          }
-
-          const { error: balErr } = await sb
-            .from("profiles")
-            .update({ pearls: prevBalance - cost })
-            .eq("id", user.id);
-
-          if (balErr) {
-            setBalance(prevBalance);
-            alert(`Заявка создана, но баланс не обновился: ${balErr.message}`);
-            return;
-          }
-
-          if (isBoard) {
-            await sb.from(OWNED_TABLE).upsert({
-              user_id: user.id,
-              shop_item_id: idStr,
-              item_title: title,
-              item_kind: "board"
-            }, { onConflict: "user_id,shop_item_id" });
-          }
-        }
 
         alert(isBoard
           ? `«${label}» куплено и добавлено в «Мою коллекцию досок».`
@@ -1201,10 +1175,12 @@
         } catch (_) {}
         activeSeason = localStorage.getItem(SEASON_KEY) || "winter";
 
-        try {
-          const localOwned = JSON.parse(localStorage.getItem(OWNED_KEY) || "[]");
-          if (Array.isArray(localOwned)) ownedIds = new Set(localOwned.map(String));
-        } catch (_) {}
+        if (!user) {
+          try {
+            const localOwned = JSON.parse(localStorage.getItem(OWNED_KEY) || "[]");
+            if (Array.isArray(localOwned)) ownedIds = new Set(localOwned.map(String));
+          } catch (_) {}
+        }
 
         if (sb) {
           const [settingsRes, contentRes, itemsRes] = await Promise.all([
