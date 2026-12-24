@@ -13,10 +13,10 @@
   const PRESET_BOARD = encodeURI("./assets/доскамагаз.png");
 
   const DEFAULT_SEASONS = [
-    { id: "winter", label: "Зима" },
-    { id: "spring", label: "Весна" },
-    { id: "summer", label: "Лето" },
-    { id: "autumn", label: "Осень" }
+    { id: "winter", label: "Зима", archived: false },
+    { id: "spring", label: "Весна", archived: false },
+    { id: "summer", label: "Лето", archived: false },
+    { id: "autumn", label: "Осень", archived: false }
   ];
 
   const DEFAULT_SPHERES = {
@@ -114,9 +114,36 @@
       : "costumes";
   }
 
-  function getSeasons() {
-    const list = Array.isArray(pageContent.seasons) && pageContent.seasons.length ? pageContent.seasons : DEFAULT_SEASONS;
-    return list.map((s) => ({ id: String(s.id || "winter"), label: String(s.label || s.id || "Сезон") }));
+  function normalizeSeasons(rawList) {
+    const source = Array.isArray(rawList) && rawList.length ? rawList : DEFAULT_SEASONS;
+    const seenIds = new Set();
+    const seenLabels = new Set();
+    const result = [];
+
+    for (const s of source) {
+      if (!s || typeof s !== "object") continue;
+      const id = String(s.id || "").trim() || "winter";
+      const label = String(s.label || s.id || "Сезон").trim();
+      const labelKey = label.toLowerCase();
+      if (seenIds.has(id) || seenLabels.has(labelKey)) continue;
+      seenIds.add(id);
+      seenLabels.add(labelKey);
+      result.push({ id, label, archived: Boolean(s.archived) });
+    }
+    return result.length ? result : cloneContent(DEFAULT_SEASONS);
+  }
+
+  function getSeasons(includeArchived = true) {
+    const list = normalizeSeasons(pageContent.seasons);
+    return includeArchived ? list : list.filter((s) => !s.archived);
+  }
+
+  function ensureActiveSeasonValid() {
+    const all = getSeasons(true);
+    const activeList = getSeasons(false);
+    if (!all.some((s) => s.id === activeSeason)) {
+      activeSeason = (activeList[0] || all[0]).id;
+    }
   }
 
   function loadLocalContent() {
@@ -126,11 +153,13 @@
         pageContent = {
           ...DEFAULT_CONTENT,
           ...saved,
+          seasons: normalizeSeasons(saved.seasons),
           spheres: { ...DEFAULT_SPHERES, ...(saved.spheres || {}) }
         };
       }
     } catch (_) {}
     activeSeason = localStorage.getItem(SEASON_KEY) || "winter";
+    ensureActiveSeasonValid();
   }
 
   function parseOptionsText(raw) {
@@ -285,12 +314,12 @@
         <div id="shop-editor-list" style="display:grid;gap:8px;"></div>
       </div>
 
-      <div id="se-tab-meta" style="display:none;gap:10px;padding:12px;border:1px solid var(--border);border-radius:14px;background:#fffafd;">
+      <div id="se-tab-meta" style="display:none;gap:12px;padding:12px;border:1px solid var(--border);border-radius:14px;background:#fffafd;">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
           <label>Актуальный сезон
             <div style="display:flex;gap:6px;">
               <select id="se-active-season" style="flex:1;"></select>
-              <button type="button" class="btn btn-ghost btn-mini" id="se-add-season-btn">+</button>
+              <button type="button" class="btn btn-ghost btn-mini" id="se-add-season-btn" title="Добавить сезон">+</button>
             </div>
           </label>
           <label>Хаб костюмов
@@ -306,7 +335,13 @@
             </div>
           </label>
         </div>
-        <div><button type="button" class="btn btn-mini" id="shop-save-meta-btn">Сохранить</button></div>
+
+        <div style="display:grid;gap:6px;">
+          <div class="muted">Сезоны и архив по годам (ID сохраняется для привязки товаров):</div>
+          <div id="se-seasons-list" style="display:grid;gap:6px;"></div>
+        </div>
+
+        <div><button type="button" class="btn btn-mini" id="shop-save-meta-btn">Сохранить всё</button></div>
       </div>
 
       <div id="se-tab-rules" style="display:none;gap:10px;padding:12px;border:1px solid var(--border);border-radius:14px;background:#fffafd;">
@@ -344,13 +379,24 @@
     document.getElementById("se-up-hub-costumes")?.addEventListener("click", () => triggerUpload("se-hub-costumes"));
     document.getElementById("se-up-hub-boards")?.addEventListener("click", () => triggerUpload("se-hub-boards"));
 
+    document.getElementById("se-active-season")?.addEventListener("change", (e) => {
+      activeSeason = e.target.value;
+    });
+
     document.getElementById("se-add-season-btn")?.addEventListener("click", () => {
-      const label = prompt("Название сезона:");
+      const label = prompt("Название сезона (например, Зима 2026):");
       if (!label || !label.trim()) return;
-      const id = label.trim().toLowerCase().replace(/[^a-zа-яё0-9]+/gi, "_") + "_" + Date.now().toString().slice(-3);
-      pageContent.seasons = [...getSeasons(), { id, label: label.trim() }];
+      const cleanLabel = label.trim();
+      const exists = getSeasons(true).some((s) => s.label.toLowerCase() === cleanLabel.toLowerCase());
+      if (exists) {
+        setStatus("Такой сезон уже есть");
+        return;
+      }
+      const id = cleanLabel.toLowerCase().replace(/[^a-zа-яё0-9]+/gi, "_") + "_" + Date.now().toString().slice(-3);
+      pageContent.seasons = normalizeSeasons([...getSeasons(true), { id, label: cleanLabel, archived: false }]);
       activeSeason = id;
       syncMetaInputs();
+      setStatus("Сезон добавлен — нажмите «Сохранить всё».");
     });
 
     document.getElementById("shop-save-meta-btn")?.addEventListener("click", saveMetaAndRules);
@@ -385,19 +431,109 @@
     if (optsWrap) optsWrap.style.display = isCostume ? "" : "none";
   }
 
+  function renderSeasonsList() {
+    const listEl = document.getElementById("se-seasons-list");
+    if (!listEl) return;
+    const seasons = getSeasons(true);
+
+    listEl.innerHTML = seasons
+      .map((s) => {
+        const isCurrent = s.id === activeSeason;
+        return `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;">
+            <div>
+              <strong>${esc(s.label)}</strong>
+              <span class="muted"> · ${esc(s.id)}${isCurrent ? " · текущий" : ""}${s.archived ? " · архив" : ""}</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost btn-mini" data-season-rename="${esc(s.id)}" title="Переименовать">✎</button>
+              <button type="button" class="btn btn-ghost btn-mini" data-season-archive="${esc(s.id)}">${s.archived ? "Вернуть" : "В архив"}</button>
+              <button type="button" class="btn btn-ghost btn-mini" data-season-delete="${esc(s.id)}" style="color:#a8384b;">Удалить</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    listEl.querySelectorAll("[data-season-rename]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.seasonRename;
+        const list = getSeasons(true);
+        const target = list.find((s) => s.id === id);
+        if (!target) return;
+        const nextLabel = prompt("Новое название сезона:", target.label);
+        if (!nextLabel || !nextLabel.trim()) return;
+        target.label = nextLabel.trim();
+        pageContent.seasons = normalizeSeasons(list);
+        syncMetaInputs();
+        setStatus("Название обновлено — нажмите «Сохранить всё».");
+      });
+    });
+
+    listEl.querySelectorAll("[data-season-archive]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.seasonArchive;
+        const list = getSeasons(true);
+        const target = list.find((s) => s.id === id);
+        if (!target) return;
+        const nextArchived = !target.archived;
+        if (nextArchived && list.filter((s) => !s.archived).length <= 1) {
+          setStatus("Нельзя отправить в архив единственный активный сезон");
+          return;
+        }
+        target.archived = nextArchived;
+        pageContent.seasons = normalizeSeasons(list);
+        ensureActiveSeasonValid();
+        syncMetaInputs();
+        setStatus(nextArchived ? "Сезон в архиве — нажмите «Сохранить всё»." : "Сезон возвращён — нажмите «Сохранить всё».");
+      });
+    });
+
+    listEl.querySelectorAll("[data-season-delete]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.seasonDelete;
+        const list = getSeasons(true);
+        if (list.length <= 1) {
+          setStatus("Нельзя удалить последний сезон");
+          return;
+        }
+        const target = list.find((s) => s.id === id);
+        if (!target) return;
+        if (!confirm(`Удалить сезон «${target.label}»? Товары с этим ID останутся в базе.`)) return;
+        pageContent.seasons = list.filter((s) => s.id !== id);
+        ensureActiveSeasonValid();
+        syncMetaInputs();
+        setStatus("Сезон удалён — нажмите «Сохранить всё».");
+      });
+    });
+  }
+
   function syncMetaInputs() {
-    const seasons = getSeasons();
+    pageContent.seasons = normalizeSeasons(pageContent.seasons);
+    ensureActiveSeasonValid();
+
+    const activeSeasons = getSeasons(false);
+    const allSeasons = getSeasons(true);
+
     const activeSel = document.getElementById("se-active-season");
     const itemSel = document.getElementById("se-season");
     if (activeSel) {
-      activeSel.innerHTML = seasons.map((s) => `<option value="${esc(s.id)}" ${s.id === activeSeason ? "selected" : ""}>${esc(s.label)}</option>`).join("");
+      activeSel.innerHTML = activeSeasons
+        .map((s) => `<option value="${esc(s.id)}" ${s.id === activeSeason ? "selected" : ""}>${esc(s.label)}</option>`)
+        .join("");
     }
     if (itemSel) {
-      itemSel.innerHTML = seasons.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("");
+      itemSel.innerHTML = allSeasons
+        .map((s) => `<option value="${esc(s.id)}">${esc(s.label)}${s.archived ? " (архив)" : ""}</option>`)
+        .join("");
     }
-    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ""; };
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val ?? "";
+    };
     setVal("se-hub-costumes", pageContent.costumesHubImg);
     setVal("se-hub-boards", pageContent.boardsHubImg);
+    renderSeasonsList();
   }
 
   function renderRulesEditor() {
@@ -410,21 +546,34 @@
     const keys = Object.keys(spheres);
     if (!spheres[activeSphere]) activeSphere = keys[0];
 
-    tabsEl.innerHTML = keys.map((k) => `
-      <button type="button" class="btn ${k === activeSphere ? "" : "btn-ghost"} btn-mini" data-se-sp="${esc(k)}">${esc(spheres[k].label)}</button>
-    `).join("");
+    tabsEl.innerHTML = keys
+      .map(
+        (k) =>
+          `<button type="button" class="btn ${k === activeSphere ? "" : "btn-ghost"} btn-mini" data-se-sp="${esc(k)}">${esc(spheres[k].label)}</button>`
+      )
+      .join("");
     tabsEl.querySelectorAll("[data-se-sp]").forEach((btn) => {
-      btn.addEventListener("click", () => { activeSphere = btn.dataset.seSp; renderRulesEditor(); });
+      btn.addEventListener("click", () => {
+        activeSphere = btn.dataset.seSp;
+        renderRulesEditor();
+      });
     });
 
     const cur = spheres[activeSphere];
     if (labelEl) {
       labelEl.value = cur?.label || "";
-      labelEl.onchange = () => { if (cur) { cur.label = labelEl.value.trim() || activeSphere; renderRulesEditor(); } };
+      labelEl.onchange = () => {
+        if (cur) {
+          cur.label = labelEl.value.trim() || activeSphere;
+          renderRulesEditor();
+        }
+      };
     }
 
     const rules = Array.isArray(cur?.rules) ? cur.rules : [];
-    listEl.innerHTML = rules.map((r, i) => `
+    listEl.innerHTML = rules
+      .map(
+        (r, i) => `
       <div style="display:grid;grid-template-columns:2fr 70px 92px 70px auto;gap:6px;align-items:center;">
         <input type="text" data-ri="${i}" data-rf="label" value="${esc(r.label)}" />
         <input type="number" min="1" data-ri="${i}" data-rf="step" value="${Number(r.step || 1)}" />
@@ -432,23 +581,30 @@
         <input type="number" min="1" data-ri="${i}" data-rf="pearls" value="${Number(r.pearls || 1)}" />
         <button type="button" class="btn btn-ghost btn-mini" data-rdel="${i}" style="color:#a8384b;">×</button>
       </div>
-    `).join("");
+    `
+      )
+      .join("");
 
     listEl.querySelectorAll("[data-rf]").forEach((inp) => {
       inp.onchange = () => {
         const i = Number(inp.dataset.ri);
         const f = inp.dataset.rf;
         if (!rules[i]) return;
-        rules[i][f] = (f === "step" || f === "pearls") ? Math.max(1, Number(inp.value || 1)) : inp.value.trim();
+        rules[i][f] = f === "step" || f === "pearls" ? Math.max(1, Number(inp.value || 1)) : inp.value.trim();
       };
     });
     listEl.querySelectorAll("[data-rdel]").forEach((btn) => {
-      btn.onclick = () => { rules.splice(Number(btn.dataset.rdel), 1); renderRulesEditor(); };
+      btn.onclick = () => {
+        rules.splice(Number(btn.dataset.rdel), 1);
+        renderRulesEditor();
+      };
     });
   }
 
   async function saveMetaAndRules() {
     const sb = window.portal?.supabase;
+    pageContent.seasons = normalizeSeasons(pageContent.seasons);
+    ensureActiveSeasonValid();
     activeSeason = document.getElementById("se-active-season")?.value || activeSeason;
     pageContent.costumesHubImg = document.getElementById("se-hub-costumes")?.value.trim() || PRESET_COSTUME;
     pageContent.boardsHubImg = document.getElementById("se-hub-boards")?.value.trim() || PRESET_BOARD;
@@ -466,6 +622,7 @@
         return;
       }
     }
+    syncMetaInputs();
     setStatus("Сохранено");
     document.dispatchEvent(new CustomEvent("portal:shop-updated", { detail: itemsCache }));
   }
@@ -490,7 +647,7 @@
     document.getElementById("se-desc").value = item?.code_or_desc || item?.description || "";
     document.getElementById("se-kind").value = item?.kind === "event" ? "event" : "seasonal";
     document.getElementById("se-img").value = item?.image_url || item?.image_path || item?.image || "";
-    document.getElementById("se-sort").value = String(item?.sort_order ?? (itemsCache.length + 1));
+    document.getElementById("se-sort").value = String(item?.sort_order ?? itemsCache.length + 1);
     document.getElementById("se-archived").checked = Boolean(item?.is_archived);
     document.getElementById("se-options").value = formatOptionsText(item?.options);
     syncFormKind();
@@ -510,7 +667,7 @@
     return {
       title: document.getElementById("se-title").value.trim(),
       section: sec,
-      kind: sec === "costumes" ? "costume" : (document.getElementById("se-kind").value || "seasonal"),
+      kind: sec === "costumes" ? "costume" : document.getElementById("se-kind").value || "seasonal",
       season: String(document.getElementById("se-season").value || activeSeason),
       code_or_desc: document.getElementById("se-desc").value.trim() || null,
       price: Number(document.getElementById("se-price").value || 0),
@@ -591,16 +748,18 @@
       return;
     }
 
-    list.innerHTML = filtered.map((item) => {
-      const sec = getSection(item);
-      const thumb = sec === "costumes"
-        ? `<span style="position:relative;display:inline-block;width:28px;height:42px;vertical-align:middle;margin-right:8px;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:#fff8fb;">
+    list.innerHTML = filtered
+      .map((item) => {
+        const sec = getSection(item);
+        const thumb =
+          sec === "costumes"
+            ? `<span style="position:relative;display:inline-block;width:28px;height:42px;vertical-align:middle;margin-right:8px;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:#fff8fb;">
              <img src="${ALP_BASE}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${ALP_FALLBACK}';}" />
              ${item.image_url ? `<img src="${esc(item.image_url)}" alt="" style="position:relative;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'" />` : ""}
            </span>`
-        : "";
+            : "";
 
-      return `
+        return `
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;">
           <div style="display:flex;align-items:center;">
             ${thumb}
@@ -615,7 +774,8 @@
           </div>
         </div>
       `;
-    }).join("");
+      })
+      .join("");
 
     list.querySelectorAll("[data-se-edit]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -645,7 +805,12 @@
     if (itemsRes.error) return;
     if (!settingsRes.error && settingsRes.data?.active_season) activeSeason = String(settingsRes.data.active_season);
     if (!contentRes.error && contentRes.data?.data && typeof contentRes.data.data === "object") {
-      pageContent = { ...DEFAULT_CONTENT, ...contentRes.data.data, spheres: { ...DEFAULT_SPHERES, ...(contentRes.data.data.spheres || {}) } };
+      pageContent = {
+        ...DEFAULT_CONTENT,
+        ...contentRes.data.data,
+        seasons: normalizeSeasons(contentRes.data.data.seasons),
+        spheres: { ...DEFAULT_SPHERES, ...(contentRes.data.data.spheres || {}) }
+      };
     }
 
     itemsCache = itemsRes.data || [];
