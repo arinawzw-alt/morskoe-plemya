@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
-  <script src="./js/status-boards.js?v=4"></script>
+  <script src="./js/status-boards.js?v=6"></script>
   <style>
     .profile-card {
       padding: 18px 20px;
@@ -354,6 +354,15 @@
         <button type="button" class="btn" id="close-status-modal-btn">Закрыть</button>
       </div>
 
+      <div class="picker-box" style="margin-top:10px;">
+        <label for="board-style-select" style="display:block;font-weight:600;margin-bottom:6px;">
+          Стиль досок (базовые + купленные)
+        </label>
+        <select id="board-style-select">
+          <option value="wood">Базовые деревянные</option>
+        </select>
+      </div>
+
       <div class="picker-grid-3">
         <div class="picker-box">
           <strong>Остров Юности</strong>
@@ -377,7 +386,7 @@
 
       <div style="margin-top:10px;">
         <label for="req-status-preview" style="font-size:0.86rem;">Текст заявки</label>
-        <textarea id="req-status-preview" rows="3" readonly></textarea>
+        <textarea id="req-status-preview" rows="4" readonly></textarea>
       </div>
 
       <div class="boards-stack">
@@ -413,6 +422,14 @@
     };
     const PENDING_BUCKET = "status-boards-pending";
     const BOARD_KEYS = ["youth", "teams", "islands"];
+    const STYLE_LABELS = {
+      wood: "Базовые деревянные",
+      default: "Базовые деревянные",
+      winter: "Зимний сет досок",
+      spring: "Весенний сет досок",
+      summer: "Летний сет досок",
+      autumn: "Осенний сет досок"
+    };
 
     function esc(v) {
       if (typeof window.escapeHtml === "function") return window.escapeHtml(v);
@@ -429,6 +446,17 @@
       if (!val) return "";
       if (/^https?:\/\//i.test(val)) return val;
       return `https://${val.replace(/^\/+/, "")}`;
+    }
+
+    function normalizeStyleKey(raw) {
+      const val = String(raw || "wood").trim().toLowerCase();
+      if (!val || val === "default" || val === "base") return "wood";
+      return val;
+    }
+
+    function getStyleLabel(styleKey) {
+      const key = normalizeStyleKey(styleKey);
+      return STYLE_LABELS[key] || key;
     }
 
     function applyProfileViewMode(canStaff) {
@@ -457,6 +485,43 @@
       document.getElementById("p-vk").innerHTML = vk
         ? `<a href="${esc(vk)}" target="_blank" rel="noopener noreferrer">VK</a>`
         : "VK не указан";
+    }
+
+    async function loadPurchasedStyles(sb, userId, activeStyle = "wood") {
+      const map = new Map([["wood", "Базовые деревянные"]]);
+      const preferred = normalizeStyleKey(activeStyle);
+
+      if (sb && userId) {
+        try {
+          const { data, error } = await sb
+            .from("user_purchases")
+            .select("item_id,style_key,board_key")
+            .eq("user_id", userId);
+
+          if (!error && Array.isArray(data)) {
+            for (const row of data) {
+              const rawKey = row?.style_key || row?.item_id || "";
+              const key = normalizeStyleKey(rawKey);
+              if (!key || map.has(key)) continue;
+              map.set(key, getStyleLabel(key));
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (preferred && !map.has(preferred)) {
+        map.set(preferred, getStyleLabel(preferred));
+      }
+
+      const select = document.getElementById("board-style-select");
+      if (select) {
+        select.innerHTML = [...map.entries()]
+          .map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`)
+          .join("");
+        select.value = map.has(preferred) ? preferred : "wood";
+      }
+
+      return [...map.keys()];
     }
 
     function buildPickerControls(initialSelection) {
@@ -511,7 +576,8 @@
       document.querySelectorAll(".island-cb").forEach((cb) => {
         islands[cb.value] = cb.checked;
       });
-      return { youthSquads, youthBingo, teams, islands };
+      const styleKey = normalizeStyleKey(document.getElementById("board-style-select")?.value || "wood");
+      return { youthSquads, youthBingo, teams, islands, styleKey };
     }
 
     function selectionFromStatusRow(row) {
@@ -528,11 +594,15 @@
       for (const key of ["BOM", "OPA", "OPO", "UN", "VES"]) {
         islands[key] = islandSet.has(key);
       }
+      const styleKey = normalizeStyleKey(
+        row?.active_board_style || row?.style_key || row?.payload?.style_key || "wood"
+      );
       return {
         youthSquads: row?.youth_unlocked || [],
         youthBingo: Boolean(row?.youth_bingo_done),
         teams,
-        islands
+        islands,
+        styleKey
       };
     }
 
@@ -540,7 +610,8 @@
       const sbApi = window.StatusBoards;
       if (!sbApi?.renderAllBoards) return null;
 
-      const rendered = await sbApi.renderAllBoards(selection, options);
+      const styleKey = normalizeStyleKey(options.styleKey || selection?.styleKey || "wood");
+      const rendered = await sbApi.renderAllBoards(selection, { ...options, styleKey });
       for (const k of BOARD_KEYS) {
         const wrap = document.getElementById(targets[k].wrapId);
         const meta = targets[k].metaId ? document.getElementById(targets[k].metaId) : null;
@@ -561,7 +632,7 @@
         }
 
         const approvedUrl = approvedUrls?.[k];
-        if (approvedUrl) {
+        if (approvedUrl && options.useApprovedUrls) {
           const sep = approvedUrl.includes("?") ? "&" : "?";
           wrap.innerHTML = `<img src="${esc(`${approvedUrl}${sep}v=${Date.now()}`)}" alt="${esc(k)}" />`;
         } else if (item.canvas) {
@@ -658,6 +729,7 @@
       }
 
       const initialSelection = selectionFromStatusRow(statusRow);
+      await loadPurchasedStyles(sb, targetId, initialSelection.styleKey);
       const boardsReady = buildPickerControls(initialSelection);
 
       const approvedUrls = {
@@ -671,12 +743,11 @@
           youth: { wrapId: "board-youth-wrap" },
           teams: { wrapId: "board-teams-wrap" },
           islands: { wrapId: "board-islands-wrap" }
-        }, approvedUrls, { emptyWhenEmpty: true });
+        }, approvedUrls, { emptyWhenEmpty: true, useApprovedUrls: true, styleKey: initialSelection.styleKey });
       }
 
       const modal = document.getElementById("status-request-modal");
       const previewText = document.getElementById("req-status-preview");
-      let latestRendered = null;
 
       const refreshModalPreview = async () => {
         const msg = document.getElementById("status-request-msg");
@@ -687,24 +758,36 @@
         const sel = readPickerSelection();
         const name = (document.getElementById("profile-name")?.value || p?.nickname || user?.email || "Игрок").trim();
         const catwarId = (document.getElementById("profile-cwid")?.value || p?.catwar_id || "—").trim();
-        previewText.value = window.StatusBoards.formatRequestText({
+        const baseText = window.StatusBoards.formatRequestText({
           name,
           catwarId,
           teams: sel.teams,
-          islands: sel.islands
+          islands: sel.islands,
+          styleKey: sel.styleKey
         });
-        latestRendered = await renderBoardsIntoContainers(sel, {
+        previewText.value = baseText.includes("Стиль:")
+          ? baseText
+          : `${baseText}\nСтиль: ${getStyleLabel(sel.styleKey)}`;
+
+        return renderBoardsIntoContainers(sel, {
           youth: { wrapId: "preview-youth-wrap", metaId: "preview-youth-size" },
           teams: { wrapId: "preview-teams-wrap", metaId: "preview-teams-size" },
           islands: { wrapId: "preview-islands-wrap", metaId: "preview-islands-size" }
-        });
-        return latestRendered;
+        }, null, { styleKey: sel.styleKey });
       };
 
       document.getElementById("open-status-modal-btn")?.addEventListener("click", async () => {
+        await loadPurchasedStyles(sb, targetId, readPickerSelection().styleKey);
         modal.classList.add("open");
         modal.setAttribute("aria-hidden", "false");
         await refreshModalPreview();
+      });
+
+      document.addEventListener("portal:purchases-updated", async () => {
+        await loadPurchasedStyles(sb, targetId, readPickerSelection().styleKey);
+        if (modal.classList.contains("open")) {
+          await refreshModalPreview();
+        }
       });
 
       const closeModal = () => {
@@ -748,8 +831,7 @@
 
         try {
           const sel = readPickerSelection();
-          const built = await window.StatusBoards.renderAllBoards(sel);
-          latestRendered = built;
+          const built = await window.StatusBoards.renderAllBoards(sel, { styleKey: sel.styleKey });
 
           const broken = BOARD_KEYS.filter((k) => !built?.[k]?.blob || built?.[k]?.fallback);
           if (broken.length) {
@@ -761,7 +843,7 @@
           const pendingPaths = {};
 
           for (const key of BOARD_KEYS) {
-            const path = `${user.id}/${stamp}_${key}.png`;
+            const path = `${user.id}/${stamp}_${sel.styleKey}_${key}.png`;
             const { error: upErr } = await sb.storage
               .from(PENDING_BUCKET)
               .upload(path, built[key].blob, { upsert: false, contentType: "image/png" });
@@ -777,10 +859,11 @@
             type: "status_update",
             status: "pending",
             user_id: user.id,
-            item_title: "Обновление досок статуса",
+            item_title: `Обновление досок статуса (${getStyleLabel(sel.styleKey)})`,
             note: previewText.value,
             payload: {
               selection: sel,
+              style_key: sel.styleKey,
               pending_bucket: PENDING_BUCKET,
               pending_paths: pendingPaths
             }
