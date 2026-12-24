@@ -966,14 +966,7 @@
         }
         if (error) return alert(`Ошибка отписи: ${error.message}`);
 
-        if (enteredTargetIds.length) {
-          const rows = enteredTargetIds.map((tid) => ({
-            user_id: state.user.id,
-            medal_code: state.activeMedalCode,
-            target_id: tid
-          }));
-          await state.sb.from("medal_target_ids").upsert(rows, { onConflict: "user_id,medal_code,target_id" });
-        }
+        // Уникальные ID засчитываются после одобрения отписи (на стороне сервера / админки).
 
         closeAllModals();
         const msg = duplicateFound
