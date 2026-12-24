@@ -1,182 +1,187 @@
-const SUPABASE_URL = "https://mtmrqfyibysvjqtbafxu.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_-SwmhJtJ8y1_1DSDPklBqA_E0RPjgbb";
+(function () {
+  const SUPABASE_URL = window.PORTAL_SUPABASE_URL || "https://YOUR_PROJECT.supabase.co";
+  const SUPABASE_ANON_KEY = window.PORTAL_SUPABASE_ANON_KEY || "YOUR_ANON_KEY";
 
-const MP_EDIT_MODE_KEY = "mp_edit_mode";
-const MP_PROFILE_PLAIN_KEY = "mp_profile_plain";
+  const STAFF_ROLES = new Set(["admin", "leader", "deputy", "curator", "moderator", "creator"]);
+  const EDIT_MODE_KEY = "morskoe_edit_mode_v1";
 
-const STAFF_ROLES = new Set([
-  "создатель"
-]);
-
-function normalizePortalRole(role) {
-  return String(role || "").trim().toLowerCase();
-}
-
-function isStaffRole(role) {
-  return STAFF_ROLES.has(normalizePortalRole(role));
-}
-
-window.STAFF_ROLES = STAFF_ROLES;
-window.isStaffRole = isStaffRole;
-
-window.isEditMode = function () {
-  return localStorage.getItem(MP_EDIT_MODE_KEY) === "1";
-};
-
-window.setEditMode = function (enabled) {
-  localStorage.setItem(MP_EDIT_MODE_KEY, enabled ? "1" : "0");
-  document.body.classList.toggle("edit-mode", Boolean(enabled));
-};
-
-window.isProfilePlainMode = function () {
-  return localStorage.getItem(MP_PROFILE_PLAIN_KEY) === "1";
-};
-
-window.setProfilePlainMode = function (enabled) {
-  localStorage.setItem(MP_PROFILE_PLAIN_KEY, enabled ? "1" : "0");
-  document.body.classList.toggle("profile-plain", Boolean(enabled));
-};
-
-window.portal = {
-  supabase: null,
-  user: null,
-  profile: null,
-  role: "",
-  ready: null
-};
-
-try {
-  if (window.supabase && typeof window.supabase.createClient === "function") {
-    window.portal.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  function escapeHtml(v) {
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
-} catch (err) {
-  console.warn("Supabase init warning:", err);
-}
 
-window.escapeHtml = function (value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-};
+  function isStaffRole(role) {
+    return STAFF_ROLES.has(String(role || "").trim().toLowerCase());
+  }
 
-window.normalizeVkUrl = function (raw) {
-  const cleaned = String(raw || "").trim().replace(/^https?:\/\/vk\.ru\//i, "https://vk.com/");
-  if (!cleaned) return "";
-  return /^https?:\/\//i.test(cleaned) ? cleaned : "https://" + cleaned;
-};
+  function isEditMode() {
+    try {
+      return localStorage.getItem(EDIT_MODE_KEY) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
 
-function syncBodyModeClasses() {
-  const canStaff = isStaffRole(window.portal.role || window.portal.profile?.role);
-  document.body.classList.toggle("edit-mode", canStaff && window.isEditMode());
-  document.body.classList.toggle("profile-plain", canStaff && window.isProfilePlainMode());
-}
+  function setEditMode(enabled) {
+    const val = Boolean(enabled);
+    try {
+      localStorage.setItem(EDIT_MODE_KEY, val ? "1" : "0");
+    } catch (_) {}
+    document.body.classList.toggle("edit-mode", val);
+    document.dispatchEvent(new CustomEvent("portal:edit-mode", { detail: { enabled: val } }));
+  }
 
-window.renderSiteFooter = function () {
-  const footer = document.getElementById("site-footer");
-  if (!footer) return;
-  footer.innerHTML = `
-    <div class="footer-title-metal">ОКЕАН, ПОМОГИ</div>
-    <div class="footer-credit-sub">создано Лавиной</div>
-  `;
-};
+  function createClient() {
+    if (window.portal?.supabase) return window.portal.supabase;
+    if (!window.supabase || typeof window.supabase.createClient !== "function") return null;
+    if (!SUPABASE_URL || SUPABASE_URL.includes("YOUR_PROJECT")) return null;
+    return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+  }
 
-function renderShell(activePage) {
-  const header = document.getElementById("site-header");
+  const portal = window.portal || {
+    supabase: null,
+    user: null,
+    profile: null,
+    role: "guest",
+    ready: Promise.resolve()
+  };
 
-  const navItems = [
-    { id: "auth", label: "Вход / Регистрация", href: "./auth.html", authOnlyHide: true },
-    { id: "home", label: "Главная", href: "./index.html" },
-    { id: "profile", label: "Профиль", href: "./profile.html" },
-    { id: "players", label: "Игроки", href: "./players.html" },
-    { id: "medals", label: "Медали", href: "./medals.html" },
-    { id: "shop", label: "Магазин", href: "./shop.html" },
-    { id: "schedule", label: "Расписание", href: "./schedule.html" },
-    { id: "admin", label: "Админка", href: "./admin.html", adminOnly: true }
-  ];
+  let resolveReady;
+  portal.ready = new Promise((res) => { resolveReady = res; });
+  window.portal = portal;
+  window.escapeHtml = escapeHtml;
+  window.isStaffRole = isStaffRole;
+  window.isEditMode = isEditMode;
+  window.setEditMode = setEditMode;
 
-  const loggedIn = Boolean(window.portal.user);
-  const isStaff = isStaffRole(window.portal.role || window.portal.profile?.role);
+  function renderHeader(activePage) {
+    const header = document.getElementById("site-header");
+    if (!header) return;
 
-  if (header) {
-    const linksHtml = navItems
-      .filter((item) => {
-        if (item.authOnlyHide && loggedIn) return false;
-        if (item.adminOnly && !isStaff) return false;
-        return true;
-      })
-      .map((item) => {
-        const cls = item.id === activePage ? "nav-link active" : "nav-link";
-        return `<a class="${cls}" href="${item.href}">${item.label}</a>`;
-      })
-      .join("");
+    const user = portal.user;
+    const profile = portal.profile;
+    const role = portal.role || profile?.role || "guest";
+    const canEdit = Boolean(user && isStaffRole(role));
 
-    const editToggleHtml = isStaff
-      ? `<button type="button" class="subtab-btn ${window.isEditMode() ? "active" : ""}" id="portal-edit-toggle-btn">Редактор: ${window.isEditMode() ? "вкл" : "выкл"}</button>`
-      : "";
-
-    const logoutHtml = loggedIn
-      ? `<button type="button" class="subtab-btn" id="portal-logout-btn">Выйти</button>`
-      : "";
+    const navLinks = [
+      { id: "index", label: "Главная", href: "./index.html" },
+      { id: "schedule", label: "Расписание", href: "./schedule.html" },
+      { id: "medals", label: "Медали", href: "./medals.html" },
+      { id: "shop", label: "Магазин", href: "./shop.html" },
+      { id: "players", label: "Игроки", href: "./players.html" },
+      { id: "profile", label: "Профиль", href: "./profile.html" }
+    ];
+    if (canEdit) {
+      navLinks.push({ id: "admin", label: "Админка", href: "./admin.html" });
+    }
 
     header.innerHTML = `
-      <div class="nav-wrap">
+      <div class="header-inner">
         <a class="brand" href="./index.html">Морское племя</a>
-        <nav id="tabs" aria-label="Навигация по порталу">
-          ${linksHtml}
-          ${editToggleHtml}
-          ${logoutHtml}
+        <nav class="nav">
+          ${navLinks.map((l) => `
+            <a href="${l.href}" class="${activePage === l.id ? "active" : ""}">${escapeHtml(l.label)}</a>
+          `).join("")}
         </nav>
+        <div class="header-actions">
+          ${canEdit ? `
+            <button type="button" class="btn btn-mini" id="toggleEditModeBtn">
+              ${isEditMode() ? "Редакторка: ВКЛ" : "Редакторка"}
+            </button>
+          ` : ""}
+          ${user ? `
+            <span class="muted">${escapeHtml(profile?.nickname || user.email || "Игрок")}</span>
+            <button type="button" class="btn btn-secondary btn-mini" id="logoutBtn">Выйти</button>
+          ` : `
+            <a class="btn btn-mini" href="./auth.html">Войти</a>
+          `}
+        </div>
       </div>
     `;
 
-    document.getElementById("portal-edit-toggle-btn")?.addEventListener("click", () => {
-      const next = !window.isEditMode();
-      window.setEditMode(next);
-      syncBodyModeClasses();
-      renderShell(activePage);
-      document.dispatchEvent(new CustomEvent("portal:edit-mode-change", { detail: { enabled: next } }));
+    document.getElementById("toggleEditModeBtn")?.addEventListener("click", () => {
+      setEditMode(!isEditMode());
+      renderHeader(activePage);
     });
 
-    document.getElementById("portal-logout-btn")?.addEventListener("click", async () => {
-      if (window.portal.supabase) {
-        await window.portal.supabase.auth.signOut();
+    document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+      if (portal.supabase) {
+        await portal.supabase.auth.signOut();
       }
+      portal.user = null;
+      portal.profile = null;
+      portal.role = "guest";
       window.location.href = "./auth.html";
     });
   }
 
-  window.renderSiteFooter();
-}
+  function renderFooter() {
+    const footer = document.getElementById("site-footer");
+    if (!footer) return;
+    footer.innerHTML = `
+      <div class="footer-inner muted">
+        <span>Морское племя · CatWar</span>
+        <span>Портал клана</span>
+      </div>
+    `;
+  }
 
-window.initPortalPage = async function (activePage, options = {}) {
-  renderShell(activePage);
-
-  if (window.portal.supabase) {
-    const { data: { session } } = await window.portal.supabase.auth.getSession();
-    window.portal.user = session?.user ?? null;
-
-    if (window.portal.user) {
-      const { data } = await window.portal.supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", window.portal.user.id)
-        .maybeSingle();
-      window.portal.profile = data ?? null;
-      window.portal.role = normalizePortalRole(data?.role);
-    } else {
-      window.portal.profile = null;
-      window.portal.role = "";
+  async function refreshProfile() {
+    const sb = portal.supabase;
+    const user = portal.user;
+    if (!sb || !user) {
+      portal.profile = null;
+      portal.role = "guest";
+      return null;
     }
+    const { data, error } = await sb
+      .from("profiles")
+      .select("id, nickname, catwar_id, role, pearls, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!error && data) {
+      portal.profile = data;
+      portal.role = String(data.role || "member").toLowerCase();
+    } else {
+      portal.role = "member";
+    }
+    return portal.profile;
   }
 
-  if (options.requireAdmin && !isStaffRole(window.portal.role || window.portal.profile?.role)) {
-    window.location.href = "./index.html";
-    return;
+  window.refreshPortalProfile = refreshProfile;
+
+  async function initPortalPage(activePage) {
+    portal.supabase = createClient();
+    setEditMode(isEditMode());
+
+    if (portal.supabase) {
+      try {
+        const { data } = await portal.supabase.auth.getSession();
+        portal.user = data?.session?.user || null;
+        if (portal.user) {
+          await refreshProfile();
+        }
+      } catch (err) {
+        console.warn("portal auth init:", err);
+      }
+    }
+
+    renderHeader(activePage);
+    renderFooter();
+
+    if (typeof resolveReady === "function") {
+      resolveReady(portal);
+      resolveReady = null;
+    }
+    return portal;
   }
 
-  syncBodyModeClasses();
-  renderShell(activePage);
-};
+  window.initPortalPage = initPortalPage;
+})();
