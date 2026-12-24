@@ -3,13 +3,31 @@
   const successCache = new Map(); // key -> { url, expiresAt }
   const inflightCache = new Map(); // key -> Promise<string>
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[ch]));
+  }
+
+  function isSafeUrl(url) {
+    if (!url || typeof url !== "string") return false;
+    const trimmed = url.trim();
+    if (/^(javascript|data|vbscript):/i.test(trimmed)) return false;
+    return true;
+  }
+
   function buildBoardUrl(boardKey, bust = false) {
-    const base = typeof window.getStatusBoardUrl === "function"
+    const rawBase = typeof window.getStatusBoardUrl === "function"
       ? window.getStatusBoardUrl(boardKey)
       : `./doski/${encodeURIComponent(boardKey)}.png`;
-    if (!bust) return base;
-    const sep = base.includes("?") ? "&" : "?";
-    return `${base}${sep}v=${Date.now()}`;
+    if (!isSafeUrl(rawBase)) return "";
+    if (!bust) return rawBase;
+    const sep = rawBase.includes("?") ? "&" : "?";
+    return `${rawBase}${sep}v=${Date.now()}`;
   }
 
   function loadImageWithCheck(url, timeoutMs = 8000) {
@@ -20,7 +38,6 @@
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
-        img.src = "";
         reject(new Error("timeout"));
       }, timeoutMs);
 
@@ -58,12 +75,12 @@
 
     const promise = (async () => {
       const url = buildBoardUrl(key, forceRefresh);
+      if (!url) return "";
       try {
         await loadImageWithCheck(url);
         successCache.set(key, { url, expiresAt: Date.now() + SUCCESS_TTL_MS });
         return url;
       } catch (_) {
-        // Не кэшируем null/ошибку — следующий рендер сможет повторить попытку
         successCache.delete(key);
         return "";
       } finally {
@@ -91,7 +108,7 @@
         }
 
         el.dataset.boardLoaded = "1";
-        el.innerHTML = `<img src="${url}" alt="Доска ${boardKey}" loading="lazy" style="max-width:100%;height:auto;display:block;" />`;
+        el.innerHTML = `<img src="${escapeHtml(url)}" alt="Доска ${escapeHtml(boardKey)}" loading="lazy" style="max-width:100%;height:auto;display:block;" />`;
       })
     );
   }
@@ -101,6 +118,28 @@
     inflightCache.clear();
   }
 
+  function buildRequestText({ youthBingo = false, teams = "", islands = "", comment = "" } = {}) {
+    const lines = [
+      "Заявка на обновление досок статуса:",
+      `- Остров Юности (бинго): ${youthBingo ? "выполнено" : "не выполнено"}`,
+      `- Команды: ${String(teams || "").trim() || "без изменений"}`,
+      `- Острова: ${String(islands || "").trim() || "без изменений"}`,
+    ];
+    const extra = String(comment || "").trim();
+    if (extra) lines.push(`- Комментарий: ${extra}`);
+    return lines.join("\n");
+  }
+
+  const api = {
+    ready: true,
+    render: renderStatusBoards,
+    resolve: resolveBoardImage,
+    clearCache: clearStatusBoardsCache,
+    buildRequestText,
+  };
+
+  window.statusBoardsReady = true;
+  window.StatusBoards = api;
   window.renderStatusBoards = renderStatusBoards;
   window.clearStatusBoardsCache = clearStatusBoardsCache;
 
@@ -108,7 +147,14 @@
     renderStatusBoards({ forceRefresh: true });
   });
 
-  document.addEventListener("DOMContentLoaded", () => {
+  const boot = () => {
     renderStatusBoards();
-  });
+    document.dispatchEvent(new CustomEvent("portal:boards-ready", { detail: api }));
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
 })();
