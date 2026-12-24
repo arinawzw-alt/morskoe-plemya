@@ -8,8 +8,6 @@
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
-  <script src="./js/medals-ui-copy.js"></script>
-  <script src="./js/edit-medals.js" defer></script>
   <style>
     .medals-head { text-align: center; margin: 6px 0 20px; }
     .medals-head h1 { margin: 0; letter-spacing: 0.04em; }
@@ -153,7 +151,6 @@
     </div>
 
     <section class="card hero-medal-card" id="hero-medal-box">
-      <button type="button" class="subtab-btn medal-pencil-btn" data-edit-medal="3256" style="display:none;">✎</button>
       <div class="hero-medal-main">
         <img class="medal-preview" id="hero-icon" src="./medals/3256.png" alt="" onerror="this.style.opacity=0.35" />
         <div class="hero-medal-body">
@@ -196,7 +193,6 @@
       <div class="mini-card muted">Загрузка медалей...</div>
     </section>
 
-    <section id="medal-editor-panel" style="display:none;"></section>
   </main>
 
   <div class="portal-modal" id="report-modal" aria-hidden="true">
@@ -532,7 +528,6 @@
 
       return `
         <article class="mini-card medal-card-clean${canRequest ? " medal-card-claimable" : ""}" data-medal-code="${safeEscapeHtml(code)}">
-          <button type="button" class="subtab-btn medal-pencil-btn" data-edit-medal="${safeEscapeHtml(code)}" style="display:none;">✎</button>
           <div>
             <img class="medal-card-img" src="${safeEscapeHtml(imgSrc)}" alt="" onerror="this.src='./medals/3265.png'" />
             <div class="medal-card-title">${highlightText(m.title, state.searchQuery)}</div>
@@ -836,11 +831,7 @@
         renderHero();
         updateStats();
         renderGrid();
-        if (notifyEditor) {
-          await window.initMedalsEditor?.(state.medals, state.rulesByMedal);
-        } else {
-          syncEditorUi();
-        }
+        syncEditorUi();
       } finally {
         state.isReloading = false;
       }
@@ -966,7 +957,7 @@
         }
         if (error) return alert(`Ошибка отписи: ${error.message}`);
 
-        // Уникальные ID засчитываются после одобрения отписи (на стороне сервера / админки).
+        // Уникальные ID засчитываются в medal_target_ids после одобрения модератором.
 
         closeAllModals();
         const msg = duplicateFound
