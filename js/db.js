@@ -11,7 +11,20 @@ export function isConfigured() {
   );
 }
 
-function humanizeError(err, status) {
+function buildHeaders(extra = {}) {
+  const key = String(SUPABASE_ANON_KEY || "").trim();
+  const headers = {
+    apikey: key,
+    ...extra,
+  };
+  // Классический JWT (eyJ...) можно класть в Authorization; sb_publishable_... — только в apikey
+  if (key.startsWith("eyJ")) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
+function humanizeError(err, status, rawDetails = "") {
   const raw = String(err?.message || err || "");
   if (raw.includes("Failed to fetch") || raw.includes("NetworkError")) {
     return "Нет связи с базой данных (проверьте интернет, блокировщик рекламы и адрес Supabase).";
@@ -21,7 +34,11 @@ function humanizeError(err, status) {
   if (raw.includes("Item unavailable")) return "Товар недоступен или в архиве.";
   if (raw.includes("Profile not found")) return "Профиль с таким CatWar ID не найден.";
   if (status === 401 || status === 403) return "Ошибка доступа к API (проверьте ключ в js/config.js и RLS).";
-  if (status === 404) return "Функция или таблица не найдена в базе Supabase.";
+  if (status === 404) {
+    return rawDetails
+      ? `Функция или таблица не найдена в базе Supabase (${rawDetails}).`
+      : "Функция или таблица не найдена в базе Supabase.";
+  }
   if (status >= 500) return "Ошибка на стороне сервера базы данных.";
   return raw || "Неизвестная ошибка.";
 }
@@ -40,12 +57,10 @@ async function parseErrorMessage(res) {
 export async function sbRest(path, { method = "GET", body, prefer } = {}) {
   if (!isConfigured()) throw new Error("Supabase не настроен в js/config.js.");
   const cleanPath = String(path || "").replace(/^\/+/, "");
-  const headers = {
-    apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+  const headers = buildHeaders({
     "Content-Type": "application/json",
-  };
-  if (prefer) headers.Prefer = prefer;
+    ...(prefer ? { Prefer: prefer } : {}),
+  });
 
   let res;
   try {
@@ -63,9 +78,9 @@ export async function sbRest(path, { method = "GET", body, prefer } = {}) {
     let msg = text;
     try {
       const parsed = JSON.parse(text);
-      msg = parsed.message || parsed.error || text;
+      msg = parsed.message || parsed.error || parsed.code || text;
     } catch {}
-    throw new Error(humanizeError(new Error(msg), res.status));
+    throw new Error(humanizeError(new Error(msg), res.status, msg));
   }
   return text ? JSON.parse(text) : null;
 }
@@ -76,11 +91,9 @@ export async function sbRpc(fnName, params = {}) {
   try {
     res = await fetch(`${BASE_URL}/rest/v1/rpc/${fnName}`, {
       method: "POST",
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      headers: buildHeaders({
         "Content-Type": "application/json",
-      },
+      }),
       body: JSON.stringify(params),
     });
   } catch (e) {
@@ -92,9 +105,9 @@ export async function sbRpc(fnName, params = {}) {
     let msg = text;
     try {
       const parsed = JSON.parse(text);
-      msg = parsed.message || parsed.error || text;
+      msg = parsed.message || parsed.error || parsed.code || text;
     } catch {}
-    throw new Error(humanizeError(new Error(msg), res.status));
+    throw new Error(humanizeError(new Error(msg), res.status, msg));
   }
   return text ? JSON.parse(text) : null;
 }
@@ -109,12 +122,10 @@ export async function uploadAvatarFile(catwarId, file) {
   try {
     res = await fetch(`${BASE_URL}/storage/v1/object/avatars/${objectPath}`, {
       method: "POST",
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      headers: buildHeaders({
         "Content-Type": file.type || "application/octet-stream",
         "x-upsert": "true",
-      },
+      }),
       body: file,
     });
   } catch (e) {
