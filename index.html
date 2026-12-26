@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Главная</title>
+  <link rel="stylesheet" href="./css/glass.css" />
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="glass-sheet">
+        <div class="sheet-head">
+          <h1>Морское племя</h1>
+        </div>
+        <p class="quote-wave">«Мы рождены там, где небо сливается с бескрайней водой, а шум прибоя заменяет нам колыбельную.»</p>
+        <div class="art-showcase">
+          <img src="./assets/зимадоска.png" alt="" onerror="this.style.display='none'" />
+        </div>
+      </section>
+
+      <section class="glass-sheet" id="guest-auth-sheet">
+        <div class="sheet-head">
+          <h2>Вход для участников</h2>
+          <span class="muted mono">Гостям доступна только главная страница</span>
+        </div>
+        <form id="login-form" class="grid-2" style="max-width:640px;">
+          <div>
+            <label for="login-cwid">CatWar ID</label>
+            <input id="login-cwid" required placeholder="Например, 1711517" />
+          </div>
+          <div>
+            <label for="login-pass">Пароль портала</label>
+            <input id="login-pass" type="password" required placeholder="Пароль портала" />
+          </div>
+          <div style="grid-column:1/-1; display:flex; gap:12px; align-items:center;">
+            <button type="submit" class="btn btn-aqua">Войти →</button>
+            <span id="login-status" class="muted mono"></span>
+          </div>
+        </form>
+      </section>
+
+      <section class="glass-sheet" id="member-schedule-sheet" style="display:none;">
+        <div class="sheet-head">
+          <h2>Расписание племени</h2>
+          <a class="btn btn-aqua btn-sm" href="./profile.html">В профиль →</a>
+        </div>
+        <div class="schedule-grid" id="schedule-grid">
+          <div class="day-pebble"><strong>Понедельник</strong><div class="muted mono" style="font-size:12px;">Дозор берега · вечер</div></div>
+          <div class="day-pebble"><strong>Среда</strong><div class="muted mono" style="font-size:12px;">Сбор у рифа · проверка отчётов</div></div>
+          <div class="day-pebble"><strong>Пятница</strong><div class="muted mono" style="font-size:12px;">Обмен жемчужин · лавка досок</div></div>
+          <div class="day-pebble"><strong>Воскресенье</strong><div class="muted mono" style="font-size:12px;">Совет племени · внеплановые события</div></div>
+        </div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <script type="module">
+    import { getSession, setSession } from "./js/config.js";
+    import { sbRpc } from "./js/db.js";
+    import { renderChrome } from "./js/guard.js";
+
+    renderChrome("index.html");
+    const session = getSession();
+    if (session) {
+      document.getElementById("guest-auth-sheet").style.display = "none";
+      document.getElementById("member-schedule-sheet").style.display = "block";
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const status = document.getElementById("login-status");
+      status.textContent = "Проверяем…";
+      try {
+        const rows = await sbRpc("login_catwar", {
+          p_catwar_id: document.getElementById("login-cwid").value.trim(),
+          p_password: document.getElementById("login-pass").value,
+        });
+        if (!rows || !rows.length) {
+          status.textContent = "Неверный ID или пароль.";
+          return;
+        }
+        setSession(rows[0]);
+        window.location.replace("./profile.html");
+      } catch (err) {
+        status.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>

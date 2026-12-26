@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Медали</title>
+  <link rel="stylesheet" href="./css/glass.css" />
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="glass-sheet">
+        <div class="sheet-head"><h1>Медали племени</h1><span class="badge badge-aqua" id="medals-count">0</span></div>
+        <div class="hero-medal">
+          <img id="hero-icon" src="./medals/3256.png" alt="" style="width:84px; height:84px; object-fit:contain;" />
+          <div>
+            <h2 id="hero-title">Выберите медаль</h2>
+            <div class="mono muted" id="hero-points">0 очков</div>
+            <div class="scale-track"><div class="scale-fill" id="hero-bar" style="width:0%"></div></div>
+            <button type="button" class="btn btn-aqua btn-sm" id="hero-report-btn">Подать самоотчёт</button>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:16px;">
+          <div><label>Поиск</label><input id="medal-search" placeholder="Название или код" /></div>
+          <div><label>Статус</label><select id="medal-filter"><option value="all">Все</option><option value="awarded">Выданные</option><option value="progress">В прогрессе</option></select></div>
+          <div><label>Отчёт</label><div id="report-status" class="mono muted" style="padding-top:8px;">—</div></div>
+        </div>
+        <div class="medals-grid" id="medals-grid"></div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <div class="modal-backdrop" id="report-modal">
+    <div class="modal-panel">
+      <div class="sheet-head"><h3>Самоотчёт по медали</h3><button type="button" class="btn btn-sm" id="close-modal">Закрыть</button></div>
+      <form id="report-form">
+        <div style="margin-bottom:12px;"><label>Код медали</label><input id="rep-code" readonly /></div>
+        <div style="margin-bottom:12px;"><label>ID цели</label><input id="rep-target" placeholder="CatWar ID" /></div>
+        <div style="margin-bottom:12px;"><label>Подтверждение</label><textarea id="rep-proof" rows="3" required></textarea></div>
+        <button type="submit" class="btn btn-aqua">Отправить заявку</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js";
+    import { sbRest, esc } from "./js/db.js";
+    const user = requireAuth();
+    let medals = [], progressMap = new Map(), selected = null;
+    if (user) { renderChrome("medals.html"); loadCatalog(user); }
+    async function loadCatalog(u) {
+      const [mRows, pRows] = await Promise.all([
+        sbRest("medals?is_archived=eq.false&order=sort_order.asc,id.asc").catch(() => []),
+        sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(u.id)}&select=medal_code,points,awarded`).catch(() => []),
+      ]);
+      medals = mRows || [];
+      progressMap = new Map((pRows || []).map((r) => [String(r.medal_code), r]));
+      document.getElementById("medals-count").textContent = `${medals.length}`;
+      if (medals[0]) selectMedal(medals[0]);
+      renderGrid();
+    }
+    function selectMedal(m) {
+      selected = m;
+      const code = String(m.code ?? m.medal_code ?? m.id);
+      const prog = progressMap.get(code) || { points: 0, awarded: false };
+      const target = Number(m.points_target || m.threshold || 100) || 100;
+      document.getElementById("hero-title").textContent = m.title || m.name || `Медаль #${code}`;
+      document.getElementById("hero-points").textContent = `${prog.points || 0} / ${target}`;
+      document.getElementById("hero-bar").style.width = `${Math.min(100, Math.round((Number(prog.points || 0) / target) * 100))}%`;
+      document.getElementById("hero-icon").src = m.image_path || `./medals/${code}.png`;
+    }
+    function renderGrid() {
+      const q = document.getElementById("medal-search").value.trim().toLowerCase();
+      const mode = document.getElementById("medal-filter").value;
+      const list = medals.filter((m) => {
+        const code = String(m.code ?? m.medal_code ?? m.id);
+        const title = String(m.title || m.name || "").toLowerCase();
+        const prog = progressMap.get(code);
+        if (q && !title.includes(q) && !code.toLowerCase().includes(q)) return false;
+        if (mode === "awarded" && !prog?.awarded) return false;
+        if (mode === "progress" && !(Number(prog?.points || 0) > 0)) return false;
+        return true;
+      });
+      document.getElementById("medals-grid").innerHTML = list.map((m) => {
+        const code = String(m.code ?? m.medal_code ?? m.id);
+        return `<div class="medal-card" data-code="${esc(code)}"><img src="${esc(m.image_path || `./medals/${code}.png`)}" alt="" onerror="this.style.display='none'" /><div class="mono" style="margin-top:6px;"><strong>${esc(m.title || m.name || code)}</strong></div></div>`;
+      }).join("");
+      document.querySelectorAll(".medal-card").forEach((el) => el.addEventListener("click", () => {
+        const found = medals.find((x) => String(x.code ?? x.medal_code ?? x.id) === el.dataset.code);
+        if (found) selectMedal(found);
+      }));
+    }
+    document.getElementById("medal-search").addEventListener("input", renderGrid);
+    document.getElementById("medal-filter").addEventListener("change", renderGrid);
+    document.getElementById("hero-report-btn").addEventListener("click", () => {
+      if (!selected) return;
+      document.getElementById("rep-code").value = String(selected.code ?? selected.medal_code ?? selected.id);
+      document.getElementById("report-modal").classList.add("is-open");
+    });
+    document.getElementById("close-modal").addEventListener("click", () => document.getElementById("report-modal").classList.remove("is-open"));
+    document.getElementById("report-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await sbRest("medal_requests", { method: "POST", body: { profile_id: user.id, medal_code: document.getElementById("rep-code").value, target_id: document.getElementById("rep-target").value.trim() || null, proof: document.getElementById("rep-proof").value.trim(), status: "pending" } });
+        document.getElementById("report-modal").classList.remove("is-open");
+        document.getElementById("report-status").textContent = "Заявка отправлена";
+      } catch (err) {
+        document.getElementById("report-status").textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
