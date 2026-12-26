@@ -23,6 +23,7 @@ export function clearSession() {
 }
 
 export function formatRoleLabel(role) {
+  if (role === "creator") return "создатель";
   if (!role || role === "player" || role === "моряк") return "моряк";
   return role;
 }
