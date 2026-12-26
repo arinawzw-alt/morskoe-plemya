@@ -1,5 +1,5 @@
-export const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
-export const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
+export const SUPABASE_URL = "https://mtmrqfyibysvjqtbfaxu.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_-SwmhJtJ8y1_1DSDPklBqA_E0RPjgbb";
 
 const SESSION_KEY = "sea_tribe_session_v1";
 export const STAFF_ROLES = new Set(["creator", "guardian", "commander", "moderator"]);
