@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Морское племя — Вход</title>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body>
+  <main class="container grid-2">
+    <section class="card">
+      <h1 class="font-display" style="font-size:36px;margin:0 0 8px;">Вход в портал</h1>
+      <p style="color:var(--ink-muted);margin-top:0;">Доступ по CatWar ID и паролю, выданному персоналом.</p>
+      <form id="login-form" style="display:grid;gap:12px;">
+        <label>CatWar ID <input name="catwar_id" class="mono" required placeholder="например, 17115171" /></label>
+        <label>Пароль <input name="password" type="password" required /></label>
+        <button class="btn primary" type="submit">Войти</button>
+      </form>
+      <p id="login-msg" class="mono" style="font-size:13px;"></p>
+    </section>
+
+    <aside class="card" style="background:var(--surface-foam);">
+      <h2 class="font-display" style="margin-top:0;">Активные модераторы</h2>
+      <p style="font-size:14px;color:var(--ink-muted);">За регистрацией, паролями и проверкой заявок обращайтесь к составу:</p>
+      <ul style="padding-left:18px;line-height:1.8;">
+        <li><strong>Лавина</strong> · <span class="mono">ID 17115171</span> · Создатель</li>
+        <li><em>Актуальный список подтягивается из profiles</em></li>
+      </ul>
+    </aside>
+  </main>
+  <script type="module">
+    import { mountChrome } from './js/nav.js';
+    import { setSessionUser } from './js/config.js';
+    mountChrome('index');
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const catwar_id = String(fd.get('catwar_id')).trim();
+      setSessionUser({
+        id: 'demo-creator',
+        catwar_id,
+        nickname: 'Лавина',
+        role: 'creator',
+        can_edit_cms: true,
+        pearls: 120,
+        quote: 'Соль, жемчуг и тихий прибой.'
+      });
+      location.href = 'profile.html';
+    });
+  </script>
+</body>
+</html>
