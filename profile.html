@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Профиль</title>
+  <link rel="stylesheet" href="./css/glass.css" />
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="glass-sheet">
+        <div class="sheet-head">
+          <h1>Профиль участника</h1>
+          <span class="badge badge-aqua" id="role-badge">player</span>
+        </div>
+        <div class="profile-top">
+          <div>
+            <img id="profile-avatar" class="avatar-100x150" src="./assets/pearl-balance.png" alt="Аватар" />
+            <div style="margin-top:8px;">
+              <input id="avatar-file" type="file" accept="image/*" style="font-size:11px;" />
+              <button type="button" class="btn btn-sm" id="send-avatar-btn" style="margin-top:6px; width:100%;">На проверку</button>
+              <div id="avatar-status" class="muted mono" style="font-size:11px; margin-top:4px;"></div>
+            </div>
+          </div>
+          <div>
+            <div class="meta-list">
+              <div><label>Имя</label><div id="p-name" class="mono">—</div></div>
+              <div><label>CatWar ID</label><div id="p-cwid" class="mono">—</div></div>
+              <div><label>Жемчужины</label><div id="p-pearls" class="mono">0</div></div>
+              <div><label>Статус цитаты</label><div id="p-quote-status"><span class="badge badge-ok">approved</span></div></div>
+            </div>
+            <p id="p-quote-approved" class="quote-wave">Пока нет цитаты.</p>
+            <form id="quote-form" style="display:flex; gap:10px; flex-wrap:wrap;">
+              <input id="quote-input" placeholder="Новая цитата на модерацию…" style="flex:1; min-width:220px;" />
+              <button type="submit" class="btn btn-aqua">Отправить цитату</button>
+              <span id="quote-status" class="muted mono"></span>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-sheet">
+        <div class="sheet-head"><h2>Полка медалей</h2><a class="btn btn-sm" href="./medals.html">Каталог →</a></div>
+        <div id="medal-shelf" class="medals-grid"></div>
+      </section>
+
+      <section class="glass-sheet">
+        <div class="sheet-head"><h2>Доски статуса</h2><a class="btn btn-sm" href="./shop.html">Магазин →</a></div>
+        <div id="boards-shelf" class="boards-row"></div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js";
+    import { sbRest, uploadAvatarFile, esc } from "./js/db.js";
+    const user = requireAuth();
+    if (user) { renderChrome("profile.html"); initProfile(user); }
+    async function initProfile(u) {
+      document.getElementById("role-badge").textContent = u.role;
+      document.getElementById("p-name").textContent = u.nickname;
+      document.getElementById("p-cwid").textContent = `#${u.catwar_id}`;
+      document.getElementById("p-pearls").textContent = String(u.pearls ?? 0);
+      if (u.quote) document.getElementById("p-quote-approved").textContent = `«${u.quote}»`;
+      if (u.avatar_url) document.getElementById("profile-avatar").src = u.avatar_url;
+      const rows = await sbRest(`profiles?id=eq.${encodeURIComponent(u.id)}&select=pearls,avatar_url,avatar_status,quote,quote_status`).catch(() => []);
+      if (rows?.[0]) {
+        const p = rows[0];
+        document.getElementById("p-pearls").textContent = String(p.pearls ?? 0);
+        if (p.avatar_url) document.getElementById("profile-avatar").src = p.avatar_url;
+        document.getElementById("avatar-status").textContent = `Статус: ${p.avatar_status}`;
+        document.getElementById("p-quote-status").innerHTML = `<span class="badge badge-aqua">${esc(p.quote_status)}</span>`;
+        if (p.quote) document.getElementById("p-quote-approved").textContent = `«${p.quote}»`;
+      }
+      document.getElementById("send-avatar-btn").addEventListener("click", async () => {
+        const file = document.getElementById("avatar-file").files?.[0];
+        const st = document.getElementById("avatar-status");
+        if (!file) { st.textContent = "Выберите файл"; return; }
+        try {
+          st.textContent = "Загрузка…";
+          const url = await uploadAvatarFile(u.catwar_id, file);
+          await sbRest(`profiles?id=eq.${encodeURIComponent(u.id)}`, { method: "PATCH", body: { avatar_url: url, avatar_status: "pending" } });
+          document.getElementById("profile-avatar").src = url;
+          st.textContent = "Отправлено на модерацию";
+        } catch (err) { st.textContent = err.message; }
+      });
+      document.getElementById("quote-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const quote = document.getElementById("quote-input").value.trim();
+        if (!quote) return;
+        await sbRest(`profiles?id=eq.${encodeURIComponent(u.id)}`, { method: "PATCH", body: { quote, quote_status: "pending" } });
+        document.getElementById("quote-status").textContent = "Отправлено на проверку";
+      });
+      const progress = await sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(u.id)}&awarded=eq.true&select=medal_code,points`).catch(() => []);
+      document.getElementById("medal-shelf").innerHTML = progress?.length
+        ? progress.map((m) => `<div class="medal-card"><img src="./medals/${esc(m.medal_code)}.png" alt="" onerror="this.style.display='none'" /><div class="mono">#${esc(m.medal_code)} · ${esc(m.points)}</div></div>`).join("")
+        : `<div class="muted mono">Выданных медалей пока нет.</div>`;
+      const boards = await sbRest(`requests?profile_id=eq.${encodeURIComponent(u.id)}&status=eq.approved&select=id,item_id`).catch(() => []);
+      document.getElementById("boards-shelf").innerHTML = boards?.length
+        ? boards.map((b) => `<div class="board-tile">Доска #${esc(b.item_id.slice(0, 6))}</div>`).join("")
+        : `<div class="muted mono">Одобренных досок пока нет.</div>`;
+    }
+  </script>
+</body>
+</html>
