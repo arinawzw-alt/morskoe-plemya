@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Редакторка</title>
+  <link rel="stylesheet" href="./css/almanac.css" />
+</head>
+<body>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="sheet">
+        <div class="sheet-head">
+          <h1>Редакторка</h1>
+          <span class="stamp stamp-sea">CMS каталога</span>
+        </div>
+
+        <form id="season-form" class="grid-2" style="max-width:600px; margin-bottom:24px;">
+          <div><label>Новый сезон</label><input id="season-title" required placeholder="Зима 2027" /></div>
+          <div style="display:flex; align-items:flex-end;"><button type="submit" class="btn btn-sea">Создать сезон</button></div>
+        </form>
+
+        <form id="item-form" class="grid-3" style="max-width:820px;">
+          <div><label>Название товара</label><input id="item-title" required /></div>
+          <div><label>Тип</label><select id="item-kind"><option value="board">board</option><option value="costume">costume</option></select></div>
+          <div><label>Цена (жемчужин)</label><input id="item-price" type="number" min="0" value="10" required /></div>
+          <div style="grid-column:1/-1;"><button type="submit" class="btn btn-sea">Добавить в магазин</button><span id="cms-status" class="mono muted" style="margin-left:10px;"></span></div>
+        </form>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js";
+    import { sbRest } from "./js/db.js";
+
+    const user = requireAuth({ cmsOnly: true });
+    if (user) {
+      renderChrome("editor.html");
+      initEditor();
+    }
+
+    function initEditor() {
+      const st = document.getElementById("cms-status");
+      document.getElementById("season-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await sbRest("shop_seasons", {
+          method: "POST",
+          body: { title: document.getElementById("season-title").value.trim(), is_active: true, archived: false },
+        });
+        st.textContent = "Сезон сохранён";
+      });
+
+      document.getElementById("item-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await sbRest("shop_items", {
+          method: "POST",
+          body: {
+            title: document.getElementById("item-title").value.trim(),
+            kind: document.getElementById("item-kind").value,
+            price_pearls: Number(document.getElementById("item-price").value),
+            archived: false,
+          },
+        });
+        st.textContent = "Товар добавлен";
+      });
+    }
+  </script>
+</body>
+</html>
