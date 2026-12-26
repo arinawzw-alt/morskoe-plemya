@@ -1,9 +1,11 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
+const BASE_URL = String(SUPABASE_URL || "").replace(/\/+$/, "");
+
 export function isConfigured() {
   return (
-    SUPABASE_URL &&
-    !SUPABASE_URL.includes("YOUR-PROJECT") &&
+    BASE_URL &&
+    !BASE_URL.includes("YOUR-PROJECT") &&
     SUPABASE_ANON_KEY &&
     !SUPABASE_ANON_KEY.includes("YOUR-ANON-KEY")
   );
@@ -24,8 +26,20 @@ function humanizeError(err, status) {
   return raw || "Неизвестная ошибка.";
 }
 
+async function parseErrorMessage(res) {
+  const text = await res.text();
+  if (!text) return "";
+  try {
+    const parsed = JSON.parse(text);
+    return parsed.message || parsed.error || text;
+  } catch {
+    return text;
+  }
+}
+
 export async function sbRest(path, { method = "GET", body, prefer } = {}) {
   if (!isConfigured()) throw new Error("Supabase не настроен в js/config.js.");
+  const cleanPath = String(path || "").replace(/^\/+/, "");
   const headers = {
     apikey: SUPABASE_ANON_KEY,
     Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
@@ -35,7 +49,7 @@ export async function sbRest(path, { method = "GET", body, prefer } = {}) {
 
   let res;
   try {
-    res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    res = await fetch(`${BASE_URL}/rest/v1/${cleanPath}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -60,7 +74,7 @@ export async function sbRpc(fnName, params = {}) {
   if (!isConfigured()) throw new Error("Supabase не настроен в js/config.js.");
   let res;
   try {
-    res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+    res = await fetch(`${BASE_URL}/rest/v1/rpc/${fnName}`, {
       method: "POST",
       headers: {
         apikey: SUPABASE_ANON_KEY,
@@ -93,7 +107,7 @@ export async function uploadAvatarFile(catwarId, file) {
 
   let res;
   try {
-    res = await fetch(`${SUPABASE_URL}/storage/v1/object/avatars/${objectPath}`, {
+    res = await fetch(`${BASE_URL}/storage/v1/object/avatars/${objectPath}`, {
       method: "POST",
       headers: {
         apikey: SUPABASE_ANON_KEY,
@@ -107,8 +121,15 @@ export async function uploadAvatarFile(catwarId, file) {
     throw new Error(humanizeError(e));
   }
 
-  if (!res.ok) throw new Error("Не удалось загрузить аватар в хранилище.");
-  return `${SUPABASE_URL}/storage/v1/object/public/avatars/${objectPath}`;
+  if (!res.ok) {
+    const details = await parseErrorMessage(res);
+    throw new Error(
+      details
+        ? `Не удалось загрузить аватар в хранилище (${res.status}): ${details}`
+        : `Не удалось загрузить аватар в хранилище (${res.status}).`
+    );
+  }
+  return `${BASE_URL}/storage/v1/object/public/avatars/${objectPath}`;
 }
 
 export function esc(val) {
