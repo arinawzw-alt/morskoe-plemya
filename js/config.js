@@ -22,6 +22,11 @@ export function clearSession() {
   localStorage.removeItem(SESSION_KEY);
 }
 
+export function formatRoleLabel(role) {
+  if (!role || role === "player" || role === "моряк") return "моряк";
+  return role;
+}
+
 export function isStaff(user) {
   return Boolean(user && !user.is_banned && STAFF_ROLES.has(user.role));
 }
