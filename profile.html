@@ -14,9 +14,11 @@
     .picker-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
     .picker-box { padding: 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.88rem; }
     .check-list { display: grid; gap: 6px; margin-top: 8px; }
-    .check-list label, .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
+    .check-list label { display: flex; justify-content: flex-start; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; text-align: left; }
+    .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
     .check-list input[type="checkbox"] { width: auto; margin: 0; }
     .team-row select { max-width: 148px; padding: 4px 7px; border-radius: 10px; }
+    #youth-bingo-check { width: auto; margin: 0; }
     .theme-hero-card {
       width: 100%; text-align: left; padding: 16px 18px; border-radius: 18px;
       border: 1.5px solid var(--accent); background: var(--surface-strong); color: var(--ink);
@@ -176,7 +178,7 @@
           <div class="picker-box">
             <strong>Остров Юности</strong>
             <div class="check-list" id="youth-squads-list"></div>
-            <label style="display:flex;gap:7px;align-items:center;margin-top:8px;cursor:pointer;">
+            <label style="display:flex;gap:7px;align-items:center;margin-top:8px;cursor:pointer;justify-content:flex-start;text-align:left;">
               <input type="checkbox" id="youth-bingo-check" />
               <span>Бинго выполнено</span>
             </label>
@@ -252,20 +254,29 @@
       try { return canvas.toDataURL("image/png"); } catch { return null; }
     }
 
-    function formatStatusRequest({ catwarId, themeTitle, teams, islands, youthSquads, youthBingo }) {
-      const cfg = window.StatusBoards?.config;
-      const teamMap = new Map((cfg?.teams?.items || []).map((x) => [x.id, x.label]));
-      const islandMap = new Map((cfg?.islands?.items || []).map((x) => [x.id, x.label]));
-      const teamsStr = Object.entries(teams || {})
-        .filter(([, r]) => r && String(r).toUpperCase() !== "NET")
-        .map(([id, r]) => `${teamMap.get(id) || id} - ${r}`).join(", ") || "нет";
-      const islandsStr = Object.entries(islands || {})
-        .filter(([, on]) => Boolean(on))
-        .map(([id]) => islandMap.get(id) || id).join(", ") || "нет";
+    function buildProfileRequestText(catwarId, themeTitle) {
+      const teams = [...document.querySelectorAll(".team-rank-select")]
+        .map((sel) => {
+          const val = String(sel.value || "NET").toUpperCase();
+          if (val === "NET") return null;
+          const teamName = sel.closest(".team-row")?.querySelector("span")?.textContent?.trim() || sel.dataset.team;
+          const rankName = sel.selectedOptions?.[0]?.textContent?.trim() || val;
+          return `${teamName} - ${rankName}`;
+        })
+        .filter(Boolean);
+
+      const islands = [...document.querySelectorAll(".island-cb:checked")]
+        .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
+
+      const squads = [...document.querySelectorAll(".youth-squad-cb:checked")]
+        .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
+
+      const bingo = Boolean(document.getElementById("youth-bingo-check")?.checked);
       const extra = [];
-      if (Array.isArray(youthSquads) && youthSquads.length) extra.push(`Остров Юности: ${youthSquads.join(", ")}${youthBingo ? " (бинго)" : ""}`);
-      if (themeTitle) extra.push(`Стиль: ${themeTitle}`);
-      return `Я, (${catwarId || "—"}), прошу обновить информацию в статусе. Команды: ${teamsStr}. Острова: ${islandsStr}.${extra.length ? ` (${extra.join("; ")})` : ""}`;
+      if (squads.length) extra.push(`Остров Юности: ${squads.join(", ")}${bingo ? " (бинго)" : ""}`);
+      if (themeTitle) extra.push(themeTitle);
+
+      return `Я, (${catwarId || "—"}), прошу обновить информацию в статусе. Команды: ${teams.length ? teams.join(", ") : "нет"}. Острова: ${islands.length ? islands.join(", ") : "нет"}.${extra.length ? ` (${extra.join("; ")})` : ""}`;
     }
 
     const user = requireAuth();
@@ -519,7 +530,7 @@
       const refreshPreview = async () => {
         if (!window.StatusBoards?.renderAllBoards) return;
         const sel = readPickerSelection();
-        previewText.value = formatStatusRequest({ catwarId: profile.catwar_id, themeTitle: activeTheme.title, ...sel });
+        previewText.value = buildProfileRequestText(profile.catwar_id, activeTheme.title);
         const built = await renderBoardsIntoContainers(sel, {
           teams: { wrapId: "preview-teams-wrap", metaId: "preview-teams-size" },
           youth: { wrapId: "preview-youth-wrap", metaId: "preview-youth-size" },
@@ -569,7 +580,7 @@
       document.getElementById("submit-status-request-btn").addEventListener("click", async () => {
         const msg = document.getElementById("status-request-msg");
         const selection = readPickerSelection();
-        const text = formatStatusRequest({ catwarId: profile.catwar_id, themeTitle: activeTheme.title, ...selection });
+        const text = buildProfileRequestText(profile.catwar_id, activeTheme.title);
         previewText.value = text;
         msg.textContent = "Формируем картинки и отправляем в модерку…";
 
