@@ -77,7 +77,6 @@ export function renderChrome(activePage) {
       header.innerHTML = `
         <div class="masthead">
           <div>
-            <div class="brand-kicker">Водный альманах · ${esc(formatRoleLabel(user.role))}</div>
             <div class="brand-title"><a href="./index.html">Морское племя</a></div>
           </div>
           <nav class="nav-pills">${navHtml}</nav>
