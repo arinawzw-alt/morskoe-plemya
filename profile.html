@@ -136,6 +136,7 @@
       font-weight: 600;
       color: var(--ice-accent);
       text-decoration: none;
+      white-space: nowrap;
     }
 
     .almanac-link:hover {
@@ -310,6 +311,14 @@
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
+    }
+
+    .boards-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--ice-line);
     }
 
     .boards-layout {
@@ -527,10 +536,7 @@
     <section class="almanac-card">
       <div class="section-head">
         <h2>Доски статуса</h2>
-        <div class="section-links">
-          <a class="almanac-link" href="./shop.html">Магазин →</a>
-          <button type="button" class="almanac-btn primary" id="open-status-modal-btn">Запросить статус</button>
-        </div>
+        <a class="almanac-link" href="./shop.html">Магазин →</a>
       </div>
 
       <div class="boards-layout" id="profile-boards-stack">
@@ -539,6 +545,10 @@
           <div class="board-slot" id="board-youth-wrap"></div>
           <div class="board-slot" id="board-islands-wrap"></div>
         </div>
+      </div>
+
+      <div class="boards-footer">
+        <button type="button" class="almanac-btn primary" id="open-status-modal-btn">Запросить статус</button>
       </div>
     </section>
 
