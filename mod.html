@@ -14,9 +14,11 @@
     .picker-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
     .picker-box { padding: 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.88rem; }
     .check-list { display: grid; gap: 6px; margin-top: 8px; }
-    .check-list label, .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
+    .check-list label { display: flex; justify-content: flex-start; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; text-align: left; }
+    .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
     .check-list input[type="checkbox"] { width: auto; margin: 0; }
     .team-row select { max-width: 148px; padding: 4px 7px; border-radius: 10px; }
+    #m-youth-bingo { width: auto; margin: 0; }
   </style>
 </head>
 <body>
@@ -91,7 +93,7 @@
         <div class="picker-box">
           <strong>Остров Юности</strong>
           <div class="check-list" id="m-youth-squads"></div>
-          <label style="display:flex;gap:7px;align-items:center;margin-top:8px;cursor:pointer;">
+          <label style="display:flex;gap:7px;align-items:center;margin-top:8px;cursor:pointer;justify-content:flex-start;text-align:left;">
             <input type="checkbox" id="m-youth-bingo" />
             <span>Бинго выполнено</span>
           </label>
@@ -345,6 +347,34 @@
       } catch {}
     }
 
+    function buildManualRequestText() {
+      const [themeTitle] = document.getElementById("manual-theme-select").value.split("|");
+      const playerLabel = document.getElementById("manual-player-label").value.trim() || "ID";
+
+      const teams = [...document.querySelectorAll(".m-team-sel")]
+        .map((sel) => {
+          const val = String(sel.value || "NET").toUpperCase();
+          if (val === "NET") return null;
+          const teamName = sel.closest(".team-row")?.querySelector("span")?.textContent?.trim() || sel.dataset.team;
+          const rankName = sel.selectedOptions?.[0]?.textContent?.trim() || val;
+          return `${teamName} - ${rankName}`;
+        })
+        .filter(Boolean);
+
+      const islands = [...document.querySelectorAll(".m-island-cb:checked")]
+        .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
+
+      const squads = [...document.querySelectorAll(".m-youth-cb:checked")]
+        .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
+
+      const bingo = Boolean(document.getElementById("m-youth-bingo")?.checked);
+      const extra = [];
+      if (squads.length) extra.push(`Остров Юности: ${squads.join(", ")}${bingo ? " (бинго)" : ""}`);
+      if (themeTitle) extra.push(themeTitle);
+
+      return `Я, (${playerLabel}), прошу обновить информацию в статусе. Команды: ${teams.length ? teams.join(", ") : "нет"}. Острова: ${islands.length ? islands.join(", ") : "нет"}.${extra.length ? ` (${extra.join("; ")})` : ""}`;
+    }
+
     function setupManualBuilder() {
       const modal = document.getElementById("manual-builder-modal");
       const openBtn = document.getElementById("open-manual-builder-btn");
@@ -375,17 +405,9 @@
       };
 
       const renderManual = async () => {
-        const [themeTitle, themeSuffix] = document.getElementById("manual-theme-select").value.split("|");
-        const label = document.getElementById("manual-player-label").value.trim() || "ID";
+        const [, themeSuffix] = document.getElementById("manual-theme-select").value.split("|");
         const sel = readManualSelection();
-
-        const teamsStr = Object.entries(sel.teams)
-          .filter(([, r]) => r && r !== "NET")
-          .map(([t, r]) => `${t} - ${r}`).join(", ") || "нет";
-        const islandsStr = Object.entries(sel.islands)
-          .filter(([, on]) => on).map(([id]) => id).join(", ") || "нет";
-        document.getElementById("m-request-text").value =
-          `Я, (${label}), прошу обновить информацию в статусе. Команды: ${teamsStr}. Острова: ${islandsStr}. (${themeTitle || "Стандартный"})`;
+        document.getElementById("m-request-text").value = buildManualRequestText();
 
         if (!window.StatusBoards?.renderAllBoards) return;
         const built = await window.StatusBoards.renderAllBoards(sel, { themeSuffix: themeSuffix || "" });
