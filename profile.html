@@ -11,31 +11,6 @@
   <link rel="stylesheet" href="./css/glass.css" />
   <script src="./js/status-boards.js?v=5"></script>
   <style>
-    :root {
-      --ice-bg: #eef3f6;
-      --ice-surface: rgba(255, 255, 255, 0.88);
-      --ice-mist: #e5edf2;
-      --ice-ink: #1d2b32;
-      --ice-muted: #5b6e77;
-      --ice-line: rgba(45, 76, 92, 0.16);
-      --ice-accent: #2c6278;
-      --ice-accent-soft: rgba(44, 98, 120, 0.1);
-      --ice-shadow: 0 14px 36px rgba(24, 45, 56, 0.08);
-      --font-serif: "Cormorant Garamond", Georgia, serif;
-      --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-    }
-
-    body {
-      margin: 0;
-      font-family: var(--font-sans);
-      color: var(--ice-ink);
-      background:
-        radial-gradient(circle at 12% 8%, rgba(164, 206, 222, 0.42), transparent 46%),
-        radial-gradient(circle at 88% 18%, rgba(196, 217, 226, 0.45), transparent 50%),
-        linear-gradient(180deg, #f5f8fa 0%, var(--ice-bg) 100%);
-      min-height: 100vh;
-    }
-
     .shell {
       max-width: 1040px;
       margin: 0 auto;
@@ -46,15 +21,6 @@
       display: grid;
       gap: 18px;
       margin-top: 18px;
-    }
-
-    .almanac-card {
-      background: var(--ice-surface);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--ice-line);
-      border-radius: 22px;
-      padding: 22px 24px;
-      box-shadow: var(--ice-shadow);
     }
 
     .profile-head,
@@ -78,7 +44,7 @@
 
     .profile-title-group h1 {
       margin: 0;
-      font-family: var(--font-serif);
+      font-family: var(--font-serif, "Cormorant Garamond", Georgia, serif);
       font-size: clamp(1.85rem, 3vw, 2.35rem);
       font-weight: 600;
       line-height: 1.05;
@@ -93,40 +59,12 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--ice-accent);
-      background: var(--ice-accent-soft);
+      color: var(--accent, #2c6278);
+      background: rgba(44, 98, 120, 0.1);
       border: 1px solid rgba(44, 98, 120, 0.24);
     }
 
     .staff-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-    .almanac-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--ice-line);
-      background: #ffffff;
-      color: var(--ice-ink);
-      font: 600 0.86rem/1 var(--font-sans);
-      text-decoration: none;
-      cursor: pointer;
-    }
-
-    .almanac-btn.primary {
-      background: var(--ice-accent);
-      border-color: var(--ice-accent);
-      color: #ffffff;
-    }
-
-    .almanac-link {
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--ice-accent);
-      text-decoration: none;
-      white-space: nowrap;
-    }
 
     .profile-grid {
       display: grid;
@@ -146,14 +84,14 @@
       aspect-ratio: 2 / 3;
       border-radius: 18px;
       overflow: hidden;
-      border: 1px solid var(--ice-line);
-      background: var(--ice-mist);
+      border: 1px solid var(--line, rgba(45, 76, 92, 0.16));
+      background: var(--mist, #e5edf2);
       display: grid;
       place-items: center;
     }
 
     .avatar-frame img { width: 100%; height: 100%; object-fit: cover; display: none; }
-    .avatar-placeholder { padding: 12px; text-align: center; font-size: 0.84rem; color: var(--ice-muted); }
+    .avatar-placeholder { padding: 12px; text-align: center; font-size: 0.84rem; color: var(--muted, #5b6e77); }
     .avatar-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 
     .inline-fields { display: grid; gap: 12px; }
@@ -165,8 +103,8 @@
       align-items: center;
       padding: 11px 14px;
       border-radius: 16px;
-      background: var(--ice-mist);
-      border: 1px solid var(--ice-line);
+      background: var(--mist, #e5edf2);
+      border: 1px solid var(--line, rgba(45, 76, 92, 0.16));
       font-size: 0.92rem;
     }
 
@@ -178,7 +116,7 @@
       padding: 10px 14px;
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.72);
-      border: 1px solid var(--ice-line);
+      border: 1px solid var(--line, rgba(45, 76, 92, 0.16));
     }
 
     @media (max-width: 640px) {
@@ -190,17 +128,17 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--ice-muted);
+      color: var(--muted, #5b6e77);
     }
 
     .field-row input, textarea {
       width: 100%;
       box-sizing: border-box;
-      border: 1px solid var(--ice-line);
+      border: 1px solid var(--line, rgba(45, 76, 92, 0.16));
       border-radius: 12px;
       padding: 8px 11px;
       background: #ffffff;
-      color: var(--ice-ink);
+      color: var(--ink, #1d2b32);
       font: inherit;
       font-size: 0.92rem;
     }
@@ -209,14 +147,14 @@
       padding: 14px 16px;
       border-radius: 18px;
       background: rgba(255, 255, 255, 0.78);
-      border: 1px solid var(--ice-line);
+      border: 1px solid var(--line, rgba(45, 76, 92, 0.16));
       display: grid;
       gap: 9px;
     }
 
     .quote-text {
       margin: 0;
-      font-family: var(--font-serif);
+      font-family: var(--font-serif, "Cormorant Garamond", Georgia, serif);
       font-size: 1.32rem;
       font-style: italic;
     }
@@ -234,7 +172,7 @@
 
     .section-head h2 {
       margin: 0;
-      font-family: var(--font-serif);
+      font-family: var(--font-serif, "Cormorant Garamond", Georgia, serif);
       font-size: 1.55rem;
       font-weight: 600;
     }
@@ -244,7 +182,7 @@
       justify-content: flex-end;
       margin-top: 14px;
       padding-top: 12px;
-      border-top: 1px solid var(--ice-line);
+      border-top: 1px solid var(--line, rgba(45, 76, 92, 0.16));
     }
 
     .boards-layout { display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -266,11 +204,11 @@
       padding: 10px 12px;
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.78);
-      border: 1px solid var(--ice-line);
+      border: 1px solid var(--line, rgba(45, 76, 92, 0.16));
     }
 
     .shelf-item img { width: 44px; height: 44px; object-fit: contain; flex: 0 0 44px; }
-    .status-note { font-size: 0.84rem; color: var(--ice-muted); min-height: 1.1em; }
+    .status-note { font-size: 0.84rem; color: var(--muted, #5b6e77); min-height: 1.1em; }
 
     .status-modal-backdrop {
       position: fixed;
@@ -294,8 +232,7 @@
       background: #f7fafb;
       border-radius: 22px;
       padding: 20px 22px;
-      border: 1px solid var(--ice-line);
-      box-shadow: var(--ice-shadow);
+      border: 1px solid var(--line, rgba(45, 76, 92, 0.16));
     }
 
     .theme-hero-card {
@@ -303,7 +240,7 @@
       text-align: left;
       padding: 16px 18px;
       border-radius: 18px;
-      border: 1.5px solid var(--ice-accent);
+      border: 1.5px solid var(--accent, #2c6278);
       background: #ffffff;
       cursor: pointer;
       display: flex;
@@ -319,7 +256,7 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--ice-muted);
+      color: var(--muted, #5b6e77);
     }
 
     .theme-grid {
@@ -332,23 +269,21 @@
       padding: 12px 14px;
       border-radius: 16px;
       background: #ffffff;
-      border: 1px solid var(--ice-line);
+      border: 1px solid var(--line, rgba(45, 76, 92, 0.16));
       display: grid;
       gap: 6px;
     }
 
-    .theme-card button {
-      margin-top: 4px;
-    }
+    .theme-card button { margin-top: 4px; }
 
     .picker-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
-    .picker-box { padding: 12px; border-radius: 16px; background: #ffffff; border: 1px solid var(--ice-line); font-size: 0.88rem; }
+    .picker-box { padding: 12px; border-radius: 16px; background: #ffffff; border: 1px solid var(--line, rgba(45, 76, 92, 0.16)); font-size: 0.88rem; }
     .check-list { display: grid; gap: 6px; margin-top: 8px; }
     .check-list label, .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
     .check-list input[type="checkbox"] { width: auto; margin: 0; }
-    .team-row select { max-width: 148px; padding: 4px 7px; border-radius: 10px; border: 1px solid var(--ice-line); }
+    .team-row select { max-width: 148px; padding: 4px 7px; border-radius: 10px; border: 1px solid var(--line, rgba(45, 76, 92, 0.16)); }
     .boards-stack { display: grid; gap: 10px; margin-top: 12px; }
-    .board-card { padding: 10px 12px; border-radius: 16px; background: #ffffff; border: 1px solid var(--ice-line); }
+    .board-card { padding: 10px 12px; border-radius: 16px; background: #ffffff; border: 1px solid var(--line, rgba(45, 76, 92, 0.16)); }
     .board-card-head { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
     .board-preview-wrap img, .board-preview-wrap canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 10px; }
   </style>
@@ -358,15 +293,15 @@
     <header id="site-header"></header>
 
     <main>
-      <section class="almanac-card">
+      <section class="card">
         <div class="profile-head">
           <div class="profile-title-group">
             <h1>Профиль игрока</h1>
             <span class="role-pill" id="p-role-badge">МОРЯК</span>
           </div>
           <div class="staff-actions">
-            <a class="almanac-btn" id="btn-moderation" href="./mod.html" style="display:none;">Модерка</a>
-            <a class="almanac-btn" id="btn-editor" href="./editor.html" style="display:none;">Редакторка</a>
+            <a class="btn btn-ghost" id="btn-moderation" href="./mod.html" style="display:none;">Модерка</a>
+            <a class="btn btn-ghost" id="btn-editor" href="./editor.html" style="display:none;">Редакторка</a>
           </div>
         </div>
 
@@ -378,8 +313,8 @@
             </div>
             <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
             <div class="avatar-actions">
-              <button type="button" class="almanac-btn" id="choose-avatar-btn">Файл</button>
-              <button type="button" class="almanac-btn primary" id="send-avatar-btn">Загрузить</button>
+              <button type="button" class="btn btn-ghost" id="choose-avatar-btn">Файл</button>
+              <button type="button" class="btn" id="send-avatar-btn">Загрузить</button>
             </div>
             <div class="status-note" id="avatar-status"></div>
           </div>
@@ -393,7 +328,7 @@
             <div class="field-row">
               <label class="field-label" for="profile-name">ИМЯ</label>
               <input id="profile-name" type="text" autocomplete="off" />
-              <button type="button" class="almanac-btn primary" id="save-name-btn">Сохранить</button>
+              <button type="button" class="btn" id="save-name-btn">Сохранить</button>
             </div>
             <div class="status-note" id="name-status"></div>
 
@@ -405,7 +340,7 @@
               <blockquote class="quote-text" id="p-quote-approved">«Соль, жемчуг и тихий прибой.»</blockquote>
               <div class="quote-form-row">
                 <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Новая цитата..."></textarea>
-                <button type="button" class="almanac-btn primary" id="send-quote-btn">Сохранить цитату</button>
+                <button type="button" class="btn" id="send-quote-btn">Сохранить цитату</button>
               </div>
               <div class="status-note" id="quote-status-msg"></div>
             </div>
@@ -413,10 +348,10 @@
         </div>
       </section>
 
-      <section class="almanac-card">
+      <section class="card">
         <div class="section-head">
           <h2>Доски статуса</h2>
-          <a class="almanac-link" href="./shop.html">Магазин →</a>
+          <a class="link" href="./shop.html">Магазин →</a>
         </div>
         <div class="boards-layout" id="profile-boards-stack">
           <div class="board-slot" id="board-teams-wrap"></div>
@@ -426,14 +361,14 @@
           </div>
         </div>
         <div class="boards-footer">
-          <button type="button" class="almanac-btn primary" id="open-status-modal-btn">Запросить статус</button>
+          <button type="button" class="btn" id="open-status-modal-btn">Запросить статус</button>
         </div>
       </section>
 
-      <section class="almanac-card">
+      <section class="card">
         <div class="section-head">
           <h2>Полка медалей</h2>
-          <a class="almanac-link" href="./medals.html">Медали →</a>
+          <a class="link" href="./medals.html">Медали →</a>
         </div>
         <div id="profile-medals-shelf" class="shelf-grid">
           <div class="shelf-item status-note">Выданных медалей пока нет.</div>
@@ -448,16 +383,16 @@
     <div class="status-modal" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
       <div class="section-head" style="margin-bottom:4px;">
         <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="almanac-btn" id="back-to-themes-btn" style="display:none;">← Назад</button>
-          <h3 id="status-modal-title" style="margin:0;font-family:var(--font-serif);font-size:1.5rem;">Выбор дизайна досок</h3>
+          <button type="button" class="btn btn-ghost" id="back-to-themes-btn" style="display:none;">← Назад</button>
+          <h3 id="status-modal-title" style="margin:0;font-family:var(--font-serif, Georgia, serif);font-size:1.5rem;">Выбор дизайна досок</h3>
         </div>
-        <button type="button" class="almanac-btn" id="close-status-modal-btn">Закрыть</button>
+        <button type="button" class="btn btn-ghost" id="close-status-modal-btn">Закрыть</button>
       </div>
 
       <div id="status-step-themes">
         <button type="button" class="theme-hero-card" id="pick-standard-theme-btn">
           <div>
-            <div style="font-family:var(--font-serif);font-size:1.35rem;font-weight:600;">Стандартный дизайн</div>
+            <div style="font-family:var(--font-serif, Georgia, serif);font-size:1.35rem;font-weight:600;">Стандартный дизайн</div>
             <div class="status-note">Базовые слои DOSKA_KOMANDY, DOSKA_OYu и DOSKA_OSTROVA</div>
           </div>
           <span class="role-pill">ПО УМОЛЧАНИЮ</span>
@@ -518,8 +453,8 @@
 
         <div class="section-head" style="margin-top:12px;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="almanac-btn primary" id="submit-status-request-btn">Собрать PNG</button>
-            <button type="button" class="almanac-btn" id="copy-status-request-btn">Скопировать текст</button>
+            <button type="button" class="btn" id="submit-status-request-btn">Собрать PNG</button>
+            <button type="button" class="btn btn-ghost" id="copy-status-request-btn">Скопировать текст</button>
           </div>
           <span class="status-note" id="status-request-msg"></span>
         </div>
@@ -633,10 +568,10 @@
 
     async function loadBoardThemes(profileId) {
       const [items, approvedReqs] = await Promise.all([
-        sbRest("shop_items?kind=eq.board&archived=eq.false&order=title.asc").catch(() => []),
-        sbRest(`requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=item_id`).catch(() => []),
+        sbRest("shop_items?category=eq.board&is_archived=eq.false&order=title.asc").catch(() => []),
+        sbRest(`requests?user_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=target_id`).catch(() => []),
       ]);
-      const ownedIds = new Set((approvedReqs || []).map((r) => String(r.item_id)));
+      const ownedIds = new Set((approvedReqs || []).map((r) => String(r.target_id)));
       const boardItems = Array.isArray(items) ? items : [];
       const owned = boardItems.filter((it) => ownedIds.has(String(it.id)));
       const shop = boardItems.filter((it) => !ownedIds.has(String(it.id)));
@@ -647,7 +582,7 @@
             <div class="theme-card">
               <strong>${esc(it.title)}</strong>
               <span class="status-note">Куплено</span>
-              <button type="button" class="almanac-btn primary pick-owned-theme" data-title="${esc(it.title)}" data-suffix="${esc(it.season_id || "")}">Выбрать</button>
+              <button type="button" class="btn pick-owned-theme" data-title="${esc(it.title)}" data-suffix="${esc(it.season || "")}">Выбрать</button>
             </div>
           `).join("")
         : `<div class="theme-card status-note">Купленных досок пока нет.</div>`;
@@ -657,14 +592,14 @@
         ? shop.map((it) => `
             <div class="theme-card">
               <strong>${esc(it.title)}</strong>
-              <span class="status-note">${esc(it.price_pearls)} жемчужин</span>
-              <a class="almanac-btn" href="./shop.html">В магазин</a>
+              <span class="status-note">${esc(it.price)} жемчужин</span>
+              <a class="btn btn-ghost" href="./shop.html">В магазин</a>
             </div>
           `).join("")
         : `<div class="theme-card status-note">Новых досок в магазине пока нет.</div>`;
     }
 
-    async function initProfile(currentUser) {
+    function initProfile(currentUser) {
       applyRoleButtons(currentUser);
       document.getElementById("profile-name").value = currentUser.nickname || "";
       document.getElementById("p-cwid").textContent = currentUser.catwar_id ? `#${currentUser.catwar_id}` : "—";
@@ -680,16 +615,8 @@
         document.getElementById("avatar-placeholder").style.display = "none";
       }
 
-      await Promise.all([loadMedalsShelf(currentUser.id), loadBoardThemes(currentUser.id)]);
-
       const emptySel = { youthSquads: [], youthBingo: false, teams: {}, islands: {} };
-      if (buildPickerControls(emptySel)) {
-        await renderBoardsIntoContainers(emptySel, {
-          teams: { wrapId: "board-teams-wrap" },
-          youth: { wrapId: "board-youth-wrap" },
-          islands: { wrapId: "board-islands-wrap" },
-        }, { emptyWhenEmpty: true });
-      }
+      buildPickerControls(emptySel);
 
       document.getElementById("save-name-btn").addEventListener("click", async () => {
         const statusEl = document.getElementById("name-status");
@@ -826,6 +753,9 @@
           ? `Не собрались: ${broken.join(", ")}`
           : "PNG собраны в превью (для отправки в БД нужна таблица/RPC заявок на доски).";
       });
+
+      loadMedalsShelf(currentUser.id).catch(() => {});
+      loadBoardThemes(currentUser.id).catch(() => {});
     }
   </script>
 </body>
