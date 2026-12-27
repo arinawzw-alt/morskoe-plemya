@@ -18,166 +18,66 @@
           <span class="badge badge-aqua">CMS</span>
         </div>
 
-        <div class="tabs" role="tablist">
-          <button type="button" class="tab-btn is-active" data-tab="shop">Магазин и сезоны</button>
-          <button type="button" class="tab-btn" data-tab="profiles">
-            Профили <span class="mono" id="tab-pending-count">(0)</span>
-          </button>
-        </div>
-
-        <!-- Раздел: Магазин и сезоны -->
-        <div id="panel-shop" class="tab-panel">
-          <form id="season-form" class="drawer" style="display:grid;gap:12px;">
-            <div>
-              <label for="season-title">Новый сезон</label>
-              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-                <input id="season-title" type="text" placeholder="Например: Зимний отлив" style="flex:1 1 260px;" />
-                <button type="submit" class="btn btn-primary">Создать сезон</button>
-              </div>
-            </div>
-            <div class="status-note" id="season-status"></div>
-          </form>
-
-          <form id="item-form" class="drawer" style="display:grid;gap:14px;">
-            <div class="grid-3">
-              <div>
-                <label for="item-title">Название</label>
-                <input id="item-title" type="text" placeholder="Название товара" required />
-              </div>
-              <div>
-                <label for="item-type">Тип</label>
-                <select id="item-type">
-                  <option value="board">board</option>
-                  <option value="frame">frame</option>
-                  <option value="badge">badge</option>
-                  <option value="effect">effect</option>
-                </select>
-              </div>
-              <div>
-                <label for="item-price">Цена</label>
-                <input id="item-price" type="number" min="0" value="10" required />
-              </div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
-              <button type="submit" class="btn btn-primary">Добавить товар</button>
-              <span class="status-note" id="item-status"></span>
-            </div>
-          </form>
-        </div>
-
-        <!-- Раздел: Профили -->
-        <div id="panel-profiles" class="tab-panel" style="display:none;">
-          <div class="drawer" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-            <div>
-              <h2 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;margin:0 0 4px;">
-                Заявки на смену данных профиля
-              </h2>
-              <div class="status-note" id="profiles-summary">
-                Проверка имени, аватарки и цитаты участников.
-              </div>
-            </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-ghost" id="reload-reviews-btn">Обновить очередь</button>
-              <button type="button" class="btn btn-aqua" id="open-reviews-modal-btn">
-                Открыть очередь заявок
-              </button>
+        <form id="season-form" class="drawer" style="display:grid;gap:12px;">
+          <div>
+            <label for="season-title">Новый сезон</label>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <input id="season-title" type="text" placeholder="Например: Зимний отлив" style="flex:1 1 260px;" />
+              <button type="submit" class="btn btn-primary">Создать сезон</button>
             </div>
           </div>
-          <div class="notice-banner" id="profiles-inline-note" style="display:none;"></div>
-        </div>
+          <div class="status-note" id="season-status"></div>
+        </form>
+
+        <form id="item-form" class="drawer" style="display:grid;gap:14px;">
+          <div class="grid-3">
+            <div>
+              <label for="item-title">Название</label>
+              <input id="item-title" type="text" placeholder="Название товара" required />
+            </div>
+            <div>
+              <label for="item-type">Тип</label>
+              <select id="item-type">
+                <option value="board">board</option>
+                <option value="frame">frame</option>
+                <option value="badge">badge</option>
+                <option value="effect">effect</option>
+              </select>
+            </div>
+            <div>
+              <label for="item-price">Цена</label>
+              <input id="item-price" type="number" min="0" value="10" required />
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+            <button type="submit" class="btn btn-primary">Добавить товар</button>
+            <span class="status-note" id="item-status"></span>
+          </div>
+        </form>
       </section>
     </main>
     <footer id="site-footer"></footer>
   </div>
 
-  <!-- Модальное окно очереди заявок -->
-  <div class="modal-backdrop" id="reviews-modal" aria-hidden="true">
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="reviews-modal-title">
-      <div class="section-head">
-        <h2 id="reviews-modal-title">Очередь заявок на смену профиля</h2>
-        <button type="button" class="btn btn-ghost btn-sm" id="close-reviews-modal-btn">Закрыть</button>
-      </div>
-      <div class="status-note" id="reviews-modal-status" style="margin-bottom:12px;">Загрузка…</div>
-      <div id="reviews-queue-list" style="display:grid;gap:14px;"></div>
-    </div>
-  </div>
-
   <script type="module">
     import { requireAuth, renderChrome } from "./js/guard.js";
-    import { sbRest, esc } from "./js/db.js";
+    import { sbRest } from "./js/db.js";
 
     const user = requireAuth();
-    let pendingProfiles = [];
-
     if (user) {
       renderChrome("editor.html");
-      setupTabs();
-      setupModal();
-      setupForms();
-      loadPendingCount();
-    }
 
-    function setupTabs() {
-      const buttons = document.querySelectorAll(".tab-btn");
-      buttons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const tab = btn.dataset.tab;
-          buttons.forEach((b) => b.classList.toggle("is-active", b === btn));
-          document.getElementById("panel-shop").style.display = tab === "shop" ? "" : "none";
-          document.getElementById("panel-profiles").style.display = tab === "profiles" ? "" : "none";
-          if (tab === "profiles") loadPendingCount();
-        });
-      });
-    }
-
-    function setupModal() {
-      const backdrop = document.getElementById("reviews-modal");
-      const openBtn = document.getElementById("open-reviews-modal-btn");
-      const closeBtn = document.getElementById("close-reviews-modal-btn");
-      const reloadBtn = document.getElementById("reload-reviews-btn");
-
-      openBtn.addEventListener("click", async () => {
-        backdrop.classList.add("is-open");
-        backdrop.setAttribute("aria-hidden", "false");
-        await loadPendingQueue();
-      });
-
-      reloadBtn.addEventListener("click", async () => {
-        await loadPendingQueue();
-        const note = document.getElementById("profiles-inline-note");
-        note.style.display = "block";
-        note.className = "notice-banner";
-        note.textContent = `В очереди заявок: ${pendingProfiles.length}.`;
-      });
-
-      function closeModal() {
-        backdrop.classList.remove("is-open");
-        backdrop.setAttribute("aria-hidden", "true");
-      }
-
-      closeBtn.addEventListener("click", closeModal);
-      backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) closeModal();
-      });
-    }
-
-    function setupForms() {
       document.getElementById("season-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const statusEl = document.getElementById("season-status");
         const title = document.getElementById("season-title").value.trim();
-        if (!title) {
-          statusEl.textContent = "Введите название сезона.";
-          return;
-        }
+        if (!title) { statusEl.textContent = "Введите название сезона."; return; }
         statusEl.textContent = "Сохраняем…";
         try {
           await sbRest("seasons", { method: "POST", body: { title } });
           document.getElementById("season-title").value = "";
           statusEl.textContent = "Сезон создан.";
-        } catch (err) {
-          statusEl.textContent = `Ошибка: ${err.message}`;
-        }
+        } catch (err) { statusEl.textContent = `Ошибка: ${err.message}`; }
       });
 
       document.getElementById("item-form").addEventListener("submit", async (e) => {
@@ -186,151 +86,14 @@
         const title = document.getElementById("item-title").value.trim();
         const type = document.getElementById("item-type").value;
         const price = Number(document.getElementById("item-price").value || 0);
-        if (!title) {
-          statusEl.textContent = "Введите название товара.";
-          return;
-        }
+        if (!title) { statusEl.textContent = "Введите название товара."; return; }
         statusEl.textContent = "Добавляем…";
         try {
           await sbRest("shop_items", { method: "POST", body: { title, type, price } });
           document.getElementById("item-title").value = "";
           statusEl.textContent = "Товар добавлен.";
-        } catch (err) {
-          statusEl.textContent = `Ошибка: ${err.message}`;
-        }
+        } catch (err) { statusEl.textContent = `Ошибка: ${err.message}`; }
       });
-    }
-
-    async function fetchPendingProfiles() {
-      const rows = await sbRest(
-        "profiles?profile_review_status=eq.pending&select=id,catwar_id,nickname,avatar_url,quote,pending_nickname,pending_avatar_url,pending_quote,profile_review_status&order=nickname.asc"
-      );
-      return Array.isArray(rows) ? rows : [];
-    }
-
-    async function loadPendingCount() {
-      try {
-        pendingProfiles = await fetchPendingProfiles();
-        document.getElementById("tab-pending-count").textContent = `(${pendingProfiles.length})`;
-        document.getElementById("profiles-summary").textContent = pendingProfiles.length
-          ? `Ожидают проверки: ${pendingProfiles.length}`
-          : "Новых заявок на смену данных нет.";
-      } catch (err) {
-        document.getElementById("profiles-summary").textContent = `Не удалось загрузить очередь: ${err.message}`;
-      }
-    }
-
-    async function loadPendingQueue() {
-      const listEl = document.getElementById("reviews-queue-list");
-      const statusEl = document.getElementById("reviews-modal-status");
-      statusEl.textContent = "Загружаем заявки…";
-      listEl.innerHTML = "";
-
-      try {
-        pendingProfiles = await fetchPendingProfiles();
-        document.getElementById("tab-pending-count").textContent = `(${pendingProfiles.length})`;
-        document.getElementById("profiles-summary").textContent = pendingProfiles.length
-          ? `Ожидают проверки: ${pendingProfiles.length}`
-          : "Новых заявок на смену данных нет.";
-
-        if (!pendingProfiles.length) {
-          statusEl.textContent = "Очередь пуста.";
-          return;
-        }
-
-        statusEl.textContent = `Заявок в очереди: ${pendingProfiles.length}`;
-        listEl.innerHTML = pendingProfiles.map((p) => {
-          const oldAvatar = p.avatar_url
-            ? `<img src="${esc(p.avatar_url)}" alt="" style="width:72px;height:108px;object-fit:cover;border-radius:12px;" />`
-            : `<div class="art-slot" style="width:72px;height:108px;">Нет</div>`;
-          const newAvatar = p.pending_avatar_url
-            ? `<img src="${esc(p.pending_avatar_url)}" alt="" style="width:72px;height:108px;object-fit:cover;border-radius:12px;" />`
-            : `<div class="art-slot" style="width:72px;height:108px;">Нет</div>`;
-
-          return `
-            <article class="drawer" data-profile-id="${esc(p.id)}" style="margin:0;display:grid;gap:12px;">
-              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-                <div>
-                  <strong>${esc(p.nickname || "Без имени")}</strong>
-                  <span class="mono muted">#${esc(p.catwar_id || "—")}</span>
-                </div>
-                <span class="badge badge-warn">На проверке</span>
-              </div>
-
-              <div class="grid-2" style="gap:14px;">
-                <div class="surface-card" style="margin:0;padding:14px;border-radius:18px;">
-                  <div class="mono muted" style="font-size:10px;text-transform:uppercase;margin-bottom:8px;">Текущее</div>
-                  <div style="display:flex;gap:12px;align-items:flex-start;">
-                    ${oldAvatar}
-                    <div style="display:grid;gap:4px;min-width:0;">
-                      <div><strong>Имя:</strong> ${esc(p.nickname || "—")}</div>
-                      <div class="muted" style="font-style:italic;">${p.quote ? `«${esc(p.quote)}»` : "Без цитаты"}</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="surface-card" style="margin:0;padding:14px;border-radius:18px;border-color:var(--accent);">
-                  <div class="mono" style="font-size:10px;text-transform:uppercase;color:var(--accent);margin-bottom:8px;">Запрос</div>
-                  <div style="display:flex;gap:12px;align-items:flex-start;">
-                    ${newAvatar}
-                    <div style="display:grid;gap:4px;min-width:0;">
-                      <div><strong>Имя:</strong> ${esc(p.pending_nickname || p.nickname || "—")}</div>
-                      <div style="font-style:italic;">${p.pending_quote ? `«${esc(p.pending_quote)}»` : "Без цитаты"}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
-                <button type="button" class="btn btn-ghost btn-sm" data-action="reject" data-id="${esc(p.id)}">Отклонить</button>
-                <button type="button" class="btn btn-primary btn-sm" data-action="approve" data-id="${esc(p.id)}">Одобрить</button>
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        listEl.querySelectorAll("button[data-action]").forEach((btn) => {
-          btn.addEventListener("click", () => handleReviewAction(btn.dataset.id, btn.dataset.action));
-        });
-      } catch (err) {
-        statusEl.textContent = `Ошибка загрузки: ${err.message}`;
-      }
-    }
-
-    async function handleReviewAction(profileId, action) {
-      const target = pendingProfiles.find((p) => String(p.id) === String(profileId));
-      if (!target) return;
-
-      const statusEl = document.getElementById("reviews-modal-status");
-      statusEl.textContent = action === "approve" ? "Одобряем заявку…" : "Отклоняем заявку…";
-
-      const patchBody = action === "approve"
-        ? {
-            nickname: target.pending_nickname ?? target.nickname,
-            avatar_url: target.pending_avatar_url ?? target.avatar_url,
-            quote: target.pending_quote ?? target.quote,
-            quote_status: "approved",
-            pending_nickname: null,
-            pending_avatar_url: null,
-            pending_quote: null,
-            profile_review_status: "approved",
-          }
-        : {
-            pending_nickname: null,
-            pending_avatar_url: null,
-            pending_quote: null,
-            profile_review_status: "rejected",
-          };
-
-      try {
-        await sbRest(`profiles?id=eq.${encodeURIComponent(profileId)}`, {
-          method: "PATCH",
-          body: patchBody,
-        });
-        await loadPendingQueue();
-      } catch (err) {
-        statusEl.textContent = `Ошибка сохранения: ${err.message}`;
-      }
     }
   </script>
 </body>
