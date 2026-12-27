@@ -23,6 +23,15 @@
       margin-top: 18px;
     }
 
+    .profile-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line, rgba(45, 76, 92, 0.16));
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: 0 14px 36px rgba(24, 45, 56, 0.08);
+    }
+
     .profile-head,
     .quote-head,
     .section-head {
@@ -293,7 +302,7 @@
     <header id="site-header"></header>
 
     <main>
-      <section class="card">
+      <section class="profile-card">
         <div class="profile-head">
           <div class="profile-title-group">
             <h1>Профиль игрока</h1>
@@ -348,7 +357,7 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="profile-card">
         <div class="section-head">
           <h2>Доски статуса</h2>
           <a class="link" href="./shop.html">Магазин →</a>
@@ -365,7 +374,7 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="profile-card">
         <div class="section-head">
           <h2>Полка медалей</h2>
           <a class="link" href="./medals.html">Медали →</a>
@@ -475,6 +484,11 @@
       moderator: "МОДЕРАТОР",
       player: "МОРЯК",
       "моряк": "МОРЯК",
+    };
+    const QUOTE_LABELS = {
+      approved: "УТВЕРЖДЕНА",
+      pending: "НА ПРОВЕРКЕ",
+      rejected: "ОТКЛОНЕНА",
     };
 
     const user = requireAuth();
@@ -604,7 +618,8 @@
       document.getElementById("profile-name").value = currentUser.nickname || "";
       document.getElementById("p-cwid").textContent = currentUser.catwar_id ? `#${currentUser.catwar_id}` : "—";
       document.getElementById("p-pearls").textContent = String(Number(currentUser.pearls ?? 0));
-      document.getElementById("p-quote-status").textContent = String(currentUser.quote_status || "approved").toUpperCase();
+      const qStatus = String(currentUser.quote_status || "approved").toLowerCase();
+      document.getElementById("p-quote-status").textContent = QUOTE_LABELS[qStatus] || qStatus.toUpperCase();
       if (currentUser.quote) {
         document.getElementById("p-quote-approved").textContent = `«${currentUser.quote}»`;
       }
@@ -643,7 +658,7 @@
           currentUser.quote_status = "pending";
           setSession(currentUser);
           document.getElementById("p-quote-approved").textContent = `«${quote}»`;
-          document.getElementById("p-quote-status").textContent = "PENDING";
+          document.getElementById("p-quote-status").textContent = QUOTE_LABELS.pending;
           statusEl.textContent = "Цитата отправлена на проверку.";
         } catch (err) {
           statusEl.textContent = err.message;
