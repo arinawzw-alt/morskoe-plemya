@@ -60,9 +60,7 @@
       const withProto = /^https?:\/\//i.test(val) ? val : `https://vk.com/${val.replace(/^@/, "")}`;
       try {
         const url = new URL(withProto);
-        if (!/(^|\.)vk\.com$/i.test(url.hostname) && !/(^|\.)vk\.ru$/i.test(url.hostname)) {
-          return "";
-        }
+        if (!/(^|\.)vk\.com$/i.test(url.hostname) && !/(^|\.)vk\.ru$/i.test(url.hostname)) return "";
         return url.toString();
       } catch {
         return "";
