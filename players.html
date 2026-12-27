@@ -54,6 +54,21 @@
       "моряк": "role-player",
     };
 
+    function normalizeVkUrl(raw) {
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      const withProto = /^https?:\/\//i.test(val) ? val : `https://vk.com/${val.replace(/^@/, "")}`;
+      try {
+        const url = new URL(withProto);
+        if (!/(^|\.)vk\.com$/i.test(url.hostname) && !/(^|\.)vk\.ru$/i.test(url.hostname)) {
+          return "";
+        }
+        return url.toString();
+      } catch {
+        return "";
+      }
+    }
+
     const user = requireAuth();
     let allPlayers = [];
     if (user) {
@@ -68,7 +83,11 @@
       const countEl = document.getElementById("players-count");
       const q = document.getElementById("players-search").value.trim().toLowerCase();
       const filtered = q
-        ? allPlayers.filter((p) => String(p.nickname || "").toLowerCase().includes(q) || String(p.catwar_id || "").toLowerCase().includes(q))
+        ? allPlayers.filter((p) =>
+            String(p.nickname || "").toLowerCase().includes(q) ||
+            String(p.catwar_id || "").toLowerCase().includes(q) ||
+            String(p.vk_url || "").toLowerCase().includes(q)
+          )
         : allPlayers;
       countEl.textContent = `Участников: ${filtered.length} из ${allPlayers.length}`;
       if (!filtered.length) {
@@ -88,6 +107,11 @@
           ? `<p class="player-card-quote">«${esc(p.quote)}»</p>`
           : "";
 
+        const vkHref = normalizeVkUrl(p.vk_url);
+        const vkChip = vkHref
+          ? `<a class="meta-chip" href="${esc(vkHref)}" target="_blank" rel="noopener noreferrer">ВК ↗</a>`
+          : "";
+
         return `
           <article class="player-card ${roleClass}">
             ${avatar}
@@ -99,6 +123,7 @@
               <div class="player-card-meta">
                 <span class="meta-chip">#${esc(p.catwar_id || "—")}</span>
                 <span class="meta-chip is-pearls">✦ ${Number(p.pearls ?? 0)} жемчужин</span>
+                ${vkChip}
               </div>
               ${quote}
             </div>
@@ -112,7 +137,7 @@
       const countEl = document.getElementById("players-count");
       countEl.textContent = "Загрузка…";
       try {
-        const rows = await sbRest("profiles?is_banned=eq.false&select=id,catwar_id,nickname,role,pearls,avatar_url,quote,quote_status&order=nickname.asc");
+        const rows = await sbRest("profiles?is_banned=eq.false&select=id,catwar_id,nickname,role,pearls,avatar_url,quote,quote_status,vk_url&order=nickname.asc");
         allPlayers = Array.isArray(rows) ? rows : [];
         renderList();
       } catch (err) {
