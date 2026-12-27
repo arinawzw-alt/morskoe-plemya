@@ -28,6 +28,7 @@
     .board-card { padding: 10px 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); }
     .board-card-head { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
     .board-preview-wrap img, .board-preview-wrap canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 10px; }
+    @media (max-width: 640px) { .profile-row { flex-wrap: wrap; } }
   </style>
 </head>
 <body>
@@ -64,40 +65,44 @@
           </div>
 
           <div style="display:grid;gap:12px;">
-            <div class="day-pebble" style="display:flex;flex-wrap:wrap;gap:10px 18px;">
+            <div class="day-pebble" style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;">
               <span><strong>CATWAR ID:</strong> <span id="p-cwid">—</span></span>
               <span><strong>ЖЕМЧУЖИНЫ:</strong> <span id="p-pearls">0</span></span>
               <span id="p-vk-summary" style="display:none;"></span>
             </div>
 
             <div class="day-pebble" style="display:grid;gap:8px;">
-              <label for="profile-vk">ВКонтакте (без модерации)</label>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <input id="profile-vk" type="text" autocomplete="off" placeholder="https://vk.com/id123 или ник" style="flex:1 1 240px;" />
-                <button type="button" class="btn btn-primary" id="save-vk-btn">Сохранить ВК</button>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <label for="profile-name" style="margin:0;">Имя</label>
+                <span class="status-note" id="name-status"></span>
               </div>
-              <div class="status-note" id="vk-status"></div>
+              <div class="profile-row" style="display:flex;gap:10px;align-items:center;">
+                <input id="profile-name" type="text" autocomplete="off" maxlength="60" placeholder="Новое имя" style="flex:1 1 auto;" />
+                <button type="button" class="btn btn-aqua" id="send-name-btn" style="white-space:nowrap;">Отправить на модерацию</button>
+              </div>
             </div>
 
-            <div class="day-pebble" style="display:grid;gap:9px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <label style="margin:0;">Одобренные данные</label>
+            <div class="day-pebble" style="display:grid;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <label for="profile-quote-pending" style="margin:0;">Цитата</label>
                 <span class="role-pill" id="p-quote-status">УТВЕРЖДЕНА</span>
               </div>
               <blockquote class="quote-wave" id="p-quote-approved" style="margin:0;">«Соль, жемчуг и тихий прибой.»</blockquote>
+              <div class="profile-row" style="display:flex;gap:10px;align-items:flex-start;">
+                <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Новая цитата..." style="flex:1 1 auto;"></textarea>
+                <button type="button" class="btn btn-aqua" id="send-quote-btn" style="white-space:nowrap;">Отправить на модерацию</button>
+              </div>
+              <div class="status-note" id="quote-status-msg"></div>
+            </div>
 
-              <label for="profile-name" style="margin-top:4px;">Новое имя (в очередь редакторки)</label>
-              <input id="profile-name" type="text" autocomplete="off" maxlength="60" />
-
-              <label for="profile-avatar-url">Ссылка на новый портрет (в очередь редакторки)</label>
-              <input id="profile-avatar-url" type="url" autocomplete="off" placeholder="https://..." />
-
-              <label for="profile-quote-pending">Новая цитата (в очередь редакторки)</label>
-              <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Новая цитата..."></textarea>
-
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-aqua" id="send-review-btn">Отправить на проверку</button>
-                <span class="status-note" id="review-status-msg"></span>
+            <div class="day-pebble" style="display:grid;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <label for="profile-vk" style="margin:0;">ВКонтакте</label>
+                <span class="status-note" id="vk-status"></span>
+              </div>
+              <div class="profile-row" style="display:flex;gap:10px;align-items:center;">
+                <input id="profile-vk" type="text" autocomplete="off" placeholder="https://vk.com/id123 или ник" style="flex:1 1 auto;" />
+                <button type="button" class="btn btn-primary" id="save-vk-btn" style="white-space:nowrap;">Сохранить</button>
               </div>
             </div>
           </div>
@@ -115,7 +120,7 @@
           <div class="art-slot board-slot has-content" id="board-islands-wrap" style="min-height:110px;">Превью: Острова<br/>Место под доску</div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-aqua" id="open-status-modal-btn">Собрать доски для ДС</button>
+          <button type="button" class="btn btn-aqua" id="open-status-modal-btn">Собрать доски статуса</button>
         </div>
       </section>
 
@@ -187,8 +192,8 @@
         </div>
 
         <div style="margin-top:10px;">
-          <label for="req-status-preview">Текст заявки для Discord</label>
-          <textarea id="req-status-preview" rows="5" readonly></textarea>
+          <label for="req-status-preview">Текст заявки</label>
+          <textarea id="req-status-preview" rows="3" readonly></textarea>
         </div>
 
         <div class="boards-stack">
@@ -208,8 +213,8 @@
 
         <div class="section-head" style="margin-top:12px;border-bottom:none;padding-bottom:0;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-aqua" id="submit-status-request-btn">Собрать и скачать PNG</button>
-            <button type="button" class="btn btn-ghost" id="copy-status-request-btn">Скопировать текст для ДС</button>
+            <button type="button" class="btn btn-aqua" id="submit-status-request-btn">Отправить заявку в модерку</button>
+            <button type="button" class="btn btn-ghost" id="copy-status-request-btn">Скопировать текст заявки</button>
           </div>
           <span class="status-note" id="status-request-msg"></span>
         </div>
@@ -235,13 +240,32 @@
       const withProto = /^https?:\/\//i.test(val) ? val : `https://vk.com/${val.replace(/^@/, "")}`;
       try {
         const url = new URL(withProto);
-        if (!/(^|\.)vk\.com$/i.test(url.hostname) && !/(^|\.)vk\.ru$/i.test(url.hostname)) {
-          return "";
-        }
+        if (!/(^|\.)vk\.com$/i.test(url.hostname) && !/(^|\.)vk\.ru$/i.test(url.hostname)) return "";
         return url.toString();
       } catch {
         return "";
       }
+    }
+
+    function canvasToDataUrl(canvas) {
+      if (!canvas || typeof canvas.toDataURL !== "function") return null;
+      try { return canvas.toDataURL("image/png"); } catch { return null; }
+    }
+
+    function formatStatusRequest({ catwarId, themeTitle, teams, islands, youthSquads, youthBingo }) {
+      const cfg = window.StatusBoards?.config;
+      const teamMap = new Map((cfg?.teams?.items || []).map((x) => [x.id, x.label]));
+      const islandMap = new Map((cfg?.islands?.items || []).map((x) => [x.id, x.label]));
+      const teamsStr = Object.entries(teams || {})
+        .filter(([, r]) => r && String(r).toUpperCase() !== "NET")
+        .map(([id, r]) => `${teamMap.get(id) || id} - ${r}`).join(", ") || "нет";
+      const islandsStr = Object.entries(islands || {})
+        .filter(([, on]) => Boolean(on))
+        .map(([id]) => islandMap.get(id) || id).join(", ") || "нет";
+      const extra = [];
+      if (Array.isArray(youthSquads) && youthSquads.length) extra.push(`Остров Юности: ${youthSquads.join(", ")}${youthBingo ? " (бинго)" : ""}`);
+      if (themeTitle) extra.push(`Стиль: ${themeTitle}`);
+      return `Я, (${catwarId || "—"}), прошу обновить информацию в статусе. Команды: ${teamsStr}. Острова: ${islandsStr}.${extra.length ? ` (${extra.join("; ")})` : ""}`;
     }
 
     const user = requireAuth();
@@ -254,9 +278,9 @@
       const cfg = window.StatusBoards?.config;
       if (!cfg) return false;
       const youthSet = new Set(initialSelection?.youthSquads || []);
-      document.getElementById("youth-squads-list").innerHTML = cfg.youth.squads.map((s) => `
-        <label><input type="checkbox" class="youth-squad-cb" value="${esc(s.id)}" ${youthSet.has(s.id) ? "checked" : ""} /><span>${esc(s.label)}</span></label>
-      `).join("");
+      document.getElementById("youth-squads-list").innerHTML = cfg.youth.squads.map((s) =>
+        `<label><input type="checkbox" class="youth-squad-cb" value="${esc(s.id)}" ${youthSet.has(s.id) ? "checked" : ""} /><span>${esc(s.label)}</span></label>`
+      ).join("");
       document.getElementById("youth-bingo-check").checked = Boolean(initialSelection?.youthBingo);
 
       const teamsInit = initialSelection?.teams || {};
@@ -267,9 +291,9 @@
       }).join("");
 
       const islandsInit = initialSelection?.islands || {};
-      document.getElementById("islands-picker-list").innerHTML = cfg.islands.items.map((item) => `
-        <label><input type="checkbox" class="island-cb" value="${esc(item.id)}" ${islandsInit[item.id] ? "checked" : ""} /><span>${esc(item.label)}</span></label>
-      `).join("");
+      document.getElementById("islands-picker-list").innerHTML = cfg.islands.items.map((item) =>
+        `<label><input type="checkbox" class="island-cb" value="${esc(item.id)}" ${islandsInit[item.id] ? "checked" : ""} /><span>${esc(item.label)}</span></label>`
+      ).join("");
       return true;
     }
 
@@ -319,7 +343,7 @@
             <div class="theme-card">
               <strong>${esc(it.title)}</strong>
               <span class="status-note">Куплено</span>
-              <button type="button" class="btn btn-sm pick-owned-theme" data-title="${esc(it.title)}" data-suffix="">Выбрать</button>
+              <button type="button" class="btn btn-sm pick-owned-theme" data-title="${esc(it.title)}" data-suffix="${esc(it.theme_suffix || it.suffix || "")}">Выбрать</button>
             </div>
           `).join("")
         : `<div class="theme-card status-note">Купленных досок пока нет.</div>`;
@@ -341,11 +365,11 @@
       if (status === "pending") {
         banner.style.display = "block";
         banner.className = "notice-banner is-warn";
-        banner.textContent = "Заявка на смену имени/портрета/цитаты отправлена в редакторку (вкладка «Профили») и ждёт проверки.";
+        banner.textContent = "Заявка на смену данных отправлена в модерку (вкладка «Профили») и ждёт проверки.";
       } else if (status === "rejected") {
         banner.style.display = "block";
         banner.className = "notice-banner is-bad";
-        banner.textContent = "Последняя заявка на смену данных профиля была отклонена редакторкой.";
+        banner.textContent = "Последняя заявка на смену данных профиля была отклонена.";
       } else {
         banner.style.display = "none";
       }
@@ -354,11 +378,7 @@
     function renderVkSummary(vkUrl) {
       const el = document.getElementById("p-vk-summary");
       const clean = normalizeVkUrl(vkUrl);
-      if (!clean) {
-        el.style.display = "none";
-        el.innerHTML = "";
-        return;
-      }
+      if (!clean) { el.style.display = "none"; el.innerHTML = ""; return; }
       el.style.display = "";
       el.innerHTML = `<strong>ВК:</strong> <a href="${esc(clean)}" target="_blank" rel="noopener noreferrer">${esc(clean)}</a>`;
     }
@@ -376,9 +396,7 @@
           profile = { ...profile, ...rows[0] };
           setSession(profile);
         }
-      } catch {
-        // Если запрос доп. полей пока недоступен, остаёмся на данных сессии
-      }
+      } catch {}
 
       const role = String(profile.role || "моряк").toLowerCase();
       document.getElementById("p-title-nick").textContent = profile.nickname || "Профиль игрока";
@@ -406,37 +424,61 @@
       }
 
       document.getElementById("profile-name").value = profile.pending_nickname ?? profile.nickname ?? "";
-      document.getElementById("profile-avatar-url").value = profile.pending_avatar_url ?? profile.avatar_url ?? "";
       document.getElementById("profile-quote-pending").value = profile.pending_quote ?? profile.quote ?? "";
       renderReviewBanner(profile);
-
       buildPickerControls({ youthSquads: [], youthBingo: false, teams: {}, islands: {} });
 
-      // ВК сохраняется сразу без модерации
+      document.getElementById("send-name-btn").addEventListener("click", async () => {
+        const statusEl = document.getElementById("name-status");
+        const nextNick = document.getElementById("profile-name").value.trim();
+        if (!nextNick) { statusEl.textContent = "Введите имя."; return; }
+        statusEl.textContent = "Отправляем…";
+        try {
+          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
+            method: "PATCH",
+            body: { pending_nickname: nextNick, profile_review_status: "pending" },
+          });
+          profile.pending_nickname = nextNick;
+          profile.profile_review_status = "pending";
+          setSession(profile);
+          renderReviewBanner(profile);
+          statusEl.textContent = "Отправлено на модерацию";
+        } catch (err) { statusEl.textContent = err.message; }
+      });
+
+      document.getElementById("send-quote-btn").addEventListener("click", async () => {
+        const statusEl = document.getElementById("quote-status-msg");
+        const nextQuote = document.getElementById("profile-quote-pending").value.trim();
+        if (!nextQuote) { statusEl.textContent = "Напишите цитату."; return; }
+        statusEl.textContent = "Отправляем…";
+        try {
+          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
+            method: "PATCH",
+            body: { pending_quote: nextQuote, profile_review_status: "pending" },
+          });
+          profile.pending_quote = nextQuote;
+          profile.profile_review_status = "pending";
+          setSession(profile);
+          renderReviewBanner(profile);
+          statusEl.textContent = "Отправлено на модерацию";
+        } catch (err) { statusEl.textContent = err.message; }
+      });
+
       document.getElementById("save-vk-btn").addEventListener("click", async () => {
         const statusEl = document.getElementById("vk-status");
         const raw = document.getElementById("profile-vk").value.trim();
         const vkUrl = raw ? normalizeVkUrl(raw) : null;
-        if (raw && !vkUrl) {
-          statusEl.textContent = "Укажи корректную ссылку или ник ВК.";
-          return;
-        }
+        if (raw && !vkUrl) { statusEl.textContent = "Укажи корректную ссылку или ник ВК."; return; }
         statusEl.textContent = "Сохраняем…";
         try {
-          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
-            method: "PATCH",
-            body: { vk_url: vkUrl },
-          });
+          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, { method: "PATCH", body: { vk_url: vkUrl } });
           profile.vk_url = vkUrl;
           setSession(profile);
           renderVkSummary(vkUrl);
-          statusEl.textContent = "ВК сохранён.";
-        } catch (err) {
-          statusEl.textContent = err.message;
-        }
+          statusEl.textContent = "Сохранено";
+        } catch (err) { statusEl.textContent = err.message; }
       });
 
-      // Выбор файла портрета в заявку на проверку
       const fileInput = document.getElementById("avatar-file");
       document.getElementById("choose-avatar-btn").addEventListener("click", () => fileInput.click());
       document.getElementById("send-avatar-btn").addEventListener("click", async () => {
@@ -446,7 +488,6 @@
         try {
           statusEl.textContent = "Загружаем портрет…";
           const url = await uploadAvatarFile(profile.catwar_id, file);
-          document.getElementById("profile-avatar-url").value = url;
           await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
             method: "PATCH",
             body: { pending_avatar_url: url, profile_review_status: "pending" },
@@ -455,39 +496,8 @@
           profile.profile_review_status = "pending";
           setSession(profile);
           renderReviewBanner(profile);
-          statusEl.textContent = "Портрет добавлен в заявку на проверку.";
-        } catch (err) {
-          statusEl.textContent = err.message;
-        }
-      });
-
-      // Отправка имени, портрета и цитаты на проверку в редакторку
-      document.getElementById("send-review-btn").addEventListener("click", async () => {
-        const statusEl = document.getElementById("review-status-msg");
-        const nextNick = document.getElementById("profile-name").value.trim() || null;
-        const nextAvatar = document.getElementById("profile-avatar-url").value.trim() || null;
-        const nextQuote = document.getElementById("profile-quote-pending").value.trim() || null;
-        statusEl.textContent = "Отправляем…";
-        try {
-          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
-            method: "PATCH",
-            body: {
-              pending_nickname: nextNick,
-              pending_avatar_url: nextAvatar,
-              pending_quote: nextQuote,
-              profile_review_status: "pending",
-            },
-          });
-          profile.pending_nickname = nextNick;
-          profile.pending_avatar_url = nextAvatar;
-          profile.pending_quote = nextQuote;
-          profile.profile_review_status = "pending";
-          setSession(profile);
-          renderReviewBanner(profile);
-          statusEl.textContent = "Заявка отправлена в редакторку.";
-        } catch (err) {
-          statusEl.textContent = err.message;
-        }
+          statusEl.textContent = "Портрет отправлен на модерацию.";
+        } catch (err) { statusEl.textContent = err.message; }
       });
 
       const modal = document.getElementById("status-request-modal");
@@ -507,33 +517,25 @@
       };
 
       const refreshPreview = async () => {
-        if (!window.StatusBoards?.renderAllBoards || !window.StatusBoards?.formatRequestText) return;
+        if (!window.StatusBoards?.renderAllBoards) return;
         const sel = readPickerSelection();
-        previewText.value = window.StatusBoards.formatRequestText({
-          name: profile.nickname,
-          catwarId: profile.catwar_id,
-          themeTitle: activeTheme.title,
-          ...sel,
-        });
+        previewText.value = formatStatusRequest({ catwarId: profile.catwar_id, themeTitle: activeTheme.title, ...sel });
         const built = await renderBoardsIntoContainers(sel, {
           teams: { wrapId: "preview-teams-wrap", metaId: "preview-teams-size" },
           youth: { wrapId: "preview-youth-wrap", metaId: "preview-youth-size" },
           islands: { wrapId: "preview-islands-wrap", metaId: "preview-islands-size" },
         }, { themeSuffix: activeTheme.suffix });
-
         const msg = document.getElementById("status-request-msg");
         if (built) {
           const missing = BOARD_KEYS.filter((k) => built[k]?.missingBase);
-          msg.textContent = missing.length
-            ? `В папке ./doski пока не хватает базовых PNG: ${missing.join(", ")}.`
-            : "Превью обновлено.";
+          msg.textContent = missing.length ? `Нет базовых PNG: ${missing.join(", ")}.` : "Превью обновлено.";
         }
       };
 
       const openBuilderWithTheme = async (title, suffix) => {
         activeTheme = { title, suffix };
         activeThemeLabel.textContent = `Выбранный дизайн: ${title}`;
-        titleEl.textContent = "Сборка досок статуса для Discord";
+        titleEl.textContent = "Сборка досок статуса";
         stepThemes.style.display = "none";
         stepBuilder.style.display = "block";
         backBtn.style.display = "";
@@ -566,23 +568,39 @@
 
       document.getElementById("submit-status-request-btn").addEventListener("click", async () => {
         const msg = document.getElementById("status-request-msg");
-        if (!window.StatusBoards?.renderAllBoards) { msg.textContent = "Сборщик досок не подключён."; return; }
-        const built = await window.StatusBoards.renderAllBoards(readPickerSelection(), { themeSuffix: activeTheme.suffix });
-        let saved = 0;
-        for (const k of BOARD_KEYS) {
-          const blob = built?.[k]?.blob;
-          if (!blob) continue;
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `doska-${k}-${profile.catwar_id || "player"}.png`;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          saved += 1;
+        const selection = readPickerSelection();
+        const text = formatStatusRequest({ catwarId: profile.catwar_id, themeTitle: activeTheme.title, ...selection });
+        previewText.value = text;
+        msg.textContent = "Формируем картинки и отправляем в модерку…";
+
+        const boardImages = {};
+        if (window.StatusBoards?.renderAllBoards) {
+          const built = await window.StatusBoards.renderAllBoards(selection, { themeSuffix: activeTheme.suffix });
+          for (const k of BOARD_KEYS) {
+            const dataUrl = canvasToDataUrl(built?.[k]?.canvas);
+            if (dataUrl) boardImages[k] = dataUrl;
+          }
         }
-        msg.textContent = saved
-          ? `Скачано PNG: ${saved}. Текст заявки готов для отправки в Discord.`
-          : "Пока нет базовых PNG в папке ./doski для скачивания.";
+
+        try {
+          await sbRest("status_board_requests", {
+            method: "POST",
+            body: {
+              profile_id: profile.id,
+              catwar_id: String(profile.catwar_id || ""),
+              nickname: profile.nickname || "",
+              theme_title: activeTheme.title || "Стандартный",
+              theme_suffix: activeTheme.suffix || "",
+              selection,
+              request_text: text,
+              board_images: boardImages,
+              status: "pending",
+            },
+          });
+          msg.textContent = "Заявка с картинками отправлена в модерку (вкладка «Заявки»).";
+        } catch (err) {
+          msg.textContent = `Ошибка отправки: ${err.message}`;
+        }
       });
 
       sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&awarded=eq.true&select=medal_code,points`)
