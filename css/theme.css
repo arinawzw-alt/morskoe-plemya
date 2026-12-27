@@ -577,6 +577,17 @@ label {
   border-color: var(--accent-glow);
 }
 
+a.meta-chip {
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+a.meta-chip:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--surface-strong);
+}
+
 .player-card-quote {
   margin: 2px 0 0;
   padding: 9px 14px;
@@ -756,14 +767,4 @@ label {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 11px;
   color: var(--ink-soft);
-}
-
-a.meta-chip {
-  text-decoration: none;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
-}
-a.meta-chip:hover {
-  color: var(--ink);
-  border-color: var(--accent);
-  background: var(--surface-strong);
 }
