@@ -757,3 +757,13 @@ label {
   font-size: 11px;
   color: var(--ink-soft);
 }
+
+a.meta-chip {
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+a.meta-chip:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--surface-strong);
+}
