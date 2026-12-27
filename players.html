@@ -148,3 +148,153 @@
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="ru" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Игроки племени</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./theme.css" />
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="surface-card">
+        <div class="players-head">
+          <h1>Игроки племени</h1>
+          <span class="status-note" id="players-count">Загрузка…</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <input id="players-search" type="search" placeholder="Поиск по нику или CatWar ID…" autocomplete="off" style="flex:1 1 260px;" />
+          <button type="button" class="btn btn-ghost" id="players-reload-btn">Обновить</button>
+        </div>
+      </section>
+
+      <section class="surface-card">
+        <div id="players-grid" class="players-grid-cards">
+          <div class="status-note">Загружаем список участников…</div>
+        </div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js";
+    import { sbRest, esc } from "./js/db.js";
+
+    const ROLE_LABELS = {
+      creator: "СОЗДАТЕЛЬ",
+      guardian: "ХРАНИТЕЛЬ",
+      commander: "КОМАНДИР",
+      moderator: "МОДЕРАТОР",
+      player: "МОРЯК",
+      "моряк": "МОРЯК",
+    };
+
+    const ROLE_CLASSES = {
+      creator: "role-creator",
+      guardian: "role-guardian",
+      commander: "role-commander",
+      moderator: "role-moderator",
+      player: "role-player",
+      "моряк": "role-player",
+    };
+
+    function normalizeVkUrl(raw) {
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      const withProto = /^https?:\/\//i.test(val) ? val : `https://vk.com/${val.replace(/^@/, "")}`;
+      try {
+        const url = new URL(withProto);
+        if (!/(^|\.)vk\.com$/i.test(url.hostname) && !/(^|\.)vk\.ru$/i.test(url.hostname)) {
+          return "";
+        }
+        return url.toString();
+      } catch {
+        return "";
+      }
+    }
+
+    const user = requireAuth();
+    let allPlayers = [];
+    if (user) {
+      renderChrome("players.html");
+      document.getElementById("players-search").addEventListener("input", renderList);
+      document.getElementById("players-reload-btn").addEventListener("click", loadPlayers);
+      loadPlayers();
+    }
+
+    function renderList() {
+      const grid = document.getElementById("players-grid");
+      const countEl = document.getElementById("players-count");
+      const q = document.getElementById("players-search").value.trim().toLowerCase();
+      const filtered = q
+        ? allPlayers.filter((p) =>
+            String(p.nickname || "").toLowerCase().includes(q) ||
+            String(p.catwar_id || "").toLowerCase().includes(q) ||
+            String(p.vk_url || "").toLowerCase().includes(q)
+          )
+        : allPlayers;
+      countEl.textContent = `Участников: ${filtered.length} из ${allPlayers.length}`;
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="status-note">Никого не найдено.</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map((p) => {
+        const roleKey = String(p.role || "моряк").toLowerCase();
+        const roleLabel = ROLE_LABELS[roleKey] || roleKey.toUpperCase();
+        const roleClass = ROLE_CLASSES[roleKey] || "role-player";
+
+        const avatar = p.avatar_url
+          ? `<div class="player-card-portrait"><div class="player-card-portrait-inner"><img src="${esc(p.avatar_url)}" alt="" loading="lazy" /></div></div>`
+          : `<div class="player-card-portrait"><div class="player-card-portrait-inner"><span>Портрет</span></div></div>`;
+
+        const quote = p.quote && String(p.quote_status || "approved") !== "rejected"
+          ? `<p class="player-card-quote">«${esc(p.quote)}»</p>`
+          : "";
+
+        const vkHref = normalizeVkUrl(p.vk_url);
+        const vkChip = vkHref
+          ? `<a class="meta-chip" href="${esc(vkHref)}" target="_blank" rel="noopener noreferrer">ВК ↗</a>`
+          : "";
+
+        return `
+          <article class="player-card ${roleClass}">
+            ${avatar}
+            <div class="player-card-body">
+              <div class="player-card-head">
+                <h3 class="player-card-name">${esc(p.nickname || "Без имени")}</h3>
+                <span class="role-pill player-card-role">${esc(roleLabel)}</span>
+              </div>
+              <div class="player-card-meta">
+                <span class="meta-chip">#${esc(p.catwar_id || "—")}</span>
+                <span class="meta-chip is-pearls">✦ ${Number(p.pearls ?? 0)} жемчужин</span>
+                ${vkChip}
+              </div>
+              ${quote}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function loadPlayers() {
+      const grid = document.getElementById("players-grid");
+      const countEl = document.getElementById("players-count");
+      countEl.textContent = "Загрузка…";
+      try {
+        const rows = await sbRest("profiles?is_banned=eq.false&select=id,catwar_id,nickname,role,pearls,avatar_url,quote,quote_status,vk_url&order=nickname.asc");
+        allPlayers = Array.isArray(rows) ? rows : [];
+        renderList();
+      } catch (err) {
+        countEl.textContent = "Не удалось загрузить";
+        grid.innerHTML = `<div class="notice-banner is-bad">${esc(err.message)}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>
