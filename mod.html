@@ -6,6 +6,18 @@
   <title>Морское племя — Модерка</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./css/theme.css" />
+  <script src="./js/status-boards.js?v=6"></script>
+  <style>
+    .board-thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .board-thumb { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 16px; padding: 8px; }
+    .board-thumb img, .board-thumb canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
+    .picker-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+    .picker-box { padding: 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.88rem; }
+    .check-list { display: grid; gap: 6px; margin-top: 8px; }
+    .check-list label, .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
+    .check-list input[type="checkbox"] { width: auto; margin: 0; }
+    .team-row select { max-width: 148px; padding: 4px 7px; border-radius: 10px; }
+  </style>
 </head>
 <body>
   <div class="thread-rail"></div>
@@ -13,95 +25,420 @@
     <header id="site-header"></header>
     <main>
       <section class="surface-card">
-        <div class="sheet-head"><h1>Модерка</h1><span class="badge badge-aqua">Персонал</span></div>
-        <div class="tabs">
-          <button type="button" class="tab-btn is-active" data-tab="requests">Покупки</button>
-          <button type="button" class="tab-btn" data-tab="topups">Пополнения</button>
-          <button type="button" class="tab-btn" data-tab="medals">Медали</button>
-          <button type="button" class="tab-btn" data-tab="grant">Ручные баллы</button>
-          <button type="button" class="tab-btn" data-tab="audit">Аудит</button>
+        <div class="sheet-head">
+          <h1>Модерка</h1>
+          <span class="badge badge-aqua" id="mod-role-badge">ДОСТУП</span>
         </div>
-        <div class="notice-banner" id="mod-notice" style="display:none;"></div>
-        <div id="tab-requests" class="tab-pane"></div>
-        <div id="tab-topups" class="tab-pane" style="display:none;"></div>
-        <div id="tab-medals" class="tab-pane" style="display:none;"></div>
-        <div id="tab-grant" class="tab-pane" style="display:none;">
-          <form id="grant-form" class="grid-2" style="max-width:640px;">
-            <div><label>CatWar ID</label><input id="gm-cwid" required /></div>
-            <div><label>Код медали</label><input id="gm-code" required /></div>
-            <div><label>Баллы (+/-)</label><input id="gm-points" type="number" step="0.5" required /></div>
-            <div><label>Причина</label><input id="gm-reason" required /></div>
-            <div style="grid-column:1/-1;"><button type="submit" class="btn btn-aqua">Начислить</button></div>
-          </form>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn is-active" data-tab="profiles">
+            Профили <span class="mono" id="count-profiles">(0)</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="requests">
+            Заявки <span class="mono" id="count-requests">(0)</span>
+          </button>
         </div>
-        <div id="tab-audit" class="tab-pane" style="display:none;"></div>
+
+        <div id="panel-profiles" class="tab-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <span class="status-note" id="profiles-status">Загрузка очереди профилей…</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="reload-profiles-btn">Обновить</button>
+          </div>
+          <div id="profiles-queue" style="display:grid;gap:14px;"></div>
+        </div>
+
+        <div id="panel-requests" class="tab-panel" style="display:none;">
+          <div class="drawer" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <h2 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;margin:0 0 4px;">
+                Очередь заявок на доски статуса
+              </h2>
+              <div class="status-note" id="requests-status">Текст заявки, сформированные картинки и ручной конструктор досок.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost btn-sm" id="reload-requests-btn">Обновить</button>
+              <button type="button" class="btn btn-aqua" id="open-manual-builder-btn">Ручной конструктор досок</button>
+            </div>
+          </div>
+          <div id="requests-queue" style="display:grid;gap:14px;"></div>
+        </div>
       </section>
     </main>
     <footer id="site-footer"></footer>
   </div>
 
+  <div class="modal-backdrop" id="manual-builder-modal" aria-hidden="true">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="manual-builder-title">
+      <div class="section-head">
+        <h2 id="manual-builder-title">Ручной конструктор досок</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="close-manual-builder-btn">Закрыть</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label for="manual-theme-select">Стиль досок (базовый + магазин)</label>
+          <select id="manual-theme-select">
+            <option value="Стандартный||">Стандартный (базовый)</option>
+          </select>
+        </div>
+        <div>
+          <label for="manual-player-label">ID / Ник для текста заявки</label>
+          <input id="manual-player-label" type="text" placeholder="Например: 1711517 или Лавина" />
+        </div>
+      </div>
+
+      <div class="picker-grid-3">
+        <div class="picker-box">
+          <strong>Остров Юности</strong>
+          <div class="check-list" id="m-youth-squads"></div>
+          <label style="display:flex;gap:7px;align-items:center;margin-top:8px;cursor:pointer;">
+            <input type="checkbox" id="m-youth-bingo" />
+            <span>Бинго выполнено</span>
+          </label>
+        </div>
+        <div class="picker-box">
+          <strong>Команды</strong>
+          <div id="m-teams-list"></div>
+        </div>
+        <div class="picker-box">
+          <strong>Острова</strong>
+          <div class="check-list" id="m-islands-list"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label for="m-request-text">Текст заявки</label>
+        <textarea id="m-request-text" rows="3" readonly></textarea>
+      </div>
+
+      <div class="board-thumbs" style="margin-top:12px;">
+        <div class="board-thumb">
+          <div class="mono muted" style="font-size:10px;margin-bottom:6px;">Команды</div>
+          <div id="m-preview-teams"></div>
+        </div>
+        <div class="board-thumb">
+          <div class="mono muted" style="font-size:10px;margin-bottom:6px;">Остров Юности</div>
+          <div id="m-preview-youth"></div>
+        </div>
+        <div class="board-thumb">
+          <div class="mono muted" style="font-size:10px;margin-bottom:6px;">Острова</div>
+          <div id="m-preview-islands"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="m-download-btn">Скачать PNG</button>
+          <button type="button" class="btn btn-ghost" id="m-copy-btn">Скопировать текст</button>
+        </div>
+        <span class="status-note" id="m-status"></span>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { requireAuth, renderChrome } from "./js/guard.js";
-    import { sbRest, sbRpc, esc } from "./js/db.js";
+    import { sbRest, esc } from "./js/db.js";
 
-    const user = requireAuth({ staffOnly: true });
-    if (user) { renderChrome("mod.html"); initMod(user); }
+    const STAFF_ROLES = new Set(["creator", "guardian", "commander", "moderator"]);
+    const BOARD_KEYS = ["teams", "youth", "islands"];
+    const user = requireAuth();
 
-    function setNotice(text, tone = "is-ok") {
-      const el = document.getElementById("mod-notice");
-      el.className = `notice-banner ${tone}`;
-      el.textContent = text;
-      el.style.display = "block";
+    let pendingProfiles = [];
+    let pendingRequests = [];
+    let shopBoardStyles = [];
+
+    if (user) {
+      renderChrome("mod.html");
+      const role = String(user.role || "").toLowerCase();
+      document.getElementById("mod-role-badge").textContent = (role || "ГОСТЬ").toUpperCase();
+
+      if (!STAFF_ROLES.has(role) || user.is_banned) {
+        document.getElementById("profiles-status").textContent = "Недостаточно прав для модерации.";
+        document.getElementById("requests-status").textContent = "Недостаточно прав для модерации.";
+      } else {
+        setupTabs();
+        setupManualBuilder();
+        await Promise.all([loadProfilesQueue(), loadRequestsQueue(), loadShopBoardStyles()]);
+      }
     }
 
-    async function initMod(u) {
-      document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("is-active"));
-        btn.classList.add("is-active");
-        document.querySelectorAll(".tab-pane").forEach((p) => (p.style.display = "none"));
-        document.getElementById(`tab-${btn.dataset.tab}`).style.display = "block";
-      }));
+    function setupTabs() {
+      const btns = document.querySelectorAll(".tab-btn");
+      btns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+          btns.forEach((b) => b.classList.toggle("is-active", b === btn));
+          document.getElementById("panel-profiles").style.display = tab === "profiles" ? "" : "none";
+          document.getElementById("panel-requests").style.display = tab === "requests" ? "" : "none";
+        });
+      });
+      document.getElementById("reload-profiles-btn").addEventListener("click", loadProfilesQueue);
+      document.getElementById("reload-requests-btn").addEventListener("click", loadRequestsQueue);
+    }
 
-      const reqs = await sbRest("requests?status=eq.pending&order=created_at.desc").catch(() => []);
-      document.getElementById("tab-requests").innerHTML = (reqs || []).map((r) => `
-        <div class="ledger-row">
-          <span class="mono">#${esc(String(r.id).slice(0,8))} · ${esc(r.price_pearls)} жемчужин</span>
-          <button type="button" class="btn btn-sm refund-btn" data-id="${esc(r.id)}">Отменить и вернуть</button>
-        </div>`).join("") || `<div class="muted mono">Заявок на покупки нет.</div>`;
+    function canvasToBlob(canvas) {
+      return new Promise((resolve) => {
+        if (!canvas || typeof canvas.toBlob !== "function") return resolve(null);
+        canvas.toBlob((blob) => resolve(blob), "image/png");
+      });
+    }
 
-      document.querySelectorAll(".refund-btn").forEach((b) => b.addEventListener("click", async () => {
-        try {
-          await sbRpc("cancel_shop_request", { p_actor_id: u.id, p_request_id: b.dataset.id, p_note: "Возврат" });
-          setNotice("Заявка отменена, жемчужины возвращены.", "is-ok");
-          setTimeout(() => location.reload(), 500);
-        } catch (err) {
-          setNotice(err.message, "is-bad");
+    function triggerDownload(blobOrDataUrl, filename) {
+      const isString = typeof blobOrDataUrl === "string";
+      const url = isString ? blobOrDataUrl : URL.createObjectURL(blobOrDataUrl);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (!isString) setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function loadProfilesQueue() {
+      const statusEl = document.getElementById("profiles-status");
+      const wrap = document.getElementById("profiles-queue");
+      statusEl.textContent = "Загружаем…";
+      try {
+        const rows = await sbRest(
+          "profiles?profile_review_status=eq.pending&select=id,catwar_id,nickname,avatar_url,quote,pending_nickname,pending_avatar_url,pending_quote&order=nickname.asc"
+        );
+        pendingProfiles = Array.isArray(rows) ? rows : [];
+        document.getElementById("count-profiles").textContent = `(${pendingProfiles.length})`;
+        statusEl.textContent = pendingProfiles.length ? `Заявок: ${pendingProfiles.length}` : "Очередь профилей пуста.";
+
+        wrap.innerHTML = pendingProfiles.map((p) => `
+          <article class="drawer" style="margin:0;display:grid;gap:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div><strong>${esc(p.nickname || "Без имени")}</strong> <span class="mono muted">#${esc(p.catwar_id || "—")}</span></div>
+              <span class="badge badge-warn">На проверке</span>
+            </div>
+            <div class="grid-2">
+              <div class="surface-card" style="margin:0;padding:12px;border-radius:16px;">
+                <div class="mono muted" style="font-size:10px;margin-bottom:6px;">Текущее</div>
+                <div><strong>Имя:</strong> ${esc(p.nickname || "—")}</div>
+                <div class="muted" style="font-style:italic;">${p.quote ? `«${esc(p.quote)}»` : "Без цитаты"}</div>
+              </div>
+              <div class="surface-card" style="margin:0;padding:12px;border-radius:16px;border-color:var(--accent);">
+                <div class="mono" style="font-size:10px;color:var(--accent);margin-bottom:6px;">Запрос</div>
+                <div><strong>Имя:</strong> ${esc(p.pending_nickname ?? p.nickname ?? "—")}</div>
+                <div style="font-style:italic;">${p.pending_quote ? `«${esc(p.pending_quote)}»` : "Без цитаты"}</div>
+                ${p.pending_avatar_url ? `<img src="${esc(p.pending_avatar_url)}" alt="" style="width:72px;height:108px;object-fit:cover;border-radius:10px;margin-top:8px;" />` : ""}
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" class="btn btn-ghost btn-sm" data-p-action="reject" data-id="${esc(p.id)}">Отклонить</button>
+              <button type="button" class="btn btn-primary btn-sm" data-p-action="approve" data-id="${esc(p.id)}">Одобрить</button>
+            </div>
+          </article>
+        `).join("");
+
+        wrap.querySelectorAll("button[data-p-action]").forEach((btn) => {
+          btn.addEventListener("click", () => decideProfile(btn.dataset.id, btn.dataset.pAction));
+        });
+      } catch (err) {
+        statusEl.textContent = `Ошибка: ${err.message}`;
+      }
+    }
+
+    async function decideProfile(id, action) {
+      const target = pendingProfiles.find((x) => String(x.id) === String(id));
+      if (!target) return;
+      const body = action === "approve"
+        ? {
+            nickname: target.pending_nickname ?? target.nickname,
+            avatar_url: target.pending_avatar_url ?? target.avatar_url,
+            quote: target.pending_quote ?? target.quote,
+            quote_status: "approved",
+            pending_nickname: null,
+            pending_avatar_url: null,
+            pending_quote: null,
+            profile_review_status: "approved",
+          }
+        : {
+            pending_nickname: null,
+            pending_avatar_url: null,
+            pending_quote: null,
+            profile_review_status: "rejected",
+          };
+      await sbRest(`profiles?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body });
+      await loadProfilesQueue();
+    }
+
+    async function loadRequestsQueue() {
+      const statusEl = document.getElementById("requests-status");
+      const wrap = document.getElementById("requests-queue");
+      statusEl.textContent = "Загружаем заявки на доски…";
+      try {
+        const rows = await sbRest("status_board_requests?status=eq.pending&order=created_at.desc");
+        pendingRequests = Array.isArray(rows) ? rows : [];
+        document.getElementById("count-requests").textContent = `(${pendingRequests.length})`;
+        statusEl.textContent = pendingRequests.length ? `Заявок: ${pendingRequests.length}` : "Очередь заявок пуста.";
+
+        wrap.innerHTML = pendingRequests.map((r) => {
+          const imgs = r.board_images || {};
+          const thumbs = BOARD_KEYS
+            .filter((k) => imgs[k])
+            .map((k) => `
+              <div class="board-thumb">
+                <div class="mono muted" style="font-size:10px;margin-bottom:6px;">${k.toUpperCase()}</div>
+                <img src="${esc(imgs[k])}" alt="${esc(k)}" />
+              </div>
+            `).join("");
+
+          return `
+            <article class="drawer" style="margin:0;display:grid;gap:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div>
+                  <strong>${esc(r.nickname || "Участник")}</strong>
+                  <span class="mono muted">#${esc(r.catwar_id || "—")}</span>
+                  <span class="badge badge-aqua" style="margin-left:8px;">${esc(r.theme_title || "Стандартный")}</span>
+                </div>
+                <span class="badge badge-warn">Ожидает</span>
+              </div>
+              <div class="notice-banner" style="margin:0;">${esc(r.request_text || "")}</div>
+              <div class="board-thumbs">
+                ${thumbs || `<div class="status-note">Картинки не были приложены к заявке.</div>`}
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="btn btn-ghost btn-sm" data-r-action="rejected" data-id="${esc(r.id)}">Отклонить</button>
+                <button type="button" class="btn btn-primary btn-sm" data-r-action="approved" data-id="${esc(r.id)}">Одобрить</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        wrap.querySelectorAll("button[data-r-action]").forEach((btn) => {
+          btn.addEventListener("click", () => decideRequest(btn.dataset.id, btn.dataset.rAction));
+        });
+      } catch (err) {
+        statusEl.textContent = `Ошибка: ${err.message}`;
+      }
+    }
+
+    async function decideRequest(id, status) {
+      await sbRest(`status_board_requests?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: {
+          status,
+          reviewed_by: String(user.catwar_id || user.nickname || ""),
+          reviewed_at: new Date().toISOString(),
+        },
+      });
+      await loadRequestsQueue();
+    }
+
+    async function loadShopBoardStyles() {
+      const select = document.getElementById("manual-theme-select");
+      try {
+        const rows = await sbRest("shop_items?kind=eq.board&archived=eq.false&order=title.asc");
+        shopBoardStyles = Array.isArray(rows) ? rows : [];
+        const options = [
+          `<option value="Стандартный||">Стандартный (базовый)</option>`,
+          ...shopBoardStyles.map((it) => {
+            const suffix = it.theme_suffix || it.suffix || "";
+            return `<option value="${esc(it.title)}|${esc(suffix)}">${esc(it.title)} (магазин)</option>`;
+          }),
+        ];
+        select.innerHTML = options.join("");
+      } catch {}
+    }
+
+    function setupManualBuilder() {
+      const modal = document.getElementById("manual-builder-modal");
+      const openBtn = document.getElementById("open-manual-builder-btn");
+      const closeBtn = document.getElementById("close-manual-builder-btn");
+
+      const cfg = window.StatusBoards?.config;
+      if (cfg) {
+        document.getElementById("m-youth-squads").innerHTML = cfg.youth.squads.map((s) =>
+          `<label><input type="checkbox" class="m-youth-cb" value="${esc(s.id)}" /><span>${esc(s.label)}</span></label>`
+        ).join("");
+        document.getElementById("m-teams-list").innerHTML = cfg.teams.items.map((item) => {
+          const opts = cfg.teams.ranks.map((r) => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join("");
+          return `<div class="team-row"><span>${esc(item.label)}</span><select class="m-team-sel" data-team="${esc(item.id)}">${opts}</select></div>`;
+        }).join("");
+        document.getElementById("m-islands-list").innerHTML = cfg.islands.items.map((item) =>
+          `<label><input type="checkbox" class="m-island-cb" value="${esc(item.id)}" /><span>${esc(item.label)}</span></label>`
+        ).join("");
+      }
+
+      const readManualSelection = () => {
+        const youthSquads = [...document.querySelectorAll(".m-youth-cb:checked")].map((el) => el.value);
+        const youthBingo = Boolean(document.getElementById("m-youth-bingo")?.checked);
+        const teams = {};
+        document.querySelectorAll(".m-team-sel").forEach((sel) => { teams[sel.dataset.team] = sel.value || "NET"; });
+        const islands = {};
+        document.querySelectorAll(".m-island-cb").forEach((cb) => { islands[cb.value] = cb.checked; });
+        return { youthSquads, youthBingo, teams, islands };
+      };
+
+      const renderManual = async () => {
+        const [themeTitle, themeSuffix] = document.getElementById("manual-theme-select").value.split("|");
+        const label = document.getElementById("manual-player-label").value.trim() || "ID";
+        const sel = readManualSelection();
+
+        const teamsStr = Object.entries(sel.teams)
+          .filter(([, r]) => r && r !== "NET")
+          .map(([t, r]) => `${t} - ${r}`).join(", ") || "нет";
+        const islandsStr = Object.entries(sel.islands)
+          .filter(([, on]) => on).map(([id]) => id).join(", ") || "нет";
+        document.getElementById("m-request-text").value =
+          `Я, (${label}), прошу обновить информацию в статусе. Команды: ${teamsStr}. Острова: ${islandsStr}. (${themeTitle || "Стандартный"})`;
+
+        if (!window.StatusBoards?.renderAllBoards) return;
+        const built = await window.StatusBoards.renderAllBoards(sel, { themeSuffix: themeSuffix || "" });
+        for (const k of BOARD_KEYS) {
+          const target = document.getElementById(`m-preview-${k}`);
+          if (!target) continue;
+          target.innerHTML = "";
+          if (built?.[k]?.canvas) target.appendChild(built[k].canvas);
+          else target.innerHTML = `<div class="status-note">Нет базового PNG</div>`;
         }
-      }));
+      };
 
-      const topups = await sbRest("activity_logs?status=eq.pending&order=created_at.desc").catch(() => []);
-      document.getElementById("tab-topups").innerHTML = (topups || []).map((t) => `<div class="ledger-row"><span class="mono">+${esc(t.pearls_delta)} · ${esc(t.comment || "")}</span></div>`).join("") || `<div class="muted mono">Пополнений на проверке нет.</div>`;
-
-      const mReqs = await sbRest("medal_requests?status=eq.pending&order=created_at.desc").catch(() => []);
-      document.getElementById("tab-medals").innerHTML = (mReqs || []).map((m) => `<div class="ledger-row"><span class="mono">#${esc(m.medal_code)} · ${esc(m.proof || "")}</span></div>`).join("") || `<div class="muted mono">Самоотчётов на проверке нет.</div>`;
-
-      const audits = await sbRest("audit_logs?order=created_at.desc&limit=40").catch(() => []);
-      document.getElementById("tab-audit").innerHTML = (audits || []).map((a) => `<div class="ledger-row"><span class="mono">${esc(a.action)} · ${esc(a.details?.reason || a.details?.note || "запись журнала")}</span></div>`).join("") || `<div class="muted mono">Журнал пока пуст.</div>`;
-
-      document.getElementById("grant-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        try {
-          await sbRpc("staff_add_medal_points", {
-            p_actor_id: u.id,
-            p_target_catwar_id: document.getElementById("gm-cwid").value.trim(),
-            p_medal_code: document.getElementById("gm-code").value.trim(),
-            p_points: Number(document.getElementById("gm-points").value),
-            p_reason: document.getElementById("gm-reason").value.trim(),
-          });
-          setNotice("Баллы начислены.", "is-ok");
-        } catch (err) {
-          setNotice(err.message, "is-bad");
+      openBtn.addEventListener("click", async () => {
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+        await renderManual();
+      });
+      closeBtn.addEventListener("click", () => {
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      });
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+          modal.classList.remove("is-open");
+          modal.setAttribute("aria-hidden", "true");
         }
+      });
+      modal.addEventListener("change", renderManual);
+      document.getElementById("manual-player-label").addEventListener("input", renderManual);
+
+      document.getElementById("m-copy-btn").addEventListener("click", async () => {
+        const text = document.getElementById("m-request-text").value;
+        try { await navigator.clipboard.writeText(text); document.getElementById("m-status").textContent = "Скопировано."; }
+        catch { document.getElementById("m-status").textContent = "Не удалось скопировать."; }
+      });
+
+      document.getElementById("m-download-btn").addEventListener("click", async () => {
+        const statusEl = document.getElementById("m-status");
+        if (!window.StatusBoards?.renderAllBoards) { statusEl.textContent = "Сборщик досок не подключён."; return; }
+        const [, themeSuffix] = document.getElementById("manual-theme-select").value.split("|");
+        const label = (document.getElementById("manual-player-label").value.trim() || "manual").replace(/[^\w-]+/g, "_");
+        const built = await window.StatusBoards.renderAllBoards(readManualSelection(), { themeSuffix: themeSuffix || "" });
+        let count = 0;
+        for (const k of BOARD_KEYS) {
+          const item = built?.[k];
+          if (!item || item.empty) continue;
+          const blob = item.blob || (await canvasToBlob(item.canvas));
+          if (blob) {
+            triggerDownload(blob, `doska-${k}-${label}.png`);
+            count += 1;
+          }
+        }
+        statusEl.textContent = count ? `Скачано PNG: ${count}.` : "Нет готовых PNG для скачивания.";
       });
     }
   </script>
