@@ -37,8 +37,21 @@
     import { sbRest, esc } from "./js/db.js";
 
     const ROLE_LABELS = {
-      creator: "СОЗДАТЕЛЬ", guardian: "ХРАНИТЕЛЬ", commander: "КОМАНДИР",
-      moderator: "МОДЕРАТОР", player: "МОРЯК", "моряк": "МОРЯК",
+      creator: "СОЗДАТЕЛЬ",
+      guardian: "ХРАНИТЕЛЬ",
+      commander: "КОМАНДИР",
+      moderator: "МОДЕРАТОР",
+      player: "МОРЯК",
+      "моряк": "МОРЯК",
+    };
+
+    const ROLE_CLASSES = {
+      creator: "role-creator",
+      guardian: "role-guardian",
+      commander: "role-commander",
+      moderator: "role-moderator",
+      player: "role-player",
+      "моряк": "role-player",
     };
 
     const user = requireAuth();
@@ -65,20 +78,27 @@
       grid.innerHTML = filtered.map((p) => {
         const roleKey = String(p.role || "моряк").toLowerCase();
         const roleLabel = ROLE_LABELS[roleKey] || roleKey.toUpperCase();
+        const roleClass = ROLE_CLASSES[roleKey] || "role-player";
+
         const avatar = p.avatar_url
-          ? `<div class="art-slot" style="width:72px;aspect-ratio:2/3;padding:0;"><img src="${esc(p.avatar_url)}" alt="" loading="lazy" /></div>`
-          : `<div class="art-slot" style="width:72px;aspect-ratio:2/3;font-size:10px;">Портрет</div>`;
+          ? `<div class="player-card-portrait"><div class="player-card-portrait-inner"><img src="${esc(p.avatar_url)}" alt="" loading="lazy" /></div></div>`
+          : `<div class="player-card-portrait"><div class="player-card-portrait-inner"><span>Портрет</span></div></div>`;
+
         const quote = p.quote && String(p.quote_status || "approved") !== "rejected"
-          ? `<p class="quote-wave" style="font-size:16px;margin:8px 0 0;">«${esc(p.quote)}»</p>`
+          ? `<p class="player-card-quote">«${esc(p.quote)}»</p>`
           : "";
+
         return `
-          <article class="day-pebble" style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start;">
+          <article class="player-card ${roleClass}">
             ${avatar}
-            <div>
-              <strong style="font-family:'Cormorant Garamond',Georgia,serif;font-size:1.35rem;">${esc(p.nickname || "Без имени")}</strong>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
-                <span class="role-pill">${esc(roleLabel)}</span>
-                <span class="status-note">#${esc(p.catwar_id || "—")} · ${Number(p.pearls ?? 0)} жемчужин</span>
+            <div class="player-card-body">
+              <div class="player-card-head">
+                <h3 class="player-card-name">${esc(p.nickname || "Без имени")}</h3>
+                <span class="role-pill player-card-role">${esc(roleLabel)}</span>
+              </div>
+              <div class="player-card-meta">
+                <span class="meta-chip">#${esc(p.catwar_id || "—")}</span>
+                <span class="meta-chip is-pearls">✦ ${Number(p.pearls ?? 0)} жемчужин</span>
               </div>
               ${quote}
             </div>
