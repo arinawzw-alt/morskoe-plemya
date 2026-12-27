@@ -433,6 +433,210 @@ label {
   padding: 14px 16px;
 }
 
+/* === Карточки игроков и стили привилегий === */
+.player-card {
+  --role-color: var(--border);
+  --role-glow: transparent;
+  --role-frame: linear-gradient(145deg, var(--border), var(--slot-border));
+  --role-badge-bg: var(--surface-soft);
+  --role-badge-color: var(--ink);
+  --role-badge-border: var(--border);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--surface-strong);
+  border: 1px solid var(--role-color);
+  box-shadow:
+    0 12px 28px rgba(74, 43, 82, 0.08),
+    0 0 22px var(--role-glow),
+    inset 0 1px 0 var(--border-glow);
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.player-card::before {
+  content: "";
+  position: absolute;
+  top: -46px;
+  right: -46px;
+  width: 165px;
+  height: 165px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--role-glow), transparent 72%);
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.player-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 18px 36px rgba(74, 43, 82, 0.15),
+    0 0 28px var(--role-glow),
+    inset 0 1px 0 var(--border-glow);
+}
+
+.player-card-portrait {
+  position: relative;
+  width: 92px;
+  aspect-ratio: 2 / 3;
+  border-radius: 18px;
+  padding: 3px;
+  background: var(--role-frame);
+  box-shadow: 0 8px 18px var(--role-glow);
+}
+
+.player-card-portrait-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: var(--slot-bg);
+  color: var(--ink-soft);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.player-card-portrait-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.player-card-body {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.player-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-card-name {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--ink);
+  margin: 0;
+}
+
+.player-card-role {
+  background: var(--role-badge-bg);
+  color: var(--role-badge-color);
+  border-color: var(--role-badge-border);
+}
+
+.player-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.meta-chip.is-pearls {
+  color: var(--ink);
+  border-color: var(--accent-glow);
+}
+
+.player-card-quote {
+  margin: 4px 0 0;
+  padding: 8px 12px 8px 14px;
+  border-radius: 0 14px 14px 0;
+  border-left: 3px solid var(--role-color);
+  background: var(--surface-soft);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 1.08rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+/* Создатель */
+.player-card.role-creator {
+  --role-color: var(--accent);
+  --role-glow: var(--accent-glow);
+  --role-frame: linear-gradient(145deg, var(--accent), #f3c677, var(--accent-2));
+  --role-badge-bg: linear-gradient(135deg, var(--accent), var(--accent-2));
+  --role-badge-color: var(--accent-ink);
+  --role-badge-border: transparent;
+}
+
+/* Хранитель */
+.player-card.role-guardian {
+  --role-color: #38a3a5;
+  --role-glow: rgba(56, 163, 165, 0.28);
+  --role-frame: linear-gradient(145deg, #57cc99, #38a3a5, #6cd6e8);
+  --role-badge-bg: rgba(56, 163, 165, 0.16);
+  --role-badge-color: var(--ok);
+  --role-badge-border: rgba(56, 163, 165, 0.55);
+}
+
+/* Командир */
+.player-card.role-commander {
+  --role-color: #d48c2a;
+  --role-glow: rgba(212, 140, 42, 0.28);
+  --role-frame: linear-gradient(145deg, #f4b860, #d48c2a, #d97a8c);
+  --role-badge-bg: rgba(212, 140, 42, 0.16);
+  --role-badge-color: var(--warn);
+  --role-badge-border: rgba(212, 140, 42, 0.55);
+}
+
+/* Модератор */
+.player-card.role-moderator {
+  --role-color: #8a7de8;
+  --role-glow: rgba(138, 125, 232, 0.28);
+  --role-frame: linear-gradient(145deg, #b8a9ff, #8a7de8, #6cd6e8);
+  --role-badge-bg: rgba(138, 125, 232, 0.16);
+  --role-badge-color: var(--accent-2);
+  --role-badge-border: rgba(138, 125, 232, 0.55);
+}
+
+/* Моряк / игрок */
+.player-card.role-player {
+  --role-color: var(--border);
+  --role-glow: rgba(138, 125, 232, 0.1);
+  --role-frame: linear-gradient(145deg, var(--slot-border), var(--border));
+}
+
+@media (max-width: 480px) {
+  .player-card {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+  .player-card-portrait {
+    width: 74px;
+  }
+}
+
 .wallet-bar {
   display: flex;
   flex-wrap: wrap;
