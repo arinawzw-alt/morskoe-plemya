@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Редакторка</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./css/theme.css" />
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="surface-card">
+        <div class="sheet-head"><h1>Редакторка</h1><span class="badge badge-aqua">CMS</span></div>
+        <div class="notice-banner" id="cms-status" style="display:none;"></div>
+        <form id="season-form" class="grid-2" style="max-width:600px;margin-bottom:20px;">
+          <div><label>Новый сезон</label><input id="season-title" required /></div>
+          <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-aqua">Создать сезон</button></div>
+        </form>
+        <form id="item-form" class="grid-3" style="max-width:820px;">
+          <div><label>Название</label><input id="item-title" required /></div>
+          <div><label>Тип</label><select id="item-kind"><option value="board">board</option><option value="costume">costume</option></select></div>
+          <div><label>Цена</label><input id="item-price" type="number" min="0" value="10" required /></div>
+          <div style="grid-column:1/-1;"><button type="submit" class="btn btn-aqua">Добавить товар</button></div>
+        </form>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js";
+    import { sbRest } from "./js/db.js";
+
+    const user = requireAuth({ cmsOnly: true });
+    if (user) { renderChrome("editor.html"); initEditor(); }
+
+    function setCmsStatus(text, tone = "is-ok") {
+      const el = document.getElementById("cms-status");
+      el.className = `notice-banner ${tone}`;
+      el.textContent = text;
+      el.style.display = "block";
+    }
+
+    function initEditor() {
+      document.getElementById("season-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await sbRest("shop_seasons", { method: "POST", body: { title: document.getElementById("season-title").value.trim(), is_active: true, archived: false } });
+          setCmsStatus("Сезон сохранён.", "is-ok");
+        } catch (err) {
+          setCmsStatus(err.message, "is-bad");
+        }
+      });
+      document.getElementById("item-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await sbRest("shop_items", { method: "POST", body: { title: document.getElementById("item-title").value.trim(), kind: document.getElementById("item-kind").value, price_pearls: Number(document.getElementById("item-price").value), archived: false } });
+          setCmsStatus("Товар добавлен.", "is-ok");
+        } catch (err) {
+          setCmsStatus(err.message, "is-bad");
+        }
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Магазин</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./css/theme.css" />
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <div class="wallet-bar">
+        <div><span class="mono muted">БАЛАНС:</span> <strong class="mono" id="balanceValue">0</strong> <span class="mono muted">жемчужин</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-ghost" id="toggleHistoryBtn">История</button>
+          <button type="button" class="btn btn-sm btn-aqua" id="openTopupBtn">+ Пополнить</button>
+        </div>
+      </div>
+      <div class="notice-banner" id="shop-notice" style="display:none;"></div>
+      <div class="drawer" id="historyDrawer" style="display:none;"><div id="historyList" class="mono muted">Загрузка…</div></div>
+      <section class="surface-card">
+        <div class="sheet-head"><h1>Магазин племени</h1><span class="badge badge-aqua" id="season-label">Сезон</span></div>
+        <div id="shop-items" class="grid-3"></div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <div class="modal-backdrop" id="topup-modal">
+    <div class="modal-panel">
+      <div class="sheet-head"><h3>Заявка на пополнение</h3><button type="button" class="btn btn-sm" id="close-topup">Закрыть</button></div>
+      <form id="topup-form">
+        <div style="margin-bottom:12px;"><label>Сфера</label><select id="topup-rule"></select></div>
+        <div style="margin-bottom:12px;"><label>Единиц</label><input id="topup-units" type="number" min="1" value="1" required /></div>
+        <div style="margin-bottom:12px;"><label>Комментарий</label><textarea id="topup-comment" rows="2" required></textarea></div>
+        <button type="submit" class="btn btn-aqua">Отправить</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js";
+    import { sbRest, sbRpc, esc } from "./js/db.js";
+
+    const user = requireAuth();
+    if (user) { renderChrome("shop.html"); initShop(user); }
+
+    function showNotice(text, tone = "is-ok") {
+      const el = document.getElementById("shop-notice");
+      el.className = `notice-banner ${tone}`;
+      el.textContent = text;
+      el.style.display = "block";
+    }
+
+    async function initShop(u) {
+      document.getElementById("balanceValue").textContent = String(u.pearls ?? 0);
+      const [seasons, items, rules] = await Promise.all([
+        sbRest("shop_seasons?is_active=eq.true&archived=eq.false&limit=1").catch(() => []),
+        sbRest("shop_items?archived=eq.false&order=title.asc").catch(() => []),
+        sbRest("shop_rules?archived=eq.false&order=sphere.asc").catch(() => []),
+      ]);
+      if (seasons?.[0]) document.getElementById("season-label").textContent = seasons[0].title;
+      document.getElementById("topup-rule").innerHTML = (rules || []).map((r) => `<option value="${esc(r.id)}" data-step="${esc(r.step_pearls)}">${esc(r.title)} (+${esc(r.step_pearls)})</option>`).join("");
+      document.getElementById("shop-items").innerHTML = (items || []).map((it) => `
+        <div class="day-pebble">
+          <div class="art-slot" style="min-height:92px;margin-bottom:10px;">Место под арт</div>
+          <strong>${esc(it.title)}</strong>
+          <div class="mono muted" style="font-size:12px;">${esc(it.kind)} · ${esc(it.price_pearls)} жемчужин</div>
+          <button type="button" class="btn btn-aqua btn-sm buy-btn" data-id="${esc(it.id)}" style="margin-top:10px;">Купить</button>
+        </div>`).join("") || `<div class="muted mono">Товаров пока нет.</div>`;
+
+      document.querySelectorAll(".buy-btn").forEach((b) => b.addEventListener("click", async () => {
+        try {
+          await sbRpc("create_shop_request", { p_profile_id: u.id, p_item_id: b.dataset.id });
+          showNotice("Заявка на покупку создана.", "is-ok");
+          setTimeout(() => location.reload(), 600);
+        } catch (err) {
+          showNotice(err.message, "is-bad");
+        }
+      }));
+
+      document.getElementById("toggleHistoryBtn").addEventListener("click", async () => {
+        const d = document.getElementById("historyDrawer");
+        const open = d.style.display !== "none";
+        d.style.display = open ? "none" : "block";
+        if (!open) {
+          const logs = await sbRest(`activity_logs?profile_id=eq.${encodeURIComponent(u.id)}&order=created_at.desc&limit=20`).catch(() => []);
+          document.getElementById("historyList").innerHTML = logs?.length ? logs.map((l) => `<div>[${esc(l.status)}] +${esc(l.pearls_delta)} · ${esc(l.comment || "")}</div>`).join("") : "Записей пока нет.";
+        }
+      });
+
+      document.getElementById("openTopupBtn").addEventListener("click", () => document.getElementById("topup-modal").classList.add("is-open"));
+      document.getElementById("close-topup").addEventListener("click", () => document.getElementById("topup-modal").classList.remove("is-open"));
+      document.getElementById("topup-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const sel = document.getElementById("topup-rule");
+          const units = Number(document.getElementById("topup-units").value || 1);
+          const step = Number(sel.selectedOptions[0]?.dataset.step || 1);
+          await sbRest("activity_logs", { method: "POST", body: { profile_id: u.id, rule_id: sel.value || null, units, pearls_delta: units * step, comment: document.getElementById("topup-comment").value.trim(), status: "pending" } });
+          document.getElementById("topup-modal").classList.remove("is-open");
+          showNotice("Заявка на пополнение отправлена.", "is-ok");
+        } catch (err) {
+          showNotice(err.message, "is-bad");
+        }
+      });
+    }
+  </script>
+</body>
+</html>
