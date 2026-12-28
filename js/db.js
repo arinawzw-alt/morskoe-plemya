@@ -37,17 +37,6 @@ function humanizeError(err, status = 0) {
   return raw ? `Не удалось выполнить действие (${raw}).` : "Не удалось выполнить действие. Попробуйте ещё раз.";
 }
 
-async function parseErrorMessage(res) {
-  const text = await res.text();
-  if (!text) return "";
-  try {
-    const parsed = JSON.parse(text);
-    return parsed.message || parsed.error || text;
-  } catch {
-    return text;
-  }
-}
-
 export async function sbRest(path, { method = "GET", body, prefer } = {}) {
   if (!isConfigured()) throw new Error("Портал ещё не подключён к журналу.");
   const cleanPath = String(path || "").replace(/^\/+/, "");
@@ -108,28 +97,85 @@ export async function uploadAvatarFile(catwarId, file) {
   if (!isConfigured()) throw new Error("Портал ещё не подключён к журналу.");
   if (file.size > 1024 * 1024) throw new Error("Портрет должен быть не тяжелее 1 МБ.");
   const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const objectPath = `${catwarId}/${Date.now()}.${ext || "png"}`;
+  const objectPath = `${catwarId || "anon"}/${Date.now()}.${ext || "png"}`;
 
-  let res;
-  try {
-    res = await fetch(`${BASE_URL}/storage/v1/object/avatars/${objectPath}`, {
-      method: "POST",
-      headers: buildHeaders({
-        "Content-Type": file.type || "application/octet-stream",
-        "x-upsert": "true",
-      }),
-      body: file,
-    });
-  } catch (e) {
-    throw new Error(humanizeError(e));
-  }
+  const res = await fetch(`${BASE_URL}/storage/v1/object/avatars/${objectPath}`, {
+    method: "POST",
+    headers: buildHeaders({
+      "Content-Type": file.type || "application/octet-stream",
+      "x-upsert": "false",
+    }),
+    body: file,
+  });
 
   if (!res.ok) {
-    await parseErrorMessage(res);
     throw new Error("Не удалось сохранить портрет. Попробуйте другой файл.");
   }
   return `${BASE_URL}/storage/v1/object/public/avatars/${objectPath}`;
 }
+
+export async function uploadBoardBlob(catwarId, boardKey, blob) {
+  if (!isConfigured() || !blob) return null;
+  const objectPath = `${catwarId || "anon"}/${Date.now()}-${boardKey}.png`;
+  const res = await fetch(`${BASE_URL}/storage/v1/object/status-boards/${objectPath}`, {
+    method: "POST",
+    headers: buildHeaders({
+      "Content-Type": "image/png",
+      "x-upsert": "false",
+    }),
+    body: blob,
+  });
+  if (!res.ok) return null;
+  return `${BASE_URL}/storage/v1/object/public/status-boards/${objectPath}`;
+}
+
+// Лёгкий совместимый клиент для страниц, ожидающих db.from(...)
+export const db = {
+  from(table) {
+    const state = { filters: [], selectCols: "*", orderBy: null };
+    const api = {
+      select(cols = "*") {
+        state.selectCols = cols;
+        return api;
+      },
+      eq(col, val) {
+        state.filters.push(`${col}=eq.${encodeURIComponent(val)}`);
+        return api;
+      },
+      order(col, { ascending = true } = {}) {
+        state.orderBy = `${col}.${ascending ? "asc" : "desc"}`;
+        return api;
+      },
+      async _exec(method, body) {
+        const qs = new URLSearchParams();
+        if (method === "GET") qs.set("select", state.selectCols);
+        for (const f of state.filters) {
+          const [k, v] = f.split("=");
+          qs.set(k, v);
+        }
+        if (state.orderBy && method === "GET") qs.set("order", state.orderBy);
+        const path = `${table}${qs.toString() ? `?${qs.toString()}` : ""}`;
+        try {
+          const data = await sbRest(path, {
+            method,
+            body,
+            prefer: method === "POST" ? "return=representation" : undefined,
+          });
+          return { data, error: null };
+        } catch (err) {
+          return { data: null, error: err };
+        }
+      },
+      insert(body) {
+        return api._exec("POST", body);
+      },
+      then(resolve, reject) {
+        return api._exec("GET").then(resolve, reject);
+      },
+    };
+    return api;
+  },
+};
 
 export function esc(val) {
   return String(val ?? "")
