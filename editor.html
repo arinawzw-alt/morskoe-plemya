@@ -36,12 +36,11 @@
               <input id="item-title" type="text" placeholder="Название товара" required />
             </div>
             <div>
-              <label for="item-kind">Тип</label>
-              <select id="item-kind">
+              <label for="item-category">Категория</label>
+              <select id="item-category">
+                <option value="costume">costume (костюм)</option>
                 <option value="board">board (доска)</option>
-                <option value="frame">frame (рамка)</option>
-                <option value="badge">badge (значок)</option>
-                <option value="effect">effect (эффект)</option>
+                <option value="decoration">decoration (украшение)</option>
               </select>
             </div>
             <div>
@@ -84,12 +83,12 @@
         e.preventDefault();
         const statusEl = document.getElementById("item-status");
         const title = document.getElementById("item-title").value.trim();
-        const kind = document.getElementById("item-kind").value;
+        const category = document.getElementById("item-category").value;
         const price_pearls = Number(document.getElementById("item-price").value || 0);
         if (!title) { statusEl.textContent = "Введите название товара."; return; }
         statusEl.textContent = "Добавляем…";
         try {
-          await sbRest("shop_items", { method: "POST", body: { title, kind, price_pearls, archived: false } });
+          await sbRest("shop_items", { method: "POST", body: { title, kind: category, category, price_pearls, archived: false } });
           document.getElementById("item-title").value = "";
           statusEl.textContent = "Товар добавлен.";
         } catch (err) { statusEl.textContent = `Ошибка: ${err.message}`; }
