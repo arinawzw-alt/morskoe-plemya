@@ -14,11 +14,31 @@
     .picker-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
     .picker-box { padding: 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.88rem; }
     .check-list { display: grid; gap: 6px; margin-top: 8px; }
-    .check-list label { display: flex; justify-content: flex-start; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; text-align: left; }
     .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
-    .check-list input[type="checkbox"] { width: auto; margin: 0; }
     .team-row select { max-width: 148px; padding: 4px 7px; border-radius: 10px; }
-    #m-youth-bingo { width: auto; margin: 0; }
+    .picker-box label {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 10px !important;
+      text-align: left !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      margin: 6px 0 0 !important;
+      width: 100%;
+      cursor: pointer;
+    }
+    .picker-box input[type="checkbox"] {
+      flex: 0 0 16px !important;
+      width: 16px !important;
+      height: 16px !important;
+      margin: 0 !important;
+    }
+    .picker-box label span {
+      flex: 1 1 auto;
+      text-align: left !important;
+      line-height: 1.3;
+    }
   </style>
 </head>
 <body>
@@ -93,7 +113,7 @@
         <div class="picker-box">
           <strong>Остров Юности</strong>
           <div class="check-list" id="m-youth-squads"></div>
-          <label style="display:flex;gap:7px;align-items:center;margin-top:8px;cursor:pointer;justify-content:flex-start;text-align:left;">
+          <label>
             <input type="checkbox" id="m-youth-bingo" />
             <span>Бинго выполнено</span>
           </label>
@@ -144,7 +164,7 @@
 
     const STAFF_ROLES = new Set(["creator", "guardian", "commander", "moderator"]);
     const BOARD_KEYS = ["teams", "youth", "islands"];
-    const user = requireAuth();
+    const user = requireAuth({ staffOnly: true });
 
     let pendingProfiles = [];
     let pendingRequests = [];
