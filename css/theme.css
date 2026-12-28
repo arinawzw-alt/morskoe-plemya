@@ -386,6 +386,96 @@ label {
 }
 .art-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+.art-showcase {
+  min-height: 150px;
+  border: 1.5px dashed var(--slot-border);
+  background: var(--slot-bg);
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--ink-soft);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px;
+  padding: 14px;
+  overflow: hidden;
+}
+.art-showcase img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.wallet-bar {
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 14px 20px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.hero-medal {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+@media (max-width: 640px) {
+  .hero-medal { grid-template-columns: 1fr; }
+}
+
+.scale-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--slot-bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  margin: 8px 0 10px;
+}
+.scale-fill {
+  height: 100%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  transition: width 0.25s ease;
+}
+
+.medals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.medal-card {
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.medal-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
 .day-pebble {
   background: var(--surface-soft);
   border: 1px solid var(--border);
