@@ -313,6 +313,9 @@ body::before {
 .badge-ok { border-color: var(--ok); color: var(--ok); }
 .badge-warn { border-color: var(--warn); color: var(--warn); }
 .badge-bad { border-color: var(--bad); color: var(--bad); }
+.badge-claim-self { border-color: var(--ok); color: var(--ok); }
+.badge-claim-staff { border-color: var(--accent-2); color: var(--accent-2); }
+.badge-claim-manual { border-color: var(--warn); color: var(--warn); }
 
 .btn {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
@@ -332,6 +335,13 @@ body::before {
 }
 .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); }
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
 .btn-aqua, .btn-primary {
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: var(--accent-ink);
@@ -426,6 +436,13 @@ label {
   align-items: center;
   gap: 12px;
   box-shadow: var(--shadow-card);
+}
+
+.wallet-pending {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+  color: var(--ink-soft);
+  opacity: 0.78;
 }
 
 .hero-medal {
