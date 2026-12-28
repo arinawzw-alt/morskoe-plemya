@@ -64,11 +64,15 @@
     .medal-manual { padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--border); font-size: 13px; }
     .medal-card__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
     .medal-card__actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .status-note { border-left: 3px solid var(--accent); padding: 10px 12px; font-size: 13px; }
   </style>
 </head>
 <body>
   <div class="container medals-shell">
     <div id="app-chrome"></div>
+
+    <div class="card status-note" id="medals-status" hidden></div>
 
     <section class="card life-banner" id="life-banner"></section>
 
@@ -100,22 +104,49 @@
   </div>
 
   <script type="module">
-    import { requireAuth, renderChrome } from "./js/guard.js";
-    import { db } from "./js/db.js";
-
     const MEDALS_DIR = "./medals";
     const CATEGORIES = ["Все", "Командные", "Островные", "Ресурсы", "Требования", "Ответственные"];
 
+    const FALLBACK_MEDALS = [
+      {
+        id: "3259,3258,3257", title: "Активисту команды исследователей", group: "Командные", mode: "tiered",
+        thresholds: [60, 120, 180], labels: ["III ст.", "II ст.", "I ст."], life_weight: [1, 2, 3],
+        rules: [{ label: "Сбор комка", pts: 0.5 }, { label: "Сбор гнезда", pts: 1 }, { label: "Урок / Обход", pts: 3 }]
+      },
+      {
+        id: "3265,3264,3263", title: "Активисту команды собирателей", group: "Командные", mode: "tiered",
+        thresholds: [80, 160, 240], labels: ["III ст.", "II ст.", "I ст."], life_weight: [1, 2, 3],
+        rules: [{ label: "Травник / Мховник", pts: 1 }, { label: "Охота / Мышник", pts: 2 }]
+      },
+      {
+        id: "4693", title: "Делу – время, потехе – ехехе", group: "Требования", mode: "threshold",
+        target: 30, life_weight: 1,
+        rules: [{ label: "Поздравление", pts: 2 }, { label: "Игры Острова Веселья", pts: 7 }]
+      },
+      {
+        id: "3323", title: "Отличному ментору", group: "Ответственные", mode: "manual",
+        req: "Выпустить 5 учеников + одобрение Малого Круга."
+      }
+    ];
+
     const state = {
       user: null,
-      medals: [],
-      pointsByGroup: {},
+      db: null,
+      medals: FALLBACK_MEDALS,
+      pointsByGroup: { "3259,3258,3257": 68, "3265,3264,3263": 164, "4693": 18 },
       category: "Все",
       search: "",
       activeMedal: null,
     };
 
     const parseIds = (id) => String(id || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+    function setStatus(msg) {
+      const el = document.getElementById("medals-status");
+      if (!msg) { el.hidden = true; el.textContent = ""; return; }
+      el.hidden = false;
+      el.textContent = msg;
+    }
 
     function getDegreeIndex(medal, pts) {
       if (medal.mode !== "tiered" || !Array.isArray(medal.thresholds)) return -1;
@@ -171,7 +202,7 @@
         </div>
         <button class="btn btn-primary" id="req-life-btn" ${score >= target ? "" : "disabled"}>Запросить выдачу</button>
       `;
-      document.getElementById("req-life-btn")?.addEventListener("click", () => requestMedal("life", "За активное участие в жизни племени"));
+      document.getElementById("req-life-btn")?.addEventListener("click", () => requestMedal("life", "auto"));
     }
 
     function renderTabs() {
@@ -298,7 +329,7 @@
       document.getElementById("report-pts").value = String(rules[0].pts);
       document.getElementById("report-qty").value = "1";
       updateTotal();
-      modal.showModal();
+      if (typeof modal.showModal === "function") modal.showModal();
     }
 
     function updateTotal() {
@@ -308,15 +339,20 @@
     }
 
     async function requestMedal(medalId, kind = "auto") {
-      await db.from("medal_requests").insert({
+      if (!state.db || !state.user?.id) {
+        setStatus(`Заявка на ${medalId} (${kind}) подготовлена в демо-режиме.`);
+        return;
+      }
+      const { error } = await state.db.from("medal_requests").insert({
         profile_id: state.user.id,
         medal_key: String(medalId),
         kind,
         status: "pending",
       });
+      setStatus(error ? `Ошибка заявки: ${error.message}` : `Заявка на ${medalId} отправлена.`);
     }
 
-    document.getElementById("report-close").addEventListener("click", () => modal.close());
+    document.getElementById("report-close").addEventListener("click", () => modal.close?.());
     document.getElementById("report-rule").addEventListener("change", (e) => {
       const r = state.activeMedal?.rules?.[Number(e.target.value)];
       if (r) document.getElementById("report-pts").value = String(r.pts);
@@ -331,11 +367,22 @@
       const pts = Number(document.getElementById("report-pts").value) || 0;
       const qty = Number(document.getElementById("report-qty").value) || 0;
       const delta = +(pts * qty).toFixed(1);
-      await db.from("activity_reports").insert({ profile_id: state.user.id, medal_key: String(m.id), points: delta, qty });
+
+      if (state.db && state.user?.id) {
+        const { error } = await state.db.from("activity_reports").insert({
+          profile_id: state.user.id,
+          medal_key: String(m.id),
+          points: delta,
+          qty,
+        });
+        if (error) { setStatus(`Ошибка записи: ${error.message}`); return; }
+      }
+
       state.pointsByGroup[m.id] = +((state.pointsByGroup[m.id] || 0) + delta).toFixed(1);
-      modal.close();
+      modal.close?.();
       renderBanner();
       renderGrid();
+      setStatus(`Записано +${delta} к медали ${m.title}.`);
     });
 
     document.getElementById("medal-search").addEventListener("input", (e) => {
@@ -343,18 +390,45 @@
       renderGrid();
     });
 
+    renderBanner();
+    renderTabs();
+    renderGrid();
+
     (async () => {
-      state.user = await requireAuth();
-      await renderChrome({ active: "medals.html" });
-      const { data: medals } = await db.from("medals_catalog").select("*").order("sort_order");
-      state.medals = medals || [];
-      const { data: reports } = await db.from("activity_reports").select("medal_key, points").eq("profile_id", state.user.id);
-      for (const r of reports || []) {
-        state.pointsByGroup[r.medal_key] = +((state.pointsByGroup[r.medal_key] || 0) + Number(r.points || 0)).toFixed(1);
+      try {
+        const guard = await import("./js/guard.js");
+        const dbMod = await import("./js/db.js");
+        state.db = dbMod.db;
+        state.user = await guard.requireAuth?.();
+        await guard.renderChrome?.({ active: "medals.html" });
+
+        if (!state.db) return;
+        const { data: medals, error: mErr } = await state.db.from("medals_catalog").select("*");
+        if (mErr) {
+          setStatus(`Каталог в БД не загрузился (${mErr.message}) — показан локальный набор.`);
+        } else if (Array.isArray(medals) && medals.length) {
+          state.medals = medals.sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999));
+        }
+
+        if (state.user?.id) {
+          const { data: reports, error: rErr } = await state.db
+            .from("activity_reports")
+            .select("medal_key, points")
+            .eq("profile_id", state.user.id);
+          if (!rErr && Array.isArray(reports)) {
+            state.pointsByGroup = {};
+            for (const r of reports) {
+              state.pointsByGroup[r.medal_key] = +((state.pointsByGroup[r.medal_key] || 0) + Number(r.points || 0)).toFixed(1);
+            }
+          }
+        }
+      } catch (err) {
+        setStatus(`Демо-режим: ${err?.message || "ошибка загрузки модулей"}`);
+      } finally {
+        renderBanner();
+        renderTabs();
+        renderGrid();
       }
-      renderBanner();
-      renderTabs();
-      renderGrid();
     })();
   </script>
 </body>
