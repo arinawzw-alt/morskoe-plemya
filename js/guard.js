@@ -1,122 +1,67 @@
-import {
-  THEMES,
-  getTheme,
-  setTheme,
-  getSession,
-  clearSession,
-  isStaff,
-  canEditCms,
-} from "./config.js";
-import { sbRest, esc } from "./db.js";
+import { clearSession, getSession, getTheme, setTheme } from "./config.js";
+import { sbRest } from "./db.js";
 
 const SNAPSHOT_CACHE_KEY = "sea_tribe_snapshot_ts_v1";
-const SNAPSHOT_TTL_MS = 30_000;
+const SNAPSHOT_TTL_MS = 30000;
+const WALLET_MISSING_KEY = "sea_tribe_wallets_missing_v1";
 
-setTheme(getTheme());
+const ROLE_LABELS = {
+  creator: "СОЗДАТЕЛЬ",
+  guardian: "ХРАНИТЕЛЬ",
+  commander: "КОМАНДИР",
+  moderator: "МОДЕРАТОР",
+  player: "МОРЯК",
+  "моряк": "МОРЯК",
+};
 
-export function requireAuth({ staffOnly = false, cmsOnly = false } = {}) {
-  const user = getSession();
-  if (!user || user.is_banned) {
-    window.location.replace("./index.html");
-    return null;
-  }
-  if (cmsOnly && !canEditCms(user)) {
-    window.location.replace("./profile.html");
-    return null;
-  }
-  if (staffOnly && !isStaff(user)) {
-    window.location.replace("./profile.html");
-    return null;
-  }
-  return user;
+const THEMES = [
+  { id: "day", label: "День · Пастель и персик" },
+  { id: "night", label: "Ночь · Глубокий риф" },
+  { id: "lagoon", label: "Лагуна · Бирюза и песок" },
+  { id: "dusk", label: "Сумерки · Сирень и волна" },
+];
+
+const NAV_ITEMS = [
+  { href: "./index.html", label: "Главная", page: "index.html" },
+  { href: "./profile.html", label: "Профиль", page: "profile.html" },
+  { href: "./players.html", label: "Игроки", page: "players.html" },
+  { href: "./medals.html", label: "Медали", page: "medals.html" },
+  { href: "./shop.html", label: "Магазин", page: "shop.html" },
+  { href: "./mod.html", label: "Модерка", page: "mod.html", staffOnly: true },
+  { href: "./editor.html", label: "Редакторка", page: "editor.html", cmsOnly: true },
+];
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
-function themeOptionsHtml(activeTheme) {
+function themeOptionsHtml(currentTheme) {
   return THEMES.map(
-    (t) => `<option value="${esc(t.id)}" ${t.id === activeTheme ? "selected" : ""}>${esc(t.label)}</option>`
+    (t) => `<option value="${t.id}" ${t.id === currentTheme ? "selected" : ""}>${t.label}</option>`
   ).join("");
 }
 
-export function renderChrome(activePage) {
-  const currentTheme = setTheme(getTheme());
-  const user = getSession();
-  const header = document.getElementById("site-header");
-  const footer = document.getElementById("site-footer");
+function isStaff(user) {
+  const role = String(user?.role || "").toLowerCase();
+  return ["creator", "guardian", "commander", "moderator"].includes(role);
+}
 
-  if (header) {
-    if (!user) {
-      header.innerHTML = `
-        <div class="masthead">
-          <div>
-            <div class="brand-kicker">Морское племя</div>
-            <div class="brand-title"><a href="./index.html">Морское племя</a></div>
-          </div>
-          <div class="nav-controls">
-            <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
-              ${themeOptionsHtml(currentTheme)}
-            </select>
-          </div>
-        </div>
-      `;
-    } else {
-      const links = [
-        ["index.html", "Главная"],
-        ["profile.html", "Профиль"],
-        ["players.html", "Игроки"],
-        ["medals.html", "Медали"],
-        ["shop.html", "Магазин"],
-      ];
-      if (isStaff(user)) links.push(["mod.html", "Модерка", "is-staff"]);
-      if (canEditCms(user)) links.push(["editor.html", "Редакторка", "is-staff"]);
+function canEditCms(user) {
+  const role = String(user?.role || "").toLowerCase();
+  return role === "creator" || Boolean(user?.can_edit_cms);
+}
 
-      const navHtml = links
-        .map(([href, label, cls]) => {
-          const active = activePage === href ? "is-active" : "";
-          return `<a class="nav-pill ${active} ${cls || ""}" href="./${href}">${label}</a>`;
-        })
-        .join("");
-
-      header.innerHTML = `
-        <div class="masthead">
-          <div>
-            <div class="brand-title"><a href="./index.html">Морское племя</a></div>
-          </div>
-          <nav class="nav-pills">${navHtml}</nav>
-          <div class="nav-controls">
-            <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
-              ${themeOptionsHtml(currentTheme)}
-            </select>
-            <div class="nav-user">
-              <span>${esc(user.nickname)} <span class="muted">#${esc(user.catwar_id)}</span></span>
-              <button type="button" class="btn btn-sm btn-ghost" id="logout-btn">Выйти</button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      document.getElementById("logout-btn")?.addEventListener("click", () => {
-        clearSession();
-        try { sessionStorage.removeItem(SNAPSHOT_CACHE_KEY); } catch {}
-        window.location.replace("./index.html");
-      });
-    }
-
-    document.getElementById("theme-switcher")?.addEventListener("change", (e) => {
-      const next = setTheme(e.target.value);
-      document.dispatchEvent(new CustomEvent("sea-theme-change", { detail: { theme: next } }));
-    });
+export function requireAuth() {
+  const session = getSession();
+  if (!session || session.is_banned) {
+    window.location.replace("./index.html");
+    return null;
   }
-
-  if (footer) {
-    footer.innerHTML = `
-      <div class="colophon">
-        <span>ОКЕАН, ПОМОГИ · создано Лавиной</span>
-        <span class="mono">Морское племя · 2026</span>
-      </div>
-    `;
-  }
-
-  if (user) refreshUserSnapshot(user);
+  return session;
 }
 
 async function refreshUserSnapshot(user) {
@@ -128,32 +73,142 @@ async function refreshUserSnapshot(user) {
 
   try {
     const filter = user.id
-      ? `profile_id=eq.${encodeURIComponent(user.id)}`
-      : `catwar_id=eq.${encodeURIComponent(user.catwar_id)}`;
-    const walletRows = await sbRest(`profile_pearl_wallets?${filter}&limit=1`).catch(() => null);
-    const wallet = Array.isArray(walletRows) && walletRows[0] ? walletRows[0] : null;
-
-    const pFilter = user.id
       ? `id=eq.${encodeURIComponent(user.id)}`
       : `catwar_id=eq.${encodeURIComponent(user.catwar_id)}`;
+
     const rows = await sbRest(
-      `profiles?${pFilter}&select=id,catwar_id,nickname,role,can_edit_cms,is_banned,pearls,avatar_url,quote,quote_status,vk_url,pending_nickname,pending_avatar_url,pending_quote,profile_review_status&limit=1`
+      `profiles?${filter}&select=id,catwar_id,nickname,role,can_edit_cms,is_banned,pearls,avatar_url,quote,quote_status,vk_url,pending_nickname,pending_avatar_url,pending_quote,profile_review_status&limit=1`
     );
-    if (!rows || !rows.length) return;
+    if (!Array.isArray(rows) || !rows.length) return;
+
     const fresh = rows[0];
     if (fresh.is_banned) {
       clearSession();
       window.location.replace("./index.html");
       return;
     }
+
     const prev = getSession() || {};
-    localStorage.setItem("sea_tribe_session_v1", JSON.stringify({ ...prev, ...fresh }));
+    const merged = { ...prev, ...fresh };
+    localStorage.setItem("sea_tribe_session_v1", JSON.stringify(merged));
+
+    let wallet = null;
+    const skipWallet = (() => {
+      try { return sessionStorage.getItem(WALLET_MISSING_KEY) === "1"; } catch { return false; }
+    })();
+
+    if (!skipWallet && fresh.id) {
+      try {
+        const walletRows = await sbRest(
+          `profile_pearl_wallets?profile_id=eq.${encodeURIComponent(fresh.id)}&limit=1`
+        );
+        wallet = Array.isArray(walletRows) && walletRows[0] ? walletRows[0] : null;
+      } catch (err) {
+        const msg = String(err?.message || "");
+        if (msg.includes("404") || msg.includes("не готов") || msg.includes("PGRST205")) {
+          try { sessionStorage.setItem(WALLET_MISSING_KEY, "1"); } catch {}
+        }
+      }
+    }
 
     const pearlsEl = document.getElementById("balanceValue");
-    if (pearlsEl) pearlsEl.textContent = String(wallet ? wallet.available_pearls : (fresh.pearls ?? 0));
+    if (pearlsEl) {
+      pearlsEl.textContent = String(wallet ? wallet.available_pearls : (fresh.pearls ?? 0));
+    }
     const pendingEl = document.getElementById("pendingPearlsValue");
     if (pendingEl && wallet) {
-      pendingEl.textContent = Number(wallet.pending_pearls || 0) > 0 ? `(в обработке +${wallet.pending_pearls})` : "";
+      pendingEl.textContent =
+        Number(wallet.pending_pearls || 0) > 0 ? `(в обработке +${wallet.pending_pearls})` : "";
     }
   } catch {}
+}
+
+export function renderChrome(activePage = "index.html") {
+  const currentTheme = getTheme();
+  setTheme(currentTheme);
+
+  const user = getSession();
+  const header = document.getElementById("site-header");
+  const footer = document.getElementById("site-footer");
+
+  if (header) {
+    if (!user || user.is_banned) {
+      header.innerHTML = `
+        <div class="masthead">
+          <div>
+            <div class="brand-title"><a href="./index.html">Морское племя</a></div>
+          </div>
+          <div class="nav-controls">
+            <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
+              ${themeOptionsHtml(currentTheme)}
+            </select>
+          </div>
+        </div>
+      `;
+    } else {
+      const navHtml = NAV_ITEMS
+        .filter((item) => {
+          if (item.staffOnly && !isStaff(user)) return false;
+          if (item.cmsOnly && !canEditCms(user)) return false;
+          return true;
+        })
+        .map((item) => {
+          const activeClass = item.page === activePage ? "is-active" : "";
+          return `<a class="nav-link ${activeClass}" href="${item.href}">${item.label}</a>`;
+        })
+        .join("");
+
+      const roleLabel = ROLE_LABELS[String(user.role || "моряк").toLowerCase()] || "МОРЯК";
+
+      header.innerHTML = `
+        <div class="masthead">
+          <div>
+            <div class="brand-title"><a href="./index.html">Морское племя</a></div>
+          </div>
+          <nav class="site-nav" aria-label="Навигация портала">
+            ${navHtml}
+          </nav>
+          <div class="nav-controls">
+            <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
+              ${themeOptionsHtml(currentTheme)}
+            </select>
+            <span class="session-chip">
+              <strong>${escapeHtml(user.nickname || "Участник")}</strong>
+              <span class="muted mono">#${escapeHtml(user.catwar_id || "—")}</span>
+              <span class="role-pill">${escapeHtml(roleLabel)}</span>
+            </span>
+            <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Выйти</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const switcher = document.getElementById("theme-switcher");
+    if (switcher) {
+      switcher.addEventListener("change", (e) => {
+        setTheme(e.target.value);
+      });
+    }
+
+    const logoutBtn = document.getElementById("logout-btn");
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", () => {
+        clearSession();
+        window.location.replace("./index.html");
+      });
+    }
+  }
+
+  if (footer) {
+    footer.innerHTML = `
+      <div class="footer-inner">
+        <span class="muted mono">ОКЕАН ПОМОГИ · создано Лавиной</span>
+        <span class="muted mono">Морское племя · 2026</span>
+      </div>
+    `;
+  }
+
+  if (user && !user.is_banned) {
+    refreshUserSnapshot(user);
+  }
 }
