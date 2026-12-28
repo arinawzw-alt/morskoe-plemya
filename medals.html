@@ -7,12 +7,8 @@
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./css/theme.css" />
   <style>
-    .medals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
-    .medal-card { display: grid; gap: 10px; padding: 16px; border-radius: 20px; background: var(--surface-soft); border: 1px solid var(--border); }
-    .medal-head { display: flex; gap: 12px; align-items: center; }
-    .medal-icon { width: 54px; height: 54px; object-fit: contain; border-radius: 14px; background: var(--slot-bg); padding: 4px; }
-    .medal-meter { height: 8px; border-radius: 999px; background: var(--slot-bg); overflow: hidden; border: 1px solid var(--border); }
-    .medal-fill { height: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+    .medal-top { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+    .claim-box { margin-top:16px; padding:16px; border-radius:20px; background:var(--surface-soft); border:1px solid var(--border); }
   </style>
 </head>
 <body>
@@ -22,205 +18,294 @@
     <main>
       <section class="surface-card">
         <div class="sheet-head">
-          <h1>Медали</h1>
-          <span class="badge badge-aqua" id="sub-count">Подводная лодка: 0</span>
+          <h1>Медали племени</h1>
+          <span class="badge badge-aqua" id="medals-count">0</span>
         </div>
-        <div class="notice-banner" id="medals-status" style="display:none;"></div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-bottom:14px;">
-          <div class="tabs" id="medal-tabs" style="margin:0;"></div>
-          <input id="medal-search" type="search" placeholder="Поиск по названию или ID…" style="max-width:280px;" />
+
+        <div class="tabs" id="category-tabs">
+          <button type="button" class="tab-btn is-active" data-cat="all">Все</button>
+          <button type="button" class="tab-btn" data-cat="self">Самоотписи</button>
+          <button type="button" class="tab-btn" data-cat="staff">Выдачи ответственных</button>
+          <button type="button" class="tab-btn" data-cat="request">По запросу</button>
         </div>
-        <div class="medals-grid" id="medals-grid"></div>
+
+        <div class="hero-medal" id="hero-medal">
+          <div class="art-slot" style="height:92px;">Арт</div>
+          <div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <strong id="hero-title">Выберите медаль</strong>
+              <span class="badge" id="hero-badge">—</span>
+            </div>
+            <p class="muted" id="hero-desc" style="margin:6px 0;">Нажмите на карточку медали, чтобы открыть форму отписи или заявки.</p>
+            <div class="scale-track"><div class="scale-fill" id="hero-bar" style="width:0%;"></div></div>
+            <div class="mono muted" id="hero-progress" style="font-size:12px;">0 / 0</div>
+          </div>
+        </div>
+
+        <div class="claim-box" id="claim-box" style="display:none;">
+          <h3 id="claim-title" style="margin:0 0 10px;">Отпись по медали</h3>
+          <form id="medal-claim-form" class="grid-2">
+            <div id="clean-fields" style="display:none;grid-column:1/-1;" class="grid-2">
+              <div>
+                <label for="clean-location">Локация</label>
+                <input id="clean-location" placeholder="Например, Лагерь" />
+              </div>
+              <div>
+                <label for="clean-ids">ID / имена котов (через запятую)</label>
+                <input id="clean-ids" placeholder="12345, 67890, 12345" />
+              </div>
+            </div>
+            <div id="sub-fields" style="display:none;grid-column:1/-1;">
+              <label for="sub-kittens">ID / имена котят (уникальные)</label>
+              <input id="sub-kittens" placeholder="Например, 1001, 1002" />
+            </div>
+            <div id="req-fields" style="display:none;grid-column:1/-1;">
+              <label for="req-proof">Доказательство / описание выполнения</label>
+              <textarea id="req-proof" rows="2" placeholder="Ссылка на пост, скрин или описание"></textarea>
+            </div>
+            <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-aqua" id="submit-medal-btn">Отправить</button>
+              <span class="muted mono" id="medal-claim-status"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="medals-grid" id="medals-grid">
+          <div class="muted mono">Загружаем каталог медалей…</div>
+        </div>
       </section>
     </main>
     <footer id="site-footer"></footer>
-  </div>
-
-  <div class="modal-backdrop" id="report-modal" aria-hidden="true">
-    <div class="modal-panel" role="dialog" aria-modal="true">
-      <div class="section-head">
-        <h2 id="report-title">Отписать активность</h2>
-        <button type="button" class="btn btn-ghost btn-sm" id="report-close">Закрыть</button>
-      </div>
-      <div class="status-note" id="report-sub"></div>
-      <div id="clean-fields" style="display:none;gap:10px;margin-top:10px;">
-        <label for="clean-loc">Локация (чистка локаций)</label>
-        <input id="clean-loc" type="text" placeholder="Например: Берег / Риф" />
-        <label for="clean-ids">ID или имена котят (через запятую / пробел)</label>
-        <textarea id="clean-ids" rows="3"></textarea>
-      </div>
-      <div id="std-fields" style="display:grid;gap:10px;margin-top:10px;">
-        <select id="report-rule"></select>
-        <div class="grid-2">
-          <input id="report-pts" type="number" step="0.5" min="0.5" placeholder="Баллов" />
-          <input id="report-qty" type="number" step="1" min="1" value="1" placeholder="Кол-во" />
-        </div>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
-        <span class="mono" id="report-total">Итого: +1</span>
-        <button type="button" class="btn btn-primary" id="report-save">Сохранить</button>
-      </div>
-    </div>
   </div>
 
   <script type="module">
     import { requireAuth, renderChrome } from "./js/guard.js";
     import { sbRest, esc } from "./js/db.js";
 
-    const CATEGORIES = ["Все", "Командные", "Островные", "Ресурсы", "Требования", "Ответственные"];
-    const FALLBACK = [
-      { id: "submarine", title: "Подводная лодка", group: "Ответственные", claim_type: "self_log", requires_unique_kittens: true, unique_kitten_target: 50, rules: [{ label: "Уникальный котёнок", pts: 1 }] },
-      { id: "clean_loc", title: "Чистка локаций", group: "Ресурсы", claim_type: "self_log", mode: "threshold", target: 30, rules: [{ label: "Кот в локации", pts: 1 }] },
-      { id: "3323", title: "Отличному ментору", group: "Ответственные", claim_type: "manual_request", mode: "manual", req: "Проверка через Малый Круг." },
-    ];
-
     const user = requireAuth();
-    let medals = FALLBACK;
-    let pointsByKey = {};
-    let uniqueSubmarineCount = 0;
-    let category = "Все";
-    let search = "";
-    let activeMedal = null;
-
     if (user) {
       renderChrome("medals.html");
-      bindUi();
-      await loadData();
-      render();
+      initMedals(user);
     }
 
-    function setStatus(msg) {
-      const el = document.getElementById("medals-status");
-      el.style.display = msg ? "" : "none";
-      el.textContent = msg || "";
+    const CLAIM_META = {
+      self: ["Самоотпись", "badge-claim-self"],
+      staff: ["Ответственные", "badge-claim-staff"],
+      request: ["По запросу", "badge-claim-manual"],
+    };
+
+    function normalizeIds(raw) {
+      const parts = String(raw || "")
+        .split(/[,;\n/\\]+/)
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+      return [...new Set(parts)];
     }
 
-    function claimBadge(m) {
-      const t = m.claim_type || (m.mode === "manual" ? "manual_request" : "self_log");
-      if (t === "staff_grant") return `<span class="badge badge-claim-staff">Выдаёт персонал</span>`;
-      if (t === "manual_request") return `<span class="badge badge-claim-manual">Запрос в модерку</span>`;
-      return `<span class="badge badge-claim-self">Самоотпись</span>`;
-    }
+    async function initMedals(profile) {
+      let catalog = [];
+      let progressMap = new Map();
 
-    async function loadData() {
-      const [catRows, logRows, subRows] = await Promise.all([
-        sbRest("medals_catalog?order=sort_order.asc.nullslast").catch(() => null),
-        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(user.id)}&status=eq.active`).catch(() => []),
-        sbRest(`medal_unique_items?profile_id=eq.${encodeURIComponent(user.id)}&medal_slug=eq.submarine&is_voided=eq.false&select=id`).catch(() => []),
-      ]);
-      if (Array.isArray(catRows) && catRows.length) medals = catRows;
-      pointsByKey = {};
-      for (const r of (logRows || [])) {
-        pointsByKey[r.medal_key] = +((pointsByKey[r.medal_key] || 0) + Number(r.points || 0)).toFixed(1);
+      try {
+        const [medalsRows, progRows] = await Promise.all([
+          sbRest("medals_catalog?order=sort_order.asc,title.asc").catch(() => []),
+          sbRest(`profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`).catch(() => []),
+        ]);
+        catalog = Array.isArray(medalsRows) ? medalsRows : [];
+        for (const r of progRows || []) {
+          progressMap.set(String(r.medal_key), Number(r.total_points || 0));
+        }
+      } catch {}
+
+      if (!catalog.length) {
+        catalog = [
+          { slug: "clean_location", title: "Чистка локаций", claim_type: "self", special_mode: "clean_location", goal: 50, description: "Оптимистичный зачёт по списку ID котов с возможностью отката в модерке." },
+          { slug: "submarine", title: "Подводная лодка", claim_type: "self", special_mode: "submarine", goal: 20, description: "Учёт уникальных котят без повторного зачёта дублей." },
+          { slug: "island_honor", title: "Честь острова", claim_type: "staff", special_mode: "", goal: 1, description: "Выдача ответственными через модерку." },
+          { slug: "event_request", title: "Хроникёр моря", claim_type: "request", special_mode: "", goal: 1, description: "Заявка с доказательством выполнения." },
+        ];
       }
-      uniqueSubmarineCount = Array.isArray(subRows) ? subRows.length : 0;
-      document.getElementById("sub-count").textContent = `Подводная лодка: ${uniqueSubmarineCount}`;
-    }
 
-    function render() {
-      document.getElementById("medal-tabs").innerHTML = CATEGORIES.map((c) =>
-        `<button type="button" class="tab-btn ${c === category ? "is-active" : ""}" data-cat="${c}">${c}</button>`
-      ).join("");
-      document.querySelectorAll("[data-cat]").forEach((b) => b.addEventListener("click", () => { category = b.dataset.cat; render(); }));
+      let activeCat = "all";
+      let selected = catalog[0];
 
-      const q = search.trim().toLowerCase();
-      const items = medals.filter((m) => (category === "Все" || m.group === category) && (!q || String(m.title).toLowerCase().includes(q) || String(m.id).toLowerCase().includes(q)));
+      const grid = document.getElementById("medals-grid");
+      const countEl = document.getElementById("medals-count");
+      const claimBox = document.getElementById("claim-box");
+      const cleanFields = document.getElementById("clean-fields");
+      const subFields = document.getElementById("sub-fields");
+      const reqFields = document.getElementById("req-fields");
+      const statusEl = document.getElementById("medal-claim-status");
 
-      document.getElementById("medals-grid").innerHTML = items.map((m) => {
-        const isSub = m.requires_unique_kittens || m.id === "submarine";
-        const pts = isSub ? uniqueSubmarineCount : Number(pointsByKey[m.id] || 0);
-        const target = Number(m.unique_kitten_target || m.target || m.thresholds?.[m.thresholds.length - 1] || 1);
-        const pct = Math.min(100, Math.round((pts / target) * 100));
-        const claimType = m.claim_type || (m.mode === "manual" ? "manual_request" : "self_log");
-        const iconId = String(m.id).split(",")[0];
+      const selectMedal = (m) => {
+        selected = m;
+        const type = m.claim_type || "self";
+        const [lbl, cls] = CLAIM_META[type] || ["Самоотпись", "badge-claim-self"];
+        const goal = Math.max(1, Number(m.goal || 1));
+        const cur = Number(progressMap.get(m.slug) || 0);
+        const pct = Math.min(100, Math.round((cur / goal) * 100));
 
-        return `
-          <article class="medal-card">
-            <div class="medal-head">
-              <img class="medal-icon" src="./medals/${encodeURIComponent(iconId)}.png" alt="" onerror="this.style.visibility='hidden'" />
-              <div><strong>${esc(m.title)}</strong><div style="margin-top:4px;">${claimBadge(m)}</div></div>
-            </div>
-            <div class="mono" style="font-size:12px;">${pts} / ${target}</div>
-            <div class="medal-meter"><div class="medal-fill" style="width:${pct}%"></div></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${claimType === "self_log" ? `<button type="button" class="btn btn-sm" data-report="${esc(m.id)}">Отписать</button>` : ""}
-              <button type="button" class="btn btn-primary btn-sm" data-req="${esc(m.id)}">Запросить</button>
-            </div>
-          </article>`;
-      }).join("");
+        document.getElementById("hero-title").textContent = m.title;
+        const badge = document.getElementById("hero-badge");
+        badge.textContent = lbl;
+        badge.className = `badge ${cls}`;
+        document.getElementById("hero-desc").textContent = m.description || "";
+        document.getElementById("hero-bar").style.width = `${pct}%`;
+        document.getElementById("hero-progress").textContent = `${cur} / ${goal} (${pct}%)`;
 
-      document.querySelectorAll("[data-report]").forEach((b) => b.addEventListener("click", () => openReport(b.dataset.report)));
-      document.querySelectorAll("[data-req]").forEach((b) => b.addEventListener("click", () => requestMedal(b.dataset.req)));
-    }
+        claimBox.style.display = "block";
+        document.getElementById("claim-title").textContent = `${lbl}: ${m.title}`;
+        cleanFields.style.display = m.special_mode === "clean_location" ? "grid" : "none";
+        subFields.style.display = m.special_mode === "submarine" ? "block" : "none";
+        reqFields.style.display = type === "request" ? "block" : "none";
+        document.getElementById("submit-medal-btn").disabled = type === "staff";
+        statusEl.textContent = type === "staff" ? "Выдаётся только ответственными в модерке." : "";
+      };
 
-    function openReport(medalId) {
-      activeMedal = medals.find((m) => String(m.id) === String(medalId));
-      if (!activeMedal) return;
-      const isClean = activeMedal.id === "clean_loc" || activeMedal.requires_unique_kittens;
-      document.getElementById("report-title").textContent = `Отписать: ${activeMedal.title}`;
-      document.getElementById("report-sub").textContent = `ID: ${activeMedal.id}`;
-      document.getElementById("clean-fields").style.display = isClean ? "grid" : "none";
-      document.getElementById("std-fields").style.display = isClean ? "none" : "grid";
-      if (!isClean) {
-        const rules = activeMedal.rules?.length ? activeMedal.rules : [{ label: "Активность", pts: 1 }];
-        document.getElementById("report-rule").innerHTML = rules.map((r, i) => `<option value="${i}">${esc(r.label)} (${r.pts})</option>`).join("");
-        document.getElementById("report-pts").value = String(rules[0].pts);
-        document.getElementById("report-qty").value = "1";
-      }
-      document.getElementById("report-modal").classList.add("is-open");
-    }
+      const renderGrid = () => {
+        const list = catalog.filter((m) => activeCat === "all" || (m.claim_type || "self") === activeCat);
+        countEl.textContent = String(list.length);
+        grid.innerHTML = list.map((m) => {
+          const type = m.claim_type || "self";
+          const [lbl, cls] = CLAIM_META[type] || ["Самоотпись", "badge-claim-self"];
+          const cur = Number(progressMap.get(m.slug) || 0);
+          return `
+            <article class="medal-card" data-slug="${esc(m.slug)}">
+              <div class="medal-top">
+                <strong>${esc(m.title)}</strong>
+                <span class="badge ${cls}">${esc(lbl)}</span>
+              </div>
+              <div class="mono muted" style="font-size:12px;margin-top:8px;">Прогресс: ${esc(cur)} / ${esc(m.goal || 1)}</div>
+            </article>
+          `;
+        }).join("");
 
-    async function requestMedal(medalId) {
-      await sbRest("medal_requests", { method: "POST", body: { profile_id: user.id, medal_key: String(medalId), kind: "request", status: "pending" } });
-      setStatus(`Заявка на медаль ${medalId} отправлена.`);
-    }
-
-    function bindUi() {
-      document.getElementById("medal-search").addEventListener("input", (e) => { search = e.target.value; render(); });
-      document.getElementById("report-close").addEventListener("click", () => document.getElementById("report-modal").classList.remove("is-open"));
-      document.getElementById("report-save").addEventListener("click", async () => {
-        if (!activeMedal) return;
-        const isClean = activeMedal.id === "clean_loc" || activeMedal.requires_unique_kittens;
-        if (isClean) {
-          const raw = document.getElementById("clean-ids").value || "";
-          const tokens = [...new Set(raw.split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean))];
-          if (!tokens.length) { setStatus("Укажите хотя бы один ID/имя."); return; }
-          const logRows = await sbRest("medal_activity_logs", {
-            method: "POST",
-            prefer: "return=representation",
-            body: {
-              profile_id: user.id,
-              medal_key: String(activeMedal.id),
-              activity_type: activeMedal.requires_unique_kittens ? "submarine" : "clean_location",
-              location: document.getElementById("clean-loc").value.trim() || null,
-              cat_ids_raw: raw,
-              cat_ids_clean: tokens,
-              qty: tokens.length,
-              points: tokens.length,
-              status: "active",
-            },
+        grid.querySelectorAll(".medal-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            const m = catalog.find((x) => x.slug === card.dataset.slug);
+            if (m) selectMedal(m);
           });
-          const logId = logRows?.[0]?.id || null;
-          if (activeMedal.requires_unique_kittens) {
-            await sbRest("medal_unique_items?on_conflict=profile_id,medal_slug,item_key", {
+        });
+      };
+
+      document.querySelectorAll("#category-tabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#category-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          activeCat = btn.dataset.cat;
+          renderGrid();
+        });
+      });
+
+      document.getElementById("medal-claim-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!selected || selected.claim_type === "staff") return;
+        statusEl.textContent = "Сохраняем…";
+
+        try {
+          if (selected.special_mode === "clean_location") {
+            const location = document.getElementById("clean-location").value.trim();
+            const rawIds = document.getElementById("clean-ids").value.trim();
+            const cleanIds = normalizeIds(rawIds);
+            if (!location || !cleanIds.length) {
+              statusEl.textContent = "Укажите локацию и хотя бы один ID/имя.";
+              return;
+            }
+            await sbRest("medal_activity_logs", {
               method: "POST",
-              prefer: "resolution=ignore-duplicates,return=minimal",
-              body: tokens.map((item_key) => ({ profile_id: user.id, medal_slug: "submarine", item_key, source_log_id: logId })),
+              body: {
+                profile_id: profile.id,
+                medal_key: selected.slug,
+                activity_type: "clean_location",
+                location,
+                cat_ids_raw: rawIds,
+                cat_ids_clean: cleanIds,
+                qty: cleanIds.length,
+                points: cleanIds.length,
+                status: "active",
+                review_state: "unreviewed",
+              },
+            });
+          } else if (selected.special_mode === "submarine") {
+            const rawKittens = document.getElementById("sub-kittens").value.trim();
+            const keys = normalizeIds(rawKittens);
+            if (!keys.length) {
+              statusEl.textContent = "Укажите хотя бы одного котёнка.";
+              return;
+            }
+            const inserted = await sbRest("medal_activity_logs", {
+              method: "POST",
+              prefer: "return=representation",
+              body: {
+                profile_id: profile.id,
+                medal_key: selected.slug,
+                activity_type: "submarine",
+                cat_ids_raw: rawKittens,
+                cat_ids_clean: keys,
+                qty: keys.length,
+                points: 0,
+                status: "active",
+                review_state: "unreviewed",
+              },
+            });
+            const logId = Array.isArray(inserted) && inserted[0] ? inserted[0].id : null;
+            let added = 0;
+            for (const k of keys) {
+              try {
+                await sbRest("medal_unique_items", {
+                  method: "POST",
+                  body: {
+                    profile_id: profile.id,
+                    medal_slug: selected.slug,
+                    item_key: k,
+                    source_log_id: logId,
+                    is_voided: false,
+                  },
+                });
+                added += 1;
+              } catch {}
+            }
+            if (logId && added !== keys.length) {
+              await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(logId)}`, {
+                method: "PATCH",
+                body: { points: added, qty: Math.max(1, added) },
+              }).catch(() => {});
+            }
+          } else {
+            const proof = document.getElementById("req-proof").value.trim();
+            if (!proof) {
+              statusEl.textContent = "Добавьте описание или ссылку.";
+              return;
+            }
+            await sbRest("medal_activity_logs", {
+              method: "POST",
+              body: {
+                profile_id: profile.id,
+                medal_key: selected.slug,
+                activity_type: "self_report",
+                cat_ids_raw: proof,
+                qty: 1,
+                points: selected.claim_type === "self" ? 1 : 0,
+                status: "active",
+                review_state: "unreviewed",
+              },
             });
           }
-        } else {
-          const pts = Number(document.getElementById("report-pts").value || 0);
-          const qty = Number(document.getElementById("report-qty").value || 1);
-          await sbRest("medal_activity_logs", {
-            method: "POST",
-            body: { profile_id: user.id, medal_key: String(activeMedal.id), activity_type: "self_report", qty, points: +(pts * qty).toFixed(1), status: "active" },
-          });
+
+          const progRows = await sbRest(
+            `profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`
+          ).catch(() => []);
+          progressMap = new Map((progRows || []).map((r) => [String(r.medal_key), Number(r.total_points || 0)]));
+          renderGrid();
+          selectMedal(selected);
+          statusEl.textContent = "Записано.";
+        } catch (err) {
+          statusEl.textContent = err.message;
         }
-        document.getElementById("report-modal").classList.remove("is-open");
-        await loadData();
-        render();
-        setStatus("Отпись сохранена.");
       });
+
+      renderGrid();
+      if (selected) selectMedal(selected);
     }
   </script>
 </body>
