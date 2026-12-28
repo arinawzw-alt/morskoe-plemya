@@ -1,559 +1,131 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="diary">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Медали</title>
-  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./css/theme.css" />
   <style>
-    :root {
-      --bg-grad:
-        radial-gradient(circle at 12% 0%, #e7f0ee 0%, #f6f1e7 55%, #efe5d4 100%);
-      --surface: rgba(255, 253, 248, 0.94);
-      --surface-soft: #f7f1e5;
-      --border: #d9cbb3;
-      --ink: #243137;
-      --ink-soft: #5f6e74;
-      --accent: #2c6e7a;
-      --accent-2: #3d8ea6;
-      --accent-ink: #ffffff;
-      --accent-soft: rgba(44, 110, 122, 0.12);
-      --warm: #b56556;
-      --warm-soft: rgba(181, 101, 86, 0.13);
-      --ok: #2d7a5b;
-      --ok-soft: rgba(45, 122, 91, 0.14);
-      --slot-bg: rgba(44, 110, 122, 0.06);
-      --slot-border: rgba(44, 110, 122, 0.34);
-      --shadow: 0 12px 30px rgba(36, 49, 55, 0.08);
-    }
+    .medals-shell { display: grid; gap: 16px; }
 
-    html[data-theme="night"] {
-      --bg-grad:
-        radial-gradient(circle at 15% 0%, #1b3140 0%, #121c24 60%, #0d141b 100%);
-      --surface: rgba(24, 37, 48, 0.94);
-      --surface-soft: #20313f;
-      --border: #32485a;
-      --ink: #eaf2f5;
-      --ink-soft: #9cb0bc;
-      --accent: #69b7c2;
-      --accent-2: #4f9aa8;
-      --accent-ink: #0e1920;
-      --accent-soft: rgba(105, 183, 194, 0.15);
-      --warm: #e08d79;
-      --warm-soft: rgba(224, 141, 121, 0.16);
-      --ok: #64c298;
-      --ok-soft: rgba(100, 194, 152, 0.16);
-      --slot-bg: rgba(105, 183, 194, 0.08);
-      --slot-border: rgba(105, 183, 194, 0.42);
-      --shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-grad);
-      color: var(--ink);
-      line-height: 1.5;
-    }
-
-    .shell { max-width: 1140px; margin: 0 auto; padding: 18px 16px 60px; display: grid; gap: 18px; }
-
-    /* Единая шапка портала с явными путями и без перекрестных ссылок */
-    .masthead {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 14px 18px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .brand-kicker {
-      font-family: ui-monospace, monospace;
-      font-size: 10px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--accent);
-    }
-    .brand-title {
-      margin: 1px 0 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 26px;
-      font-weight: 700;
-      line-height: 1.05;
-    }
-    .brand-title a { color: inherit; text-decoration: none; }
-
-    .nav-pills { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    .nav-pill {
-      text-decoration: none;
-      color: var(--ink-soft);
-      font-family: ui-monospace, monospace;
-      font-size: 12px;
-      padding: 7px 13px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      transition: border-color 0.15s ease, color 0.15s ease;
-    }
-    .nav-pill:hover { color: var(--ink); border-color: var(--accent); }
-    .nav-pill.is-active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: var(--accent-ink);
-      border-color: transparent;
-      font-weight: 700;
-    }
-    .nav-pill.is-staff { border-style: dashed; }
-
-    .nav-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-    .btn {
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--ink);
-      border-radius: 12px;
-      padding: 8px 13px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn:hover:not(:disabled) { border-color: var(--accent); }
-    .btn:disabled { opacity: 0.52; cursor: not-allowed; }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: var(--accent-ink);
-      border-color: transparent;
-    }
-    .btn-warm {
-      background: var(--warm-soft);
-      color: var(--warm);
-      border-color: rgba(181, 101, 86, 0.35);
-    }
-    .btn-sm { padding: 7px 11px; font-size: 12px; }
-
-    /* Верхний баннер */
-    .banner {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 18px 20px;
-      box-shadow: var(--shadow);
+    .life-banner {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 16px;
       align-items: center;
     }
-    @media (max-width: 840px) { .banner { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .life-banner { grid-template-columns: 1fr; } }
 
-    .banner-title { margin: 0 0 4px; font-family: Georgia, serif; font-size: 22px; }
-    .muted { color: var(--ink-soft); font-size: 13px; }
-    .mono { font-family: ui-monospace, monospace; font-size: 12px; }
-    .hint { font-size: 11px; color: var(--ink-soft); }
-
-    /* Медальон («Морской экслибрис») */
-    .medallion {
+    .medal-art {
       position: relative;
-      width: 74px;
-      height: 74px;
-      border-radius: 18px;
-      padding: 5px;
-      background: var(--surface-soft);
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      padding: 4px;
       border: 1px solid var(--border);
+      background: var(--surface-soft, rgba(255, 255, 255, 0.35));
       display: grid;
       place-items: center;
       flex: 0 0 auto;
     }
-    .medallion-sm { width: 64px; height: 64px; border-radius: 16px; }
-    .medallion img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-      border-radius: 12px;
-    }
-    .medallion-fallback {
-      width: 100%;
-      height: 100%;
-      border-radius: 12px;
-      border: 1.5px dashed var(--slot-border);
-      background: var(--slot-bg);
-      display: grid;
-      place-items: center;
-      font-family: ui-monospace, monospace;
-      font-size: 10px;
-      color: var(--ink-soft);
-      text-align: center;
-      padding: 2px;
-    }
-    .medallion-tag {
+    .medal-art--lg { width: 76px; height: 76px; border-radius: 18px; }
+    .medal-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .medal-art__tag {
       position: absolute;
       bottom: -7px;
       left: 50%;
       transform: translateX(-50%);
       padding: 1px 7px;
       border-radius: 999px;
-      font-family: ui-monospace, monospace;
       font-size: 10px;
       font-weight: 700;
       background: var(--surface);
       border: 1px solid var(--border);
-      color: var(--accent);
       white-space: nowrap;
     }
-    .editor-pencil {
-      position: absolute;
-      top: -6px;
-      right: -6px;
-      width: 24px;
-      height: 24px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 11px;
-      display: none;
-      place-items: center;
-      cursor: pointer;
-    }
-    body.is-editor .editor-pencil { display: grid; }
 
-    /* Фильтры и поиск */
-    .controls { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
-    .tabs { display: flex; gap: 7px; flex-wrap: wrap; }
-    .tab {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink-soft);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .tab.is-active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .medals-toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+    .medals-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 
-    .search {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 13px;
-      min-width: 220px;
-    }
+    .medals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+    .medal-card { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; }
+    .medal-card__top { display: flex; gap: 12px; align-items: flex-start; }
+    .medal-card__title { margin: 0; font-size: 18px; line-height: 1.2; }
+    .medal-card__meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
 
-    /* Карточки медалей */
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 16px;
-      box-shadow: var(--shadow);
-      display: grid;
-      grid-template-rows: auto minmax(0, 1fr) auto;
-      gap: 13px;
-    }
-    .card-top { display: flex; gap: 14px; align-items: flex-start; }
-    .card-title { margin: 0; font-family: Georgia, serif; font-size: 18px; line-height: 1.18; }
-    .meta-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+    .medal-degrees { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .medal-deg { padding: 2px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 11px; font-weight: 700; opacity: 0.7; }
+    .medal-deg.is-done { opacity: 1; border-color: var(--accent); }
 
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 999px;
-      padding: 3px 9px;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--ink-soft);
-    }
-    .badge-ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(45, 122, 91, 0.35); }
-    .badge-warm { background: var(--warm-soft); color: var(--warm); border-color: rgba(181, 101, 86, 0.35); }
-    .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: rgba(44, 110, 122, 0.35); }
+    .medal-meter { height: 9px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-soft, rgba(0, 0, 0, 0.08)); }
+    .medal-meter__fill { height: 100%; background: var(--accent); transition: width 0.2s ease; }
+    .medal-ticks { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 6px; }
 
-    .card-mid { display: grid; gap: 8px; align-content: start; }
-    .meter {
-      height: 9px;
-      border-radius: 999px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      overflow: hidden;
-    }
-    .meter-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent), var(--ok));
-      transition: width 0.25s ease;
-    }
-    .ticks { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--ink-soft); }
-    .tick-done { color: var(--ok); font-weight: 700; }
-
-    .degrees { display: flex; gap: 6px; flex-wrap: wrap; }
-    .deg-pill {
-      padding: 2px 8px;
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--ink-soft);
-    }
-    .deg-pill.is-done { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
-
-    .manual-box {
-      padding: 11px 12px;
-      border-radius: 14px;
-      background: var(--surface-soft);
-      border: 1px dashed var(--border);
-      font-size: 13px;
-      color: var(--ink-soft);
-    }
-
-    .card-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-    .actions { display: flex; gap: 7px; flex-wrap: wrap; }
-
-    /* Модалка */
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(12, 18, 24, 0.56);
-      display: none; place-items: center; padding: 16px; z-index: 60;
-    }
-    .modal-bg.is-open { display: grid; }
-    .modal {
-      width: min(520px, 100%);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 20px;
-      display: grid;
-      gap: 12px;
-      box-shadow: var(--shadow);
-    }
-    .modal select, .modal input {
-      width: 100%;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--ink);
-      border-radius: 12px;
-      padding: 9px 12px;
-      font-size: 14px;
-    }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-    .toast {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      z-index: 80;
-      background: var(--surface);
-      color: var(--ink);
-      border: 1px solid var(--accent);
-      border-radius: 14px;
-      padding: 10px 14px;
-      font-size: 13px;
-      box-shadow: var(--shadow);
-      opacity: 0;
-      transform: translateY(8px);
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      pointer-events: none;
-    }
-    .toast.is-show { opacity: 1; transform: translateY(0); }
-
-    .colophon {
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-family: ui-monospace, monospace;
-      font-size: 11px;
-      color: var(--ink-soft);
-    }
+    .medal-manual { padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--border); font-size: 13px; }
+    .medal-card__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
+    .medal-card__actions { display: flex; gap: 6px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header class="masthead">
-      <div>
-        <div class="brand-kicker">Морское племя</div>
-        <div class="brand-title"><a href="./index.html">Морское племя</a></div>
-      </div>
-      <nav class="nav-pills" aria-label="Навигация">
-        <a class="nav-pill" href="./index.html">Главная</a>
-        <a class="nav-pill" href="./profile.html">Профиль</a>
-        <a class="nav-pill" href="./players.html">Игроки</a>
-        <a class="nav-pill is-active" href="./medals.html" aria-current="page">Медали</a>
-        <a class="nav-pill" href="./shop.html">Магазин</a>
-        <a class="nav-pill is-staff" href="./mod.html">Модерка</a>
-        <a class="nav-pill is-staff" href="./editor.html">Редакторка</a>
-      </nav>
-      <div class="nav-controls">
-        <button class="btn btn-sm" id="editor-toggle" type="button">Редактор: выкл</button>
-        <button class="btn btn-sm" id="theme-toggle" type="button">Тема: Дневник</button>
-        <button class="btn btn-sm" id="reset-demo" type="button">Сброс</button>
-      </div>
-    </header>
+  <div class="container medals-shell">
+    <div id="app-chrome"></div>
 
-    <section class="banner" id="life-banner"></section>
+    <section class="card life-banner" id="life-banner"></section>
 
-    <div class="controls">
-      <div class="tabs" id="cat-tabs"></div>
-      <input class="search" id="search-input" type="search" placeholder="Поиск по названию или ID…" />
-    </div>
+    <section class="card medals-toolbar">
+      <div class="medals-tabs" id="medal-tabs"></div>
+      <input class="input" id="medal-search" type="search" placeholder="Поиск по названию или ID…" />
+    </section>
 
-    <section class="grid" id="medals-grid"></section>
+    <section class="medals-grid" id="medals-grid"></section>
 
-    <footer class="colophon">
-      <span>ОКЕАН, ПОМОГИ · создано Лавиной</span>
-      <span class="mono">Морское племя · 2026</span>
-    </footer>
+    <dialog class="modal" id="report-modal">
+      <form method="dialog" id="report-form" class="stack">
+        <div class="row-between">
+          <strong id="report-title">Отписать активность</strong>
+          <button class="btn btn-sm" type="button" id="report-close">Закрыть</button>
+        </div>
+        <div class="muted" id="report-sub"></div>
+        <select class="input" id="report-rule"></select>
+        <div class="row">
+          <input class="input" id="report-pts" type="number" step="0.5" min="0.5" placeholder="Баллов" />
+          <input class="input" id="report-qty" type="number" step="1" min="1" value="1" placeholder="Кол-во" />
+        </div>
+        <div class="row-between">
+          <span class="mono" id="report-total">Итого: +1</span>
+          <button class="btn btn-primary" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 
-  <div class="modal-bg" id="modal-bg" aria-hidden="true">
-    <div class="modal">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong id="modal-title">Отписать активность</strong>
-        <button class="btn btn-sm" id="modal-close" type="button">Закрыть</button>
-      </div>
-      <div class="muted" id="modal-sub"></div>
-      <label class="muted" for="rule-select">Пункт разбалловки</label>
-      <select id="rule-select"></select>
-      <div class="row-2">
-        <div>
-          <label class="muted" for="rule-pts">Баллов за единицу</label>
-          <input id="rule-pts" type="number" step="0.5" min="0.5" value="1" />
-        </div>
-        <div>
-          <label class="muted" for="rule-qty">Количество</label>
-          <input id="rule-qty" type="number" step="1" min="1" value="1" />
-        </div>
-      </div>
-      <div class="card-foot" style="border-top:none;padding-top:4px;">
-        <span class="mono" id="modal-preview">Итого: +1</span>
-        <button class="btn btn-primary" id="modal-save" type="button">Записать баллы</button>
-      </div>
-    </div>
-  </div>
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js";
+    import { db } from "./js/db.js";
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script>
     const MEDALS_DIR = "./medals";
-
-    // Порядок ID для степенных медалей: [I ст., II ст., III ст.]
-    const MEDALS = [
-      {
-        id: "3259,3258,3257", title: "Активисту команды исследователей", group: "Командные", mode: "tiered",
-        thresholds: [60, 120, 180], labels: ["III ст.", "II ст.", "I ст."], unit: "баллов", lifeWeight: [1, 2, 3],
-        rules: [
-          { label: "Сбор комка", pts: 0.5 }, { label: "Сбор гнезда", pts: 1 },
-          { label: "Участие в паутиннике", pts: 2 }, { label: "Урок / Обход", pts: 3 },
-          { label: "Рейд за кроликами", pts: 5 }
-        ]
-      },
-      {
-        id: "3265,3264,3263", title: "Активисту команды собирателей", group: "Командные", mode: "tiered",
-        thresholds: [80, 160, 240], labels: ["III ст.", "II ст.", "I ст."], unit: "баллов", lifeWeight: [1, 2, 3],
-        rules: [
-          { label: "Травник / Мховник / Веточник", pts: 1 }, { label: "Охота / Мышник", pts: 2 },
-          { label: "Урок", pts: 3 }, { label: "Рейд на бананы", pts: 5 }
-        ]
-      },
-      {
-        id: "3268,3267,3266", title: "Активисту команды стражей", group: "Командные", mode: "tiered",
-        thresholds: [40, 80, 120], labels: ["III ст.", "II ст.", "I ст."], unit: "баллов", lifeWeight: [1, 2, 3],
-        rules: [
-          { label: "Участие в секторах / догонялках", pts: 1 }, { label: "Ведение догонялок", pts: 2 },
-          { label: "Урок", pts: 3 }, { label: "Рейд на ястреба", pts: 10 }
-        ]
-      },
-      {
-        id: "3295,3294,3293", title: "Добытчику трав", group: "Ресурсы", mode: "tiered",
-        thresholds: [40, 100, 160], labels: ["III ст.", "II ст.", "I ст."], unit: "трав", lifeWeight: [1, 2, 3],
-        rules: [
-          { label: "Травы с расщелины / дна", pts: 1 }, { label: "Общие клетки Сев. побережья", pts: 0.5 }
-        ]
-      },
-      {
-        id: "3262,3261,3260", title: "Исследователю глубин", group: "Требования", mode: "tiered",
-        thresholds: [20, 40, 70], labels: ["III ст.", "II ст.", "I ст."], unit: "баллов", lifeWeight: [1, 2, 3],
-        rules: [{ label: "Заход в утином походе", pts: 2 }, { label: "Обход Дальних Вод", pts: 3 }]
-      },
-      {
-        id: "1014,1012,1011", title: "Тренеру Искусных Хищников", group: "Островные", mode: "tiered",
-        thresholds: [5, 10, 15], labels: ["III ст.", "II ст.", "I ст."], unit: "баллов", lifeWeight: [1, 2, 3],
-        rules: [{ label: "1 час тренировки", pts: 2 }]
-      },
-      {
-        id: "4693", title: "Делу – время, потехе – ехехе", group: "Требования", mode: "threshold",
-        target: 30, unit: "баллов", lifeWeight: 1,
-        rules: [{ label: "Поздравление", pts: 2 }, { label: "Игры Острова Веселья", pts: 7 }]
-      },
-      {
-        id: "1477", title: "На страже порядка", group: "Ответственные", mode: "manual",
-        req: "50 баллов за охранные мероприятия — проверка у ответственных лиц."
-      },
-      {
-        id: "3323", title: "Отличному ментору", group: "Ответственные", mode: "manual",
-        req: "Выпустить 5 учеников + одобрение Малого Круга."
-      }
-    ];
-
     const CATEGORIES = ["Все", "Командные", "Островные", "Ресурсы", "Требования", "Ответственные"];
-    const INITIAL_POINTS = {
-      "3259,3258,3257": 68,
-      "3265,3264,3263": 164,
-      "3268,3267,3266": 0,
-      "3295,3294,3293": 36,
-      "3262,3261,3260": 24,
-      "1014,1012,1011": 6,
-      "4693": 18
+
+    const state = {
+      user: null,
+      medals: [],
+      pointsByGroup: {},
+      category: "Все",
+      search: "",
+      activeMedal: null,
     };
 
-    let statePoints = { ...INITIAL_POINTS };
-    let activeCat = "Все";
-    let searchQuery = "";
-    let currentModalMedal = null;
-    let toastTimer = null;
+    const parseIds = (id) => String(id || "").split(",").map((s) => s.trim()).filter(Boolean);
 
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("is-show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("is-show"), 2400);
-    }
-
-    function medalIds(medal) {
-      return String(medal.id).split(",").map((s) => s.trim()).filter(Boolean);
-    }
-
-    function achievedDegreeIdx(medal, pts) {
-      if (medal.mode !== "tiered") return -1;
+    function getDegreeIndex(medal, pts) {
+      if (medal.mode !== "tiered" || !Array.isArray(medal.thresholds)) return -1;
       let idx = -1;
-      medal.thresholds.forEach((t, i) => { if (pts >= t) idx = i; });
+      medal.thresholds.forEach((t, i) => { if (pts >= Number(t)) idx = i; });
       return idx;
     }
 
-    function activeMedalId(medal, degIdx) {
-      const ids = medalIds(medal);
+    function pickIconId(medal, degIdx) {
+      const ids = parseIds(medal.id);
       if (!ids.length) return "";
       if (medal.mode !== "tiered") return ids[0];
       if (degIdx === 2) return ids[0];
@@ -562,257 +134,228 @@
       return ids[ids.length - 1];
     }
 
-    function medallionHtml(id, tagText, small = true) {
-      const cls = small ? "medallion medallion-sm" : "medallion";
+    function renderArt(id, tag, large = false) {
       return `
-        <div class="${cls}">
-          <img
-            src="${MEDALS_DIR}/${encodeURIComponent(id)}.png"
-            alt="Медаль #${id}"
-            onerror="this.style.display='none';this.nextElementSibling.style.display='grid';"
-          />
-          <div class="medallion-fallback" style="display:none;">#${id}</div>
-          <button class="editor-pencil" type="button" title="Редактировать">✎</button>
-          ${tagText ? `<span class="medallion-tag">${tagText}</span>` : ""}
+        <div class="medal-art ${large ? "medal-art--lg" : ""}">
+          <img src="${MEDALS_DIR}/${encodeURIComponent(id)}.png" alt="#${id}" onerror="this.style.visibility='hidden'" />
+          ${tag ? `<span class="medal-art__tag">${tag}</span>` : ""}
         </div>
       `;
     }
 
     function calcLifeScore() {
-      let score = 0;
-      for (const m of MEDALS) {
-        const pts = statePoints[m.id] || 0;
+      return state.medals.reduce((sum, m) => {
+        const pts = Number(state.pointsByGroup[m.id] || 0);
         if (m.mode === "tiered") {
-          const idx = achievedDegreeIdx(m, pts);
-          if (idx >= 0) score += m.lifeWeight[idx];
-        } else if (m.mode === "threshold" && pts >= m.target) {
-          score += m.lifeWeight;
+          const idx = getDegreeIndex(m, pts);
+          return sum + (idx >= 0 ? Number(m.life_weight?.[idx] || 0) : 0);
         }
-      }
-      return score;
+        if (m.mode === "threshold" && pts >= Number(m.target || 0)) {
+          return sum + Number(m.life_weight || 0);
+        }
+        return sum;
+      }, 0);
     }
 
     function renderBanner() {
       const score = calcLifeScore();
       const target = 20;
       const pct = Math.min(100, Math.round((score / target) * 100));
-      const ready = score >= target;
       document.getElementById("life-banner").innerHTML = `
-        ${medallionHtml("3256", "ОБЩАЯ", false)}
+        ${renderArt("3256", "ОБЩАЯ", true)}
         <div>
-          <h1 class="banner-title">За активное участие в жизни племени</h1>
-          <div class="muted">Сводный вклад по степеням и порогам ниже · мин. должность: Молодой воин</div>
-          <div class="meter"><div class="meter-fill" style="width:${pct}%"></div></div>
-          <div class="ticks">
-            <span class="${score >= 5 ? "tick-done" : ""}">III ст. — 5 б.</span>
-            <span class="${score >= 12 ? "tick-done" : ""}">II ст. — 12 б.</span>
-            <span class="mono"><strong>${score} / ${target} баллов</strong></span>
-          </div>
+          <h1 class="h2">За активное участие в жизни племени</h1>
+          <div class="muted">Сводный вклад по степеням и порогам ниже</div>
+          <div class="medal-ticks"><span>III ст. · 5</span><span>II ст. · 12</span><strong>${score} / ${target}</strong></div>
+          <div class="medal-meter"><div class="medal-meter__fill" style="width:${pct}%"></div></div>
         </div>
-        <div style="display:grid;gap:6px;justify-items:end;">
-          <button class="btn btn-primary" id="life-request-btn" ${ready ? "" : "disabled"} type="button">Запросить выдачу</button>
-          <span class="hint">${ready ? "Порог достигнут" : `Не хватает ${target - score} б.`}</span>
-        </div>
+        <button class="btn btn-primary" id="req-life-btn" ${score >= target ? "" : "disabled"}>Запросить выдачу</button>
       `;
-      document.getElementById("life-request-btn")?.addEventListener("click", () => {
-        showToast("Заявка на «За активное участие в жизни племени» сформирована.");
-      });
+      document.getElementById("req-life-btn")?.addEventListener("click", () => requestMedal("life", "За активное участие в жизни племени"));
     }
 
     function renderTabs() {
-      const wrap = document.getElementById("cat-tabs");
-      wrap.innerHTML = CATEGORIES.map((c) =>
-        `<button class="tab ${c === activeCat ? "is-active" : ""}" data-cat="${c}" type="button">${c}</button>`
+      const el = document.getElementById("medal-tabs");
+      el.innerHTML = CATEGORIES.map((c) =>
+        `<button class="btn btn-sm ${c === state.category ? "btn-primary" : ""}" data-cat="${c}" type="button">${c}</button>`
       ).join("");
-      wrap.querySelectorAll("[data-cat]").forEach((b) => {
-        b.addEventListener("click", () => { activeCat = b.dataset.cat; renderTabs(); renderGrid(); });
-      });
+      el.querySelectorAll("[data-cat]").forEach((b) => b.addEventListener("click", () => {
+        state.category = b.dataset.cat;
+        renderTabs();
+        renderGrid();
+      }));
     }
 
     function renderGrid() {
-      const q = searchQuery.trim().toLowerCase();
-      const list = MEDALS.filter((m) => {
-        const catOk = activeCat === "Все" || m.group === activeCat;
-        const qOk = !q || m.title.toLowerCase().includes(q) || m.id.toLowerCase().includes(q);
+      const q = state.search.trim().toLowerCase();
+      const items = state.medals.filter((m) => {
+        const catOk = state.category === "Все" || m.group === state.category;
+        const qOk = !q || String(m.title).toLowerCase().includes(q) || String(m.id).toLowerCase().includes(q);
         return catOk && qOk;
       });
 
-      document.getElementById("medals-grid").innerHTML = list.map((m) => {
-        const baseId = medalIds(m)[0];
+      document.getElementById("medals-grid").innerHTML = items.map((m) => {
+        const pts = Number(state.pointsByGroup[m.id] || 0);
+        const baseId = parseIds(m.id)[0] || "";
 
         if (m.mode === "manual") {
           return `
-            <article class="card">
-              <div class="card-top">
-                ${medallionHtml(baseId, `#${baseId}`, true)}
+            <article class="card medal-card">
+              <div class="medal-card__top">
+                ${renderArt(baseId, `#${baseId}`)}
                 <div>
-                  <h2 class="card-title">${m.title}</h2>
-                  <div class="meta-row">
-                    <span class="badge badge-warm">Ответственные лица</span>
-                    <span class="mono muted">${m.group}</span>
-                  </div>
+                  <h2 class="medal-card__title">${m.title}</h2>
+                  <div class="medal-card__meta"><span class="badge">Ответственные лица</span><span class="muted">${m.group || ""}</span></div>
                 </div>
               </div>
-              <div class="card-mid">
-                <div class="manual-box">${m.req}</div>
-              </div>
-              <div class="card-foot">
-                <span class="hint">Ручная проверка</span>
-                <div class="actions">
-                  <button class="btn btn-warm btn-sm" data-manual-req="${m.title}" type="button">Запросить проверку</button>
-                </div>
+              <div class="medal-manual">${m.req || "Проверка через ответственных лиц."}</div>
+              <div class="medal-card__foot">
+                <span class="muted">Ручная проверка</span>
+                <button class="btn btn-sm" data-req-manual="${m.id}" type="button">Запросить проверку</button>
               </div>
             </article>
           `;
         }
-
-        const pts = statePoints[m.id] || 0;
 
         if (m.mode === "threshold") {
-          const pct = Math.min(100, Math.round((pts / m.target) * 100));
-          const ok = pts >= m.target;
+          const target = Number(m.target || 1);
+          const ok = pts >= target;
+          const pct = Math.min(100, Math.round((pts / target) * 100));
           return `
-            <article class="card">
-              <div class="card-top">
-                ${medallionHtml(baseId, `#${baseId}`, true)}
+            <article class="card medal-card">
+              <div class="medal-card__top">
+                ${renderArt(baseId, `#${baseId}`)}
                 <div>
-                  <h2 class="card-title">${m.title}</h2>
-                  <div class="meta-row">
-                    <span class="badge ${ok ? "badge-ok" : "badge-accent"}">${ok ? "Порог выполнен" : "В процессе"}</span>
-                    <span class="mono muted">${m.group}</span>
-                  </div>
+                  <h2 class="medal-card__title">${m.title}</h2>
+                  <div class="medal-card__meta"><span class="badge">${ok ? "Порог выполнен" : "В процессе"}</span></div>
                 </div>
               </div>
-              <div class="card-mid">
-                <div class="ticks"><span>Цель: ${m.target} ${m.unit}</span><span class="mono"><strong>${pts} / ${m.target}</strong></span></div>
-                <div class="meter"><div class="meter-fill" style="width:${pct}%"></div></div>
+              <div>
+                <div class="medal-ticks"><span>Цель: ${target}</span><strong>${pts} / ${target}</strong></div>
+                <div class="medal-meter"><div class="medal-meter__fill" style="width:${pct}%"></div></div>
               </div>
-              <div class="card-foot">
-                <span class="hint">${ok ? "Готово к выдаче" : `Не хватает ${m.target - pts}`}</span>
-                <div class="actions">
-                  <button class="btn btn-sm" data-open-id="${m.id}" type="button">Отписать</button>
-                  <button class="btn btn-primary btn-sm" data-req-id="${m.id}" ${ok ? "" : "disabled"} type="button">Запросить</button>
+              <div class="medal-card__foot">
+                <span class="muted">${ok ? "Готово" : `Не хватает ${target - pts}`}</span>
+                <div class="medal-card__actions">
+                  <button class="btn btn-sm" data-report="${m.id}" type="button">Отписать</button>
+                  <button class="btn btn-primary btn-sm" data-req="${m.id}" ${ok ? "" : "disabled"} type="button">Запросить</button>
                 </div>
               </div>
             </article>
           `;
         }
 
-        const degIdx = achievedDegreeIdx(m, pts);
-        const iconId = activeMedalId(m, degIdx);
-        const maxT = m.thresholds[m.thresholds.length - 1];
+        const degIdx = getDegreeIndex(m, pts);
+        const iconId = pickIconId(m, degIdx);
+        const thresholds = m.thresholds || [1];
+        const labels = m.labels || ["III ст.", "II ст.", "I ст."];
+        const maxT = Number(thresholds[thresholds.length - 1] || 1);
         const pct = Math.min(100, Math.round((pts / maxT) * 100));
-        const canRequest = degIdx >= 0;
-        const nextT = m.thresholds.find((t) => pts < t);
-        const tag = canRequest ? m.labels[degIdx] : `#${iconId}`;
+        const nextT = thresholds.find((t) => pts < Number(t));
 
         return `
-          <article class="card">
-            <div class="card-top">
-              ${medallionHtml(iconId, tag, true)}
+          <article class="card medal-card">
+            <div class="medal-card__top">
+              ${renderArt(iconId, degIdx >= 0 ? labels[degIdx] : `#${iconId}`)}
               <div>
-                <h2 class="card-title">${m.title}</h2>
-                <div class="meta-row">
-                  <span class="badge ${canRequest ? "badge-ok" : ""}">${canRequest ? `Выполнено: ${m.labels[degIdx]}` : "Недоступно"}</span>
-                  <span class="mono muted">#${iconId}</span>
-                </div>
+                <h2 class="medal-card__title">${m.title}</h2>
+                <div class="medal-card__meta"><span class="badge">${degIdx >= 0 ? `Выполнено: ${labels[degIdx]}` : "Недоступно"}</span></div>
               </div>
             </div>
-            <div class="card-mid">
-              <div class="degrees">
-                ${m.labels.map((lbl, i) => `<span class="deg-pill ${i <= degIdx ? "is-done" : ""}">${lbl} · ${m.thresholds[i]}</span>`).join("")}
+            <div>
+              <div class="medal-degrees">
+                ${labels.map((lbl, i) => `<span class="medal-deg ${i <= degIdx ? "is-done" : ""}">${lbl} · ${thresholds[i]}</span>`).join("")}
               </div>
-              <div class="ticks"><span>Шкала: ${m.thresholds.join(" / ")}</span><span class="mono"><strong>${pts} / ${maxT}</strong></span></div>
-              <div class="meter"><div class="meter-fill" style="width:${pct}%"></div></div>
+              <div class="medal-ticks"><span>Шкала: ${thresholds.join(" / ")}</span><strong>${pts} / ${maxT}</strong></div>
+              <div class="medal-meter"><div class="medal-meter__fill" style="width:${pct}%"></div></div>
             </div>
-            <div class="card-foot">
-              <span class="hint">${nextT ? `До след. ступени: ${+(nextT - pts).toFixed(1)}` : "Макс. степень"}</span>
-              <div class="actions">
-                <button class="btn btn-sm" data-open-id="${m.id}" type="button">Отписать</button>
-                <button class="btn btn-primary btn-sm" data-req-id="${m.id}" ${canRequest ? "" : "disabled"} type="button">Запросить</button>
+            <div class="medal-card__foot">
+              <span class="muted">${nextT ? `До след.: ${+(Number(nextT) - pts).toFixed(1)}` : "Макс. степень"}</span>
+              <div class="medal-card__actions">
+                <button class="btn btn-sm" data-report="${m.id}" type="button">Отписать</button>
+                <button class="btn btn-primary btn-sm" data-req="${m.id}" ${degIdx >= 0 ? "" : "disabled"} type="button">Запросить</button>
               </div>
             </div>
           </article>
         `;
       }).join("");
 
-      document.querySelectorAll("[data-open-id]").forEach((btn) => {
-        btn.addEventListener("click", () => openModal(btn.dataset.openId));
-      });
-      document.querySelectorAll("[data-req-id]").forEach((btn) => {
-        btn.addEventListener("click", () => showToast(`Запрос на медаль #${btn.dataset.reqId} отправлен.`));
-      });
-      document.querySelectorAll("[data-manual-req]").forEach((btn) => {
-        btn.addEventListener("click", () => showToast(`Заявка на проверку: ${btn.dataset.manualReq}.`));
-      });
+      document.querySelectorAll("[data-report]").forEach((b) => b.addEventListener("click", () => openReportModal(b.dataset.report)));
+      document.querySelectorAll("[data-req]").forEach((b) => b.addEventListener("click", () => requestMedal(b.dataset.req)));
+      document.querySelectorAll("[data-req-manual]").forEach((b) => b.addEventListener("click", () => requestMedal(b.dataset.reqManual, "manual")));
     }
 
-    function openModal(id) {
-      const m = MEDALS.find((x) => x.id === id);
+    const modal = document.getElementById("report-modal");
+    function openReportModal(medalId) {
+      const m = state.medals.find((x) => String(x.id) === String(medalId));
       if (!m) return;
-      currentModalMedal = m;
-      document.getElementById("modal-title").textContent = `Отписать: ${m.title}`;
-      document.getElementById("modal-sub").textContent = `ID: ${m.id} · сейчас ${statePoints[m.id] || 0} ${m.unit || "баллов"}`;
-      const sel = document.getElementById("rule-select");
-      sel.innerHTML = (m.rules || [{ label: "Ручной ввод", pts: 1 }])
-        .map((r, i) => `<option value="${i}">${r.label} (${r.pts})</option>`).join("");
-      document.getElementById("rule-qty").value = "1";
-      syncRulePts();
-      document.getElementById("modal-bg").classList.add("is-open");
+      state.activeMedal = m;
+      document.getElementById("report-title").textContent = `Отписать: ${m.title}`;
+      document.getElementById("report-sub").textContent = `ID: ${m.id}`;
+      const rules = Array.isArray(m.rules) && m.rules.length ? m.rules : [{ label: "Ручной ввод", pts: 1 }];
+      const sel = document.getElementById("report-rule");
+      sel.innerHTML = rules.map((r, i) => `<option value="${i}">${r.label} (${r.pts})</option>`).join("");
+      document.getElementById("report-pts").value = String(rules[0].pts);
+      document.getElementById("report-qty").value = "1";
+      updateTotal();
+      modal.showModal();
     }
 
-    function syncRulePts() {
-      const r = currentModalMedal?.rules?.[Number(document.getElementById("rule-select").value)];
-      if (r) document.getElementById("rule-pts").value = String(r.pts);
-      updatePreview();
+    function updateTotal() {
+      const pts = Number(document.getElementById("report-pts").value) || 0;
+      const qty = Number(document.getElementById("report-qty").value) || 0;
+      document.getElementById("report-total").textContent = `Итого: +${+(pts * qty).toFixed(1)}`;
     }
 
-    function updatePreview() {
-      const pts = Number(document.getElementById("rule-pts").value) || 0;
-      const qty = Number(document.getElementById("rule-qty").value) || 0;
-      document.getElementById("modal-preview").textContent = `Итого: +${+(pts * qty).toFixed(1)}`;
+    async function requestMedal(medalId, kind = "auto") {
+      await db.from("medal_requests").insert({
+        profile_id: state.user.id,
+        medal_key: String(medalId),
+        kind,
+        status: "pending",
+      });
     }
 
-    document.getElementById("rule-select").addEventListener("change", syncRulePts);
-    document.getElementById("rule-pts").addEventListener("input", updatePreview);
-    document.getElementById("rule-qty").addEventListener("input", updatePreview);
-    document.getElementById("modal-close").addEventListener("click", () => document.getElementById("modal-bg").classList.remove("is-open"));
-    document.getElementById("modal-save").addEventListener("click", () => {
-      if (!currentModalMedal) return;
-      const pts = Number(document.getElementById("rule-pts").value) || 0;
-      const qty = Number(document.getElementById("rule-qty").value) || 0;
-      statePoints[currentModalMedal.id] = +((statePoints[currentModalMedal.id] || 0) + pts * qty).toFixed(1);
-      document.getElementById("modal-bg").classList.remove("is-open");
+    document.getElementById("report-close").addEventListener("click", () => modal.close());
+    document.getElementById("report-rule").addEventListener("change", (e) => {
+      const r = state.activeMedal?.rules?.[Number(e.target.value)];
+      if (r) document.getElementById("report-pts").value = String(r.pts);
+      updateTotal();
+    });
+    document.getElementById("report-pts").addEventListener("input", updateTotal);
+    document.getElementById("report-qty").addEventListener("input", updateTotal);
+    document.getElementById("report-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const m = state.activeMedal;
+      if (!m) return;
+      const pts = Number(document.getElementById("report-pts").value) || 0;
+      const qty = Number(document.getElementById("report-qty").value) || 0;
+      const delta = +(pts * qty).toFixed(1);
+      await db.from("activity_reports").insert({ profile_id: state.user.id, medal_key: String(m.id), points: delta, qty });
+      state.pointsByGroup[m.id] = +((state.pointsByGroup[m.id] || 0) + delta).toFixed(1);
+      modal.close();
       renderBanner();
       renderGrid();
-      showToast("Баллы записаны.");
     });
 
-    document.getElementById("search-input").addEventListener("input", (e) => { searchQuery = e.target.value; renderGrid(); });
-    document.getElementById("reset-demo").addEventListener("click", () => {
-      statePoints = { ...INITIAL_POINTS };
-      renderBanner();
+    document.getElementById("medal-search").addEventListener("input", (e) => {
+      state.search = e.target.value;
       renderGrid();
-      showToast("Демо-баллы сброшены.");
     });
 
-    const editorBtn = document.getElementById("editor-toggle");
-    editorBtn.addEventListener("click", () => {
-      const on = document.body.classList.toggle("is-editor");
-      editorBtn.textContent = on ? "Редактор: вкл" : "Редактор: выкл";
-    });
-
-    const themeBtn = document.getElementById("theme-toggle");
-    themeBtn.addEventListener("click", () => {
-      const html = document.documentElement;
-      const next = html.dataset.theme === "diary" ? "night" : "diary";
-      html.dataset.theme = next;
-      themeBtn.textContent = next === "night" ? "Тема: Ночь" : "Тема: Дневник";
-    });
-
-    renderBanner();
-    renderTabs();
-    renderGrid();
+    (async () => {
+      state.user = await requireAuth();
+      await renderChrome({ active: "medals.html" });
+      const { data: medals } = await db.from("medals_catalog").select("*").order("sort_order");
+      state.medals = medals || [];
+      const { data: reports } = await db.from("activity_reports").select("medal_key, points").eq("profile_id", state.user.id);
+      for (const r of reports || []) {
+        state.pointsByGroup[r.medal_key] = +((state.pointsByGroup[r.medal_key] || 0) + Number(r.points || 0)).toFixed(1);
+      }
+      renderBanner();
+      renderTabs();
+      renderGrid();
+    })();
   </script>
 </body>
 </html>
