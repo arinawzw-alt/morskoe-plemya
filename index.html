@@ -38,7 +38,7 @@
         <form id="login-form" class="grid-2" style="max-width:680px;">
           <div>
             <label for="login-cwid">CatWar ID</label>
-            <input id="login-cwid" required placeholder="Например, 1711517" />
+            <input id="login-cwid" required placeholder="Например, 17115171" />
           </div>
           <div>
             <label for="login-pass">Пароль портала</label>
@@ -74,7 +74,7 @@
 
     renderChrome("index.html");
     const session = getSession();
-    if (session) {
+    if (session && !session.is_banned) {
       document.getElementById("guest-auth-sheet").style.display = "none";
       document.getElementById("member-schedule-sheet").style.display = "block";
     }
