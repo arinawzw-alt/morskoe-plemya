@@ -3,31 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Морское племя — Магазин</title>
+  <title>Морское племя — Магазин и жемчуг</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./css/theme.css" />
   <style>
-    .pearl-dot {
-      display: inline-block; width: 16px; height: 16px; border-radius: 50%;
-      background: radial-gradient(circle at 32% 30%, #fff 0%, #f5eef8 45%, #c5b6d8 100%);
-      box-shadow: 0 0 10px rgba(255,255,255,0.85), inset 0 -2px 4px rgba(80,58,108,0.35);
-      vertical-align: -2px;
+    .shop-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:14px; }
+    .shop-card {
+      padding:16px;
+      border-radius:20px;
+      background:var(--surface-soft);
+      border:1px solid var(--border);
+      display:flex;
+      flex-direction:column;
+      gap:10px;
     }
-    .wallet-left, .wallet-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .wallet-balance { font-family: "Cormorant Garamond", Georgia, serif; font-size: 30px; font-weight: 700; line-height: 1; }
-    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 16px; }
-    .item-card { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 22px; padding: 16px; display: grid; gap: 12px; }
-    .item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .item-title { font-family: "Cormorant Garamond", Georgia, serif; font-size: 22px; font-weight: 700; margin: 0; line-height: 1.1; }
-    .item-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.9rem; }
-    .activity-list { display: grid; gap: 8px; margin-top: 12px; }
-    .activity-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--surface-soft); border: 1px solid var(--border); }
-    .activity-check { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
-    .stepper { display: inline-flex; align-items: center; gap: 6px; }
-    .stepper-val { min-width: 48px; text-align: center; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
-    .log-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--surface-soft); border: 1px solid var(--border); }
-    .delta-credit { color: var(--ok); font-weight: 600; }
-    .delta-debit { color: var(--bad); font-weight: 600; }
+    .activity-row {
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      padding:10px 12px;
+      border-radius:14px;
+      background:var(--surface-soft);
+      border:1px solid var(--border);
+    }
+    .qty-box { display:flex; align-items:center; gap:6px; }
+    .qty-box input { width:68px; text-align:center; padding:6px 8px; }
   </style>
 </head>
 <body>
@@ -35,68 +37,65 @@
   <div class="shell">
     <header id="site-header"></header>
     <main>
-      <div class="wallet-bar">
-        <div class="wallet-left">
-          <span class="pearl-dot" aria-hidden="true"></span>
-          <span class="wallet-balance" id="balanceValue">0</span>
-          <span class="muted">жемчужин</span>
+      <section class="wallet-bar">
+        <div>
+          <span class="muted mono" style="font-size:11px;text-transform:uppercase;">Доступно к тратам:</span>
+          <strong class="mono" style="font-size:20px;margin-left:6px;" id="balanceValue">0</strong>
           <span class="wallet-pending" id="pendingPearlsValue"></span>
         </div>
-        <div class="wallet-actions">
-          <button type="button" class="btn btn-primary btn-sm" id="open-topup-btn">Пополнить</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="open-log-btn">Лог</button>
+        <div class="muted mono" style="font-size:12px;">
+          Списывается только утверждённый остаток; новые отписи уходят в очередь модерации.
         </div>
-      </div>
+      </section>
 
       <section class="surface-card">
         <div class="sheet-head">
-          <h1>Магазин</h1>
-          <span class="badge badge-aqua">Морское племя</span>
+          <h1>Магазин племени</h1>
+          <span class="badge badge-aqua" id="shop-count">0</span>
         </div>
-        <div class="tabs" role="tablist">
-          <button type="button" class="tab-btn is-active" data-shop-tab="costumes">Костюмы</button>
-          <button type="button" class="tab-btn" data-shop-tab="boards">Оформление статусов</button>
-          <button type="button" class="tab-btn" data-shop-tab="purchases">Мои покупки</button>
+        <div class="shop-grid" id="shop-grid">
+          <div class="muted mono">Загружаем витрину…</div>
         </div>
-        <div id="panel-costumes"><div class="shop-grid" id="active-costumes-grid"></div></div>
-        <div id="panel-boards" style="display:none;"><div class="shop-grid" id="boards-active-grid"></div></div>
-        <div id="panel-purchases" style="display:none;"><div class="shop-grid" id="my-purchases-grid"></div></div>
-        <div class="notice-banner" id="shop-status" style="display:none;"></div>
+        <div class="notice-banner" id="shop-notice" style="display:none;"></div>
+      </section>
+
+      <section class="surface-card">
+        <div class="sheet-head">
+          <h2>Отпись жемчуга</h2>
+          <span class="muted mono">Статус: pending → проверка в модерке</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div>
+            <label for="sphere-select">Сфера деятельности</label>
+            <select id="sphere-select"></select>
+          </div>
+          <div>
+            <label for="pearl-comment">Комментарий / ссылки на отчёты</label>
+            <input id="pearl-comment" placeholder="Например, ссылки на посты или ПУ" />
+          </div>
+        </div>
+
+        <div id="activity-items" style="display:grid;gap:8px;margin-bottom:14px;"></div>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div class="mono">Итого к отписи: <strong id="claim-total">0</strong> жемчужин</div>
+          <button type="button" class="btn btn-aqua" id="submit-pearl-claim-btn">Отправить отпись в модерку</button>
+        </div>
+        <div class="notice-banner" id="pearl-claim-notice" style="display:none;"></div>
+      </section>
+
+      <section class="surface-card">
+        <div class="sheet-head">
+          <h2>Мои заявки на жемчуг</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="reload-claims-btn">Обновить</button>
+        </div>
+        <div id="my-pearl-claims" style="display:grid;gap:8px;">
+          <div class="muted mono">Загрузка истории…</div>
+        </div>
       </section>
     </main>
     <footer id="site-footer"></footer>
-  </div>
-
-  <div class="modal-backdrop" id="topup-modal" aria-hidden="true">
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="topup-title">
-      <div class="section-head">
-        <h2 id="topup-title">Пополнить жемчужины</h2>
-        <button type="button" class="btn btn-ghost btn-sm" id="close-topup-btn">Закрыть</button>
-      </div>
-      <label for="sphere-select">Сфера активности</label>
-      <select id="sphere-select"></select>
-      <div class="status-note" id="sphere-note" style="margin-top:6px;"></div>
-      <div class="activity-list" id="activity-list"></div>
-      <div style="margin-top:14px;">
-        <label for="activity-comment">Комментарий / ссылки на отчёты</label>
-        <textarea id="activity-comment" rows="3"></textarea>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;">
-        <div>Итого к начислению: <strong id="topup-total">0</strong> <span class="pearl-dot"></span></div>
-        <button type="button" class="btn btn-primary" id="submit-topup-btn">Отправить в модерку</button>
-      </div>
-      <div class="status-note" id="topup-status" style="margin-top:8px;"></div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="log-modal" aria-hidden="true">
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="log-title">
-      <div class="section-head">
-        <h2 id="log-title">Лог жемчужин</h2>
-        <button type="button" class="btn btn-ghost btn-sm" id="close-log-btn">Закрыть</button>
-      </div>
-      <div id="log-list" style="display:grid;gap:8px;"></div>
-    </div>
   </div>
 
   <script type="module">
@@ -105,195 +104,225 @@
     import { ACTIVITY_SPHERES } from "./js/shop-activity.js";
 
     const user = requireAuth();
-    let shopItems = [];
-    let myPurchases = [];
-    const selectedActivity = new Map();
-
     if (user) {
       renderChrome("shop.html");
-      bindUi();
-      await Promise.all([loadWallet(), loadShopItems(), loadMyPurchases()]);
+      initShop(user);
     }
 
-    async function loadWallet() {
-      const rows = await sbRest(`profile_pearl_wallets?profile_id=eq.${encodeURIComponent(user.id)}&limit=1`).catch(() => []);
-      const w = rows?.[0];
-      document.getElementById("balanceValue").textContent = String(w ? w.available_pearls : (user.pearls ?? 0));
-      const pending = Number(w?.pending_pearls || 0);
-      document.getElementById("pendingPearlsValue").textContent = pending > 0 ? `(в обработке +${pending})` : "";
-    }
+    const STATUS_LABELS = {
+      pending: ["НА ПРОВЕРКЕ", "badge-warn"],
+      approved: ["УТВЕРЖДЕНО", "badge-ok"],
+      rejected: ["ОТКЛОНЕНО", "badge-bad"],
+      voided: ["АННУЛИРОВАНО", "badge-bad"],
+    };
 
-    function showShopStatus(text, kind = "") {
-      const el = document.getElementById("shop-status");
-      el.style.display = text ? "" : "none";
-      el.className = `notice-banner ${kind ? `is-${kind}` : ""}`;
+    function showNotice(el, text, kind = "") {
+      el.style.display = "block";
+      el.className = `notice-banner ${kind}`;
       el.textContent = text;
     }
 
-    function bindUi() {
-      document.querySelectorAll("[data-shop-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const tab = btn.dataset.shopTab;
-          document.querySelectorAll("[data-shop-tab]").forEach((b) => b.classList.toggle("is-active", b === btn));
-          document.getElementById("panel-costumes").style.display = tab === "costumes" ? "" : "none";
-          document.getElementById("panel-boards").style.display = tab === "boards" ? "" : "none";
-          document.getElementById("panel-purchases").style.display = tab === "purchases" ? "" : "none";
-        });
-      });
+    async function initShop(profile) {
+      let availablePearls = Number(profile.pearls || 0);
+      let pendingPearls = 0;
 
-      const topupModal = document.getElementById("topup-modal");
-      document.getElementById("open-topup-btn").addEventListener("click", () => {
-        renderSphereSelect();
-        topupModal.classList.add("is-open");
-      });
-      document.getElementById("close-topup-btn").addEventListener("click", () => topupModal.classList.remove("is-open"));
-      document.getElementById("sphere-select").addEventListener("change", renderActivityRows);
-      document.getElementById("submit-topup-btn").addEventListener("click", submitActivityReport);
-
-      const logModal = document.getElementById("log-modal");
-      document.getElementById("open-log-btn").addEventListener("click", async () => {
-        logModal.classList.add("is-open");
-        await loadPearlLog();
-      });
-      document.getElementById("close-log-btn").addEventListener("click", () => logModal.classList.remove("is-open"));
-    }
-
-    async function loadShopItems() {
-      const rows = await sbRest("shop_items?archived=eq.false&order=title.asc").catch(() => []);
-      shopItems = Array.isArray(rows) ? rows : [];
-      const costumes = shopItems.filter((it) => (it.category || it.kind) === "costume");
-      const boards = shopItems.filter((it) => (it.category || it.kind) === "board" || it.category === "decoration");
-
-      const card = (it) => `
-        <article class="item-card">
-          <div class="item-head"><h3 class="item-title">${esc(it.title)}</h3><span class="badge badge-aqua">${esc(it.category || it.kind)}</span></div>
-          <div class="item-meta"><span><span class="pearl-dot"></span> <strong>${Number(it.price_pearls || 0)}</strong></span></div>
-          <button type="button" class="btn btn-primary btn-sm" data-buy-id="${esc(it.id)}">Купить</button>
-        </article>`;
-
-      document.getElementById("active-costumes-grid").innerHTML = costumes.length ? costumes.map(card).join("") : `<div class="status-note">Костюмов пока нет.</div>`;
-      document.getElementById("boards-active-grid").innerHTML = boards.length ? boards.map(card).join("") : `<div class="status-note">Оформлений пока нет.</div>`;
-
-      document.querySelectorAll("button[data-buy-id]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          btn.disabled = true;
-          try {
-            await sbRpc("buy_shop_item", { p_profile_id: user.id, p_item_id: btn.dataset.buyId });
-            showShopStatus("Покупка прошла!", "ok");
-            await Promise.all([loadWallet(), loadMyPurchases()]);
-          } catch (err) {
-            showShopStatus(err.message, "bad");
-          } finally {
-            btn.disabled = false;
+      const syncWallet = async () => {
+        try {
+          const rows = await sbRest(`profile_pearl_wallets?profile_id=eq.${encodeURIComponent(profile.id)}&limit=1`);
+          if (Array.isArray(rows) && rows[0]) {
+            availablePearls = Number(rows[0].available_pearls || 0);
+            pendingPearls = Number(rows[0].pending_pearls || 0);
           }
-        });
-      });
-    }
-
-    async function loadMyPurchases() {
-      const rows = await sbRest(`shop_purchases?profile_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc`).catch(() => []);
-      myPurchases = Array.isArray(rows) ? rows : [];
-      const wrap = document.getElementById("my-purchases-grid");
-      if (!myPurchases.length) { wrap.innerHTML = `<div class="status-note">Покупок пока нет.</div>`; return; }
-      wrap.innerHTML = myPurchases.map((p) => {
-        const action = p.kind === "costume" && p.request_status === "idle"
-          ? `<button type="button" class="btn btn-primary btn-sm" data-req-costume="${esc(p.id)}">Запросить</button>`
-          : `<span class="badge">${esc(p.request_status || "готово")}</span>`;
-        return `<article class="item-card"><div class="item-head"><h3 class="item-title">${esc(p.title)}</h3></div><div>${action}</div></article>`;
-      }).join("");
-      wrap.querySelectorAll("button[data-req-costume]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          btn.disabled = true;
-          try {
-            await sbRest(`shop_purchases?id=eq.${encodeURIComponent(btn.dataset.reqCostume)}`, { method: "PATCH", body: { request_status: "pending" } });
-            showShopStatus("Запрос отправлен в модерку.", "ok");
-            await loadMyPurchases();
-          } catch (err) {
-            showShopStatus(err.message, "bad");
-            btn.disabled = false;
-          }
-        });
-      });
-    }
-
-    function renderSphereSelect() {
-      const sel = document.getElementById("sphere-select");
-      sel.innerHTML = ACTIVITY_SPHERES.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("");
-      renderActivityRows();
-    }
-
-    function renderActivityRows() {
-      const sphere = ACTIVITY_SPHERES.find((s) => s.id === document.getElementById("sphere-select").value) || ACTIVITY_SPHERES[0];
-      selectedActivity.clear();
-      document.getElementById("sphere-note").textContent = sphere.note || "";
-      document.getElementById("activity-list").innerHTML = sphere.items.map((it) => `
-        <div class="activity-row">
-          <label class="activity-check"><input type="checkbox" data-act-cb="${esc(it.id)}" /><span>${esc(it.label)}</span></label>
-          <div class="stepper">
-            <button type="button" class="btn btn-ghost btn-sm" data-step="-1" data-act-id="${esc(it.id)}">−</button>
-            <span class="stepper-val" id="val-${esc(it.id)}">${it.pearls}</span>
-            <button type="button" class="btn btn-ghost btn-sm" data-step="1" data-act-id="${esc(it.id)}">+</button>
-          </div>
-        </div>`).join("");
-
-      const recalc = () => {
-        let sum = 0;
-        for (const v of selectedActivity.values()) sum += v.pearls;
-        document.getElementById("topup-total").textContent = String(sum);
+        } catch {}
+        document.getElementById("balanceValue").textContent = String(availablePearls);
+        const pEl = document.getElementById("pendingPearlsValue");
+        pEl.textContent = pendingPearls > 0 ? `(в обработке +${pendingPearls})` : "";
       };
-      document.querySelectorAll("[data-act-cb]").forEach((cb) => cb.addEventListener("change", () => {
-        const it = sphere.items.find((x) => x.id === cb.dataset.actCb);
-        if (!it) return;
-        if (cb.checked) selectedActivity.set(it.id, { id: it.id, label: it.label, pearls: Number(document.getElementById(`val-${it.id}`).textContent) });
-        else selectedActivity.delete(it.id);
-        recalc();
-      }));
-      document.querySelectorAll("button[data-step]").forEach((btn) => btn.addEventListener("click", () => {
-        const it = sphere.items.find((x) => x.id === btn.dataset.actId);
-        if (!it) return;
-        const el = document.getElementById(`val-${it.id}`);
-        const next = Math.min(it.max, Math.max(it.min, Number(el.textContent) + Number(btn.dataset.step)));
-        el.textContent = String(next);
-        if (selectedActivity.has(it.id)) { selectedActivity.set(it.id, { id: it.id, label: it.label, pearls: next }); recalc(); }
-      }));
-      recalc();
-    }
 
-    async function submitActivityReport() {
-      const statusEl = document.getElementById("topup-status");
-      const items = [...selectedActivity.values()];
-      if (!items.length) { statusEl.textContent = "Отметь хотя бы одно мероприятие."; return; }
-      const claimed_pearls = items.reduce((s, x) => s + x.pearls, 0);
-      try {
-        await sbRest("pearl_submissions", {
-          method: "POST",
-          body: {
-            profile_id: user.id,
-            catwar_id: String(user.catwar_id || ""),
-            nickname: String(user.nickname || ""),
-            sphere: document.getElementById("sphere-select").value,
-            items,
-            claimed_pearls,
-            comment: document.getElementById("activity-comment").value.trim(),
-            status: "pending",
-          },
+      const renderCatalog = async () => {
+        const grid = document.getElementById("shop-grid");
+        const countEl = document.getElementById("shop-count");
+        const noticeEl = document.getElementById("shop-notice");
+        let items = [];
+        try {
+          items = await sbRest("shop_items?archived=eq.false&order=price_pearls.asc,title.asc");
+        } catch (err) {
+          grid.innerHTML = `<div class="notice-banner is-bad">${esc(err.message)}</div>`;
+          return;
+        }
+        const list = Array.isArray(items) ? items : [];
+        countEl.textContent = String(list.length);
+        if (!list.length) {
+          grid.innerHTML = `<div class="muted mono">Витрина пока пуста.</div>`;
+          return;
+        }
+        grid.innerHTML = list.map((it) => {
+          const price = Number(it.price_pearls || 0);
+          const canAfford = availablePearls >= price;
+          const hint = !canAfford && pendingPearls > 0
+            ? `Не хватает доступных (в обработке +${pendingPearls})`
+            : !canAfford
+              ? "Не хватает жемчужин"
+              : "Купить";
+          return `
+            <article class="shop-card">
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;">
+                <strong>${esc(it.title)}</strong>
+                <span class="badge badge-aqua">${esc(price)} ◈</span>
+              </div>
+              <div class="muted" style="font-size:13px;flex:1;">${esc(it.description || it.kind || "Предмет племени")}</div>
+              <button type="button" class="btn btn-aqua btn-sm buy-item-btn" data-id="${esc(it.id)}" ${canAfford ? "" : "disabled"}>
+                ${esc(hint)}
+              </button>
+            </article>
+          `;
+        }).join("");
+
+        grid.querySelectorAll(".buy-item-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            btn.disabled = true;
+            try {
+              await sbRpc("buy_shop_item", {
+                p_profile_id: profile.id,
+                p_item_id: btn.dataset.id,
+              });
+              showNotice(noticeEl, "Покупка оформлена, жемчужины списаны с доступного баланса.", "is-ok");
+              await syncWallet();
+              await renderCatalog();
+            } catch (err) {
+              showNotice(noticeEl, err.message, "is-bad");
+              btn.disabled = false;
+            }
+          });
         });
-        document.getElementById("activity-comment").value = "";
-        statusEl.textContent = "Отчёт отправлен в модерку (вкладка «Жемчуг»).";
-        await loadWallet();
-      } catch (err) {
-        statusEl.textContent = `Ошибка: ${err.message}`;
-      }
-    }
+      };
 
-    async function loadPearlLog() {
-      const wrap = document.getElementById("log-list");
-      const rows = await sbRest(`pearl_ledger?profile_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=50`).catch(() => []);
-      wrap.innerHTML = rows?.length ? rows.map((r) => `
-        <div class="log-row">
-          <div><strong>${esc(r.title)}</strong><div class="mono muted" style="font-size:11px;">${new Date(r.created_at).toLocaleString("ru-RU")}</div></div>
-          <div class="mono ${r.direction === "credit" ? "delta-credit" : "delta-debit"}">${r.direction === "credit" ? "+" : "−"}${Number(r.delta || 0)}</div>
-        </div>`).join("") : `<div class="status-note">Операций пока нет.</div>`;
+      const sphereSelect = document.getElementById("sphere-select");
+      const activityBox = document.getElementById("activity-items");
+      const claimTotalEl = document.getElementById("claim-total");
+
+      sphereSelect.innerHTML = ACTIVITY_SPHERES.map(
+        (s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`
+      ).join("");
+
+      const recalcTotal = () => {
+        let sum = 0;
+        activityBox.querySelectorAll(".activity-row").forEach((row) => {
+          const cb = row.querySelector("input[type='checkbox']");
+          const qty = Math.max(0, Number(row.querySelector(".qty-input").value || 0));
+          const unit = Number(row.dataset.pearls || 1);
+          if (cb?.checked && qty > 0) sum += qty * unit;
+        });
+        claimTotalEl.textContent = String(sum);
+        return sum;
+      };
+
+      const renderSphere = () => {
+        const sphere = ACTIVITY_SPHERES.find((s) => s.id === sphereSelect.value) || ACTIVITY_SPHERES[0];
+        activityBox.innerHTML = sphere.items.map((item) => `
+          <div class="activity-row" data-id="${esc(item.id)}" data-pearls="${esc(item.pearls)}">
+            <label style="display:flex;align-items:center;gap:8px;margin:0;text-transform:none;letter-spacing:0;cursor:pointer;flex:1;">
+              <input type="checkbox" class="act-check" style="width:auto;" />
+              <span>${esc(item.label)} <span class="muted mono">(${esc(item.pearls)} за ед.)</span></span>
+            </label>
+            <div class="qty-box">
+              <button type="button" class="btn btn-ghost btn-sm qty-minus">−</button>
+              <input type="number" class="qty-input" min="1" max="${esc(item.max || 30)}" value="1" />
+              <button type="button" class="btn btn-ghost btn-sm qty-plus">+</button>
+            </div>
+          </div>
+        `).join("");
+
+        activityBox.querySelectorAll(".qty-minus").forEach((b) => b.addEventListener("click", () => {
+          const inp = b.parentElement.querySelector(".qty-input");
+          inp.value = String(Math.max(1, Number(inp.value || 1) - 1));
+          recalcTotal();
+        }));
+        activityBox.querySelectorAll(".qty-plus").forEach((b) => b.addEventListener("click", () => {
+          const inp = b.parentElement.querySelector(".qty-input");
+          inp.value = String(Number(inp.value || 1) + 1);
+          recalcTotal();
+        }));
+        activityBox.querySelectorAll("input").forEach((inp) => inp.addEventListener("change", recalcTotal));
+        recalcTotal();
+      };
+
+      sphereSelect.addEventListener("change", renderSphere);
+      renderSphere();
+
+      const loadMyClaims = async () => {
+        const box = document.getElementById("my-pearl-claims");
+        try {
+          const rows = await sbRest(
+            `pearl_submissions?profile_id=eq.${encodeURIComponent(profile.id)}&order=created_at.desc&limit=20`
+          );
+          const list = Array.isArray(rows) ? rows : [];
+          if (!list.length) {
+            box.innerHTML = `<div class="muted mono">Заявок пока нет.</div>`;
+            return;
+          }
+          box.innerHTML = list.map((r) => {
+            const [lbl, cls] = STATUS_LABELS[r.status] || [String(r.status || "").toUpperCase(), ""];
+            return `
+              <div class="activity-row">
+                <div>
+                  <strong>${esc(r.sphere)}</strong> · <span class="mono">+${esc(r.claimed_pearls)} ◈</span>
+                  ${r.comment ? `<div class="muted" style="font-size:12px;">${esc(r.comment)}</div>` : ""}
+                </div>
+                <span class="badge ${cls}">${esc(lbl)}</span>
+              </div>
+            `;
+          }).join("");
+        } catch (err) {
+          box.innerHTML = `<div class="notice-banner is-bad">${esc(err.message)}</div>`;
+        }
+      };
+
+      document.getElementById("reload-claims-btn").addEventListener("click", loadMyClaims);
+
+      document.getElementById("submit-pearl-claim-btn").addEventListener("click", async () => {
+        const noticeEl = document.getElementById("pearl-claim-notice");
+        const selected = [];
+        activityBox.querySelectorAll(".activity-row").forEach((row) => {
+          const cb = row.querySelector("input[type='checkbox']");
+          const qty = Math.max(0, Number(row.querySelector(".qty-input").value || 0));
+          const unit = Number(row.dataset.pearls || 1);
+          if (cb?.checked && qty > 0) {
+            selected.push({ id: row.dataset.id, qty, unit_pearls: unit, subtotal: qty * unit });
+          }
+        });
+        const total = selected.reduce((acc, x) => acc + x.subtotal, 0);
+        if (!selected.length || total <= 0) {
+          showNotice(noticeEl, "Отметьте хотя бы одну активность.", "is-warn");
+          return;
+        }
+        try {
+          await sbRest("pearl_submissions", {
+            method: "POST",
+            body: {
+              profile_id: profile.id,
+              catwar_id: String(profile.catwar_id || ""),
+              nickname: profile.nickname || "",
+              sphere: sphereSelect.value,
+              items: selected,
+              claimed_pearls: total,
+              comment: document.getElementById("pearl-comment").value.trim(),
+              status: "pending",
+            },
+          });
+          showNotice(noticeEl, `Отпись на +${total} ◈ отправлена в очередь модерации.`, "is-ok");
+          document.getElementById("pearl-comment").value = "";
+          await syncWallet();
+          await renderCatalog();
+          await loadMyClaims();
+        } catch (err) {
+          showNotice(noticeEl, err.message, "is-bad");
+        }
+      });
+
+      await syncWallet();
+      await renderCatalog();
+      await loadMyClaims();
     }
   </script>
 </body>
