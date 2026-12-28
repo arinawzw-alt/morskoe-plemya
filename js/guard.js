@@ -112,13 +112,22 @@ export function renderChrome(activePage) {
     `;
   }
 
-  if (user) refreshUserSnapshot(user.id);
+  if (user) refreshUserSnapshot(user);
 }
 
-async function refreshUserSnapshot(userId) {
+async function refreshUserSnapshot(user) {
   try {
+    const filter = user.id
+      ? `profile_id=eq.${encodeURIComponent(user.id)}`
+      : `catwar_id=eq.${encodeURIComponent(user.catwar_id)}`;
+    const walletRows = await sbRest(`profile_pearl_wallets?${filter}&limit=1`).catch(() => null);
+    const wallet = Array.isArray(walletRows) && walletRows[0] ? walletRows[0] : null;
+
+    const pFilter = user.id
+      ? `id=eq.${encodeURIComponent(user.id)}`
+      : `catwar_id=eq.${encodeURIComponent(user.catwar_id)}`;
     const rows = await sbRest(
-      `profiles?id=eq.${encodeURIComponent(userId)}&select=id,catwar_id,nickname,role,can_edit_cms,is_banned,pearls,avatar_url,quote,quote_status,vk_url,pending_nickname,pending_avatar_url,pending_quote,profile_review_status`
+      `profiles?${pFilter}&select=id,catwar_id,nickname,role,can_edit_cms,is_banned,pearls,avatar_url,quote,quote_status,vk_url,pending_nickname,pending_avatar_url,pending_quote,profile_review_status&limit=1`
     );
     if (!rows || !rows.length) return;
     const fresh = rows[0];
@@ -129,7 +138,12 @@ async function refreshUserSnapshot(userId) {
     }
     const prev = getSession() || {};
     localStorage.setItem("sea_tribe_session_v1", JSON.stringify({ ...prev, ...fresh }));
+
     const pearlsEl = document.getElementById("balanceValue");
-    if (pearlsEl) pearlsEl.textContent = String(fresh.pearls ?? 0);
+    if (pearlsEl) pearlsEl.textContent = String(wallet ? wallet.available_pearls : (fresh.pearls ?? 0));
+    const pendingEl = document.getElementById("pendingPearlsValue");
+    if (pendingEl && wallet) {
+      pendingEl.textContent = Number(wallet.pending_pearls || 0) > 0 ? `(в обработке +${wallet.pending_pearls})` : "";
+    }
   } catch {}
 }
