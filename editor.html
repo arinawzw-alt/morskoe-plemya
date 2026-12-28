@@ -20,7 +20,7 @@
 
         <form id="season-form" class="drawer" style="display:grid;gap:12px;">
           <div>
-            <label for="season-title">Новый сезон</label>
+            <label for="season-title">Новый сезон магазина</label>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
               <input id="season-title" type="text" placeholder="Например: Зимний отлив" style="flex:1 1 260px;" />
               <button type="submit" class="btn btn-primary">Создать сезон</button>
@@ -36,16 +36,16 @@
               <input id="item-title" type="text" placeholder="Название товара" required />
             </div>
             <div>
-              <label for="item-type">Тип</label>
-              <select id="item-type">
-                <option value="board">board</option>
-                <option value="frame">frame</option>
-                <option value="badge">badge</option>
-                <option value="effect">effect</option>
+              <label for="item-kind">Тип</label>
+              <select id="item-kind">
+                <option value="board">board (доска)</option>
+                <option value="frame">frame (рамка)</option>
+                <option value="badge">badge (значок)</option>
+                <option value="effect">effect (эффект)</option>
               </select>
             </div>
             <div>
-              <label for="item-price">Цена</label>
+              <label for="item-price">Цена (жемчужины)</label>
               <input id="item-price" type="number" min="0" value="10" required />
             </div>
           </div>
@@ -63,7 +63,7 @@
     import { requireAuth, renderChrome } from "./js/guard.js";
     import { sbRest } from "./js/db.js";
 
-    const user = requireAuth();
+    const user = requireAuth({ cmsOnly: true });
     if (user) {
       renderChrome("editor.html");
 
@@ -74,7 +74,7 @@
         if (!title) { statusEl.textContent = "Введите название сезона."; return; }
         statusEl.textContent = "Сохраняем…";
         try {
-          await sbRest("seasons", { method: "POST", body: { title } });
+          await sbRest("shop_seasons", { method: "POST", body: { title, is_active: true, archived: false } });
           document.getElementById("season-title").value = "";
           statusEl.textContent = "Сезон создан.";
         } catch (err) { statusEl.textContent = `Ошибка: ${err.message}`; }
@@ -84,12 +84,12 @@
         e.preventDefault();
         const statusEl = document.getElementById("item-status");
         const title = document.getElementById("item-title").value.trim();
-        const type = document.getElementById("item-type").value;
-        const price = Number(document.getElementById("item-price").value || 0);
+        const kind = document.getElementById("item-kind").value;
+        const price_pearls = Number(document.getElementById("item-price").value || 0);
         if (!title) { statusEl.textContent = "Введите название товара."; return; }
         statusEl.textContent = "Добавляем…";
         try {
-          await sbRest("shop_items", { method: "POST", body: { title, type, price } });
+          await sbRest("shop_items", { method: "POST", body: { title, kind, price_pearls, archived: false } });
           document.getElementById("item-title").value = "";
           statusEl.textContent = "Товар добавлен.";
         } catch (err) { statusEl.textContent = `Ошибка: ${err.message}`; }
