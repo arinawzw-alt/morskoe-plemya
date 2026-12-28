@@ -108,7 +108,7 @@
     return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
   }
 
-  async function composeBoard(baseFile, layerFiles, themeSuffix = "") {
+  async function composeBoard(baseFile, layerFiles, themeSuffix = "", includeBlob = true) {
     const baseRes = await resolveLayer(baseFile, themeSuffix);
     if (!baseRes.ok || !baseRes.img) {
       return { empty: false, fallback: true, missingBase: true, width: 0, height: 0, canvas: null, blob: null };
@@ -136,7 +136,7 @@
       }
     }
 
-    const blob = await canvasToBlob(canvas);
+    const blob = includeBlob ? await canvasToBlob(canvas) : null;
     return { empty: false, fallback: anyFallback, missingBase: false, missingLayers, width, height, canvas, blob };
   }
 
@@ -148,16 +148,16 @@
     return allowed.has(upper) ? upper : "NET";
   }
 
-  async function renderTeamsBoard(selection, themeSuffix = "") {
+  async function renderTeamsBoard(selection, themeSuffix = "", includeBlob = true) {
     const teamsSel = selection?.teams || {};
     const layers = BOARD_CONFIG.teams.items.map((item) => {
       const rank = normalizeRank(teamsSel[item.id]);
       return `${item.prefix}${rank}.png`;
     });
-    return composeBoard(BOARD_CONFIG.teams.baseFile, layers, themeSuffix);
+    return composeBoard(BOARD_CONFIG.teams.baseFile, layers, themeSuffix, includeBlob);
   }
 
-  async function renderYouthBoard(selection, themeSuffix = "") {
+  async function renderYouthBoard(selection, themeSuffix = "", includeBlob = true) {
     const squadSet = new Set(selection?.youthSquads || []);
     const layers = BOARD_CONFIG.youth.squads
       .filter((s) => squadSet.has(s.id))
@@ -166,20 +166,21 @@
       ? BOARD_CONFIG.youth.bingo.yesFile
       : BOARD_CONFIG.youth.bingo.noFile;
     layers.push(bingoFile);
-    return composeBoard(BOARD_CONFIG.youth.baseFile, layers, themeSuffix);
+    return composeBoard(BOARD_CONFIG.youth.baseFile, layers, themeSuffix, includeBlob);
   }
 
-  async function renderIslandsBoard(selection, themeSuffix = "") {
+  async function renderIslandsBoard(selection, themeSuffix = "", includeBlob = true) {
     const islandsSel = selection?.islands || {};
     const layers = BOARD_CONFIG.islands.items.map((item) => {
       const state = islandsSel[item.id] ? "ES" : "NO";
       return `${item.prefix}${state}.png`;
     });
-    return composeBoard(BOARD_CONFIG.islands.baseFile, layers, themeSuffix);
+    return composeBoard(BOARD_CONFIG.islands.baseFile, layers, themeSuffix, includeBlob);
   }
 
   async function renderAllBoards(selection = {}, options = {}) {
     const themeSuffix = options?.themeSuffix || "";
+    const includeBlob = options?.includeBlob !== false;
     const hasAnySelection =
       Boolean(selection?.youthBingo) ||
       Boolean(selection?.youthSquads?.length) ||
@@ -195,9 +196,9 @@
     }
 
     const [teams, youth, islands] = await Promise.all([
-      renderTeamsBoard(selection, themeSuffix),
-      renderYouthBoard(selection, themeSuffix),
-      renderIslandsBoard(selection, themeSuffix),
+      renderTeamsBoard(selection, themeSuffix, includeBlob),
+      renderYouthBoard(selection, themeSuffix, includeBlob),
+      renderIslandsBoard(selection, themeSuffix, includeBlob),
     ]);
 
     return { teams, youth, islands };
