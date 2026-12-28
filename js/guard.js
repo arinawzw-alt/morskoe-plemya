@@ -9,6 +9,9 @@ import {
 } from "./config.js";
 import { sbRest, esc } from "./db.js";
 
+const SNAPSHOT_CACHE_KEY = "sea_tribe_snapshot_ts_v1";
+const SNAPSHOT_TTL_MS = 30_000;
+
 setTheme(getTheme());
 
 export function requireAuth({ staffOnly = false, cmsOnly = false } = {}) {
@@ -93,6 +96,7 @@ export function renderChrome(activePage) {
 
       document.getElementById("logout-btn")?.addEventListener("click", () => {
         clearSession();
+        try { sessionStorage.removeItem(SNAPSHOT_CACHE_KEY); } catch {}
         window.location.replace("./index.html");
       });
     }
@@ -116,6 +120,12 @@ export function renderChrome(activePage) {
 }
 
 async function refreshUserSnapshot(user) {
+  try {
+    const lastTs = Number(sessionStorage.getItem(SNAPSHOT_CACHE_KEY) || 0);
+    if (Date.now() - lastTs < SNAPSHOT_TTL_MS) return;
+    sessionStorage.setItem(SNAPSHOT_CACHE_KEY, String(Date.now()));
+  } catch {}
+
   try {
     const filter = user.id
       ? `profile_id=eq.${encodeURIComponent(user.id)}`
