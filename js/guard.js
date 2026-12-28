@@ -6,7 +6,6 @@ import {
   clearSession,
   isStaff,
   canEditCms,
-  formatRoleLabel,
 } from "./config.js";
 import { sbRest, esc } from "./db.js";
 
@@ -119,7 +118,7 @@ export function renderChrome(activePage) {
 async function refreshUserSnapshot(userId) {
   try {
     const rows = await sbRest(
-      `profiles?id=eq.${encodeURIComponent(userId)}&select=id,catwar_id,nickname,role,can_edit_cms,is_banned,pearls,avatar_url,quote`
+      `profiles?id=eq.${encodeURIComponent(userId)}&select=id,catwar_id,nickname,role,can_edit_cms,is_banned,pearls,avatar_url,quote,quote_status,vk_url,pending_nickname,pending_avatar_url,pending_quote,profile_review_status`
     );
     if (!rows || !rows.length) return;
     const fresh = rows[0];
