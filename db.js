@@ -1,0 +1,185 @@
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+
+const BASE_URL = String(SUPABASE_URL || "").replace(/\/+$/, "");
+
+export function isConfigured() {
+  return (
+    BASE_URL &&
+    !BASE_URL.includes("YOUR-PROJECT") &&
+    SUPABASE_ANON_KEY &&
+    !SUPABASE_ANON_KEY.includes("YOUR-ANON-KEY")
+  );
+}
+
+function buildHeaders(extra = {}) {
+  const key = String(SUPABASE_ANON_KEY || "").trim();
+  const headers = { apikey: key, ...extra };
+  if (key.startsWith("eyJ")) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
+function humanizeError(err, status = 0) {
+  const raw = String(err?.message || err || "");
+  if (raw.includes("Failed to fetch") || raw.includes("NetworkError")) {
+    return "Океан пока не отвечает — проверьте соединение и попробуйте снова.";
+  }
+  if (raw.includes("Insufficient pearls")) return "Не хватает жемчужин для этой покупки.";
+  if (raw.includes("Forbidden")) return "Это действие доступно только персоналу племени.";
+  if (raw.includes("Item unavailable")) return "Этот предмет сейчас недоступен.";
+  if (raw.includes("Profile not found")) return "Участник с таким CatWar ID не найден.";
+  if (raw.includes("Request already processed")) return "Заявка уже была обработана.";
+  if (raw.includes("Reason required")) return "Укажите причину начисления.";
+  if (status === 401 || status === 403) return "Не удалось подтвердить доступ к разделу.";
+  if (status === 404) return "Нужный раздел пока не готов на стороне сервера.";
+  if (status >= 500) return "Сервер временно перегружен, попробуйте чуть позже.";
+  return raw ? `Не удалось выполнить действие (${raw}).` : "Не удалось выполнить действие. Попробуйте ещё раз.";
+}
+
+export async function sbRest(path, { method = "GET", body, prefer } = {}) {
+  if (!isConfigured()) throw new Error("Портал ещё не подключён к журналу.");
+  const cleanPath = String(path || "").replace(/^\/+/, "");
+  const headers = buildHeaders({
+    "Content-Type": "application/json",
+    ...(prefer ? { Prefer: prefer } : {}),
+  });
+
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}/rest/v1/${cleanPath}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (e) {
+    throw new Error(humanizeError(e));
+  }
+
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = text;
+    try {
+      const parsed = JSON.parse(text);
+      msg = parsed.message || parsed.error || parsed.code || text;
+    } catch {}
+    throw new Error(humanizeError(new Error(msg), res.status));
+  }
+  return text ? JSON.parse(text) : null;
+}
+
+export async function sbRpc(fnName, params = {}) {
+  if (!isConfigured()) throw new Error("Портал ещё не подключён к журналу.");
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}/rest/v1/rpc/${fnName}`, {
+      method: "POST",
+      headers: buildHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(params),
+    });
+  } catch (e) {
+    throw new Error(humanizeError(e));
+  }
+
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = text;
+    try {
+      const parsed = JSON.parse(text);
+      msg = parsed.message || parsed.error || parsed.code || text;
+    } catch {}
+    throw new Error(humanizeError(new Error(msg), res.status));
+  }
+  return text ? JSON.parse(text) : null;
+}
+
+export async function uploadAvatarFile(catwarId, file) {
+  if (!isConfigured()) throw new Error("Портал ещё не подключён к журналу.");
+  if (file.size > 1024 * 1024) throw new Error("Портрет должен быть не тяжелее 1 МБ.");
+  const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const objectPath = `${catwarId || "anon"}/${Date.now()}.${ext || "png"}`;
+
+  const res = await fetch(`${BASE_URL}/storage/v1/object/avatars/${objectPath}`, {
+    method: "POST",
+    headers: buildHeaders({
+      "Content-Type": file.type || "application/octet-stream",
+      "x-upsert": "false",
+    }),
+    body: file,
+  });
+
+  if (!res.ok) {
+    throw new Error("Не удалось сохранить портрет. Попробуйте другой файл.");
+  }
+  return `${BASE_URL}/storage/v1/object/public/avatars/${objectPath}`;
+}
+
+export async function uploadBoardBlob(catwarId, boardKey, blob) {
+  if (!isConfigured() || !blob) return null;
+  const objectPath = `${catwarId || "anon"}/${Date.now()}-${boardKey}.png`;
+  const res = await fetch(`${BASE_URL}/storage/v1/object/status-boards/${objectPath}`, {
+    method: "POST",
+    headers: buildHeaders({
+      "Content-Type": "image/png",
+      "x-upsert": "false",
+    }),
+    body: blob,
+  });
+  if (!res.ok) return null;
+  return `${BASE_URL}/storage/v1/object/public/status-boards/${objectPath}`;
+}
+
+export const db = {
+  from(table) {
+    const state = { filters: [], selectCols: "*", orderBy: null };
+    const api = {
+      select(cols = "*") {
+        state.selectCols = cols;
+        return api;
+      },
+      eq(col, val) {
+        state.filters.push(`${col}=eq.${encodeURIComponent(val)}`);
+        return api;
+      },
+      order(col, { ascending = true } = {}) {
+        state.orderBy = `${col}.${ascending ? "asc" : "desc"}`;
+        return api;
+      },
+      async _exec(method, body) {
+        const qs = new URLSearchParams();
+        if (method === "GET") qs.set("select", state.selectCols);
+        for (const f of state.filters) {
+          const [k, v] = f.split("=");
+          qs.set(k, v);
+        }
+        if (state.orderBy && method === "GET") qs.set("order", state.orderBy);
+        const path = `${table}${qs.toString() ? `?${qs.toString()}` : ""}`;
+        try {
+          const data = await sbRest(path, {
+            method,
+            body,
+            prefer: method === "POST" ? "return=representation" : undefined,
+          });
+          return { data, error: null };
+        } catch (err) {
+          return { data: null, error: err };
+        }
+      },
+      insert(body) {
+        return api._exec("POST", body);
+      },
+      then(resolve, reject) {
+        return api._exec("GET").then(resolve, reject);
+      },
+    };
+    return api;
+  },
+};
+
+export function esc(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}

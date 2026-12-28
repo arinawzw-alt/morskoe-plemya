@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Магазин и жемчуг</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./css/theme.css" />
+  <style>
+    .shop-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:14px; }
+    .shop-card {
+      padding:16px;
+      border-radius:20px;
+      background:var(--surface-soft);
+      border:1px solid var(--border);
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .activity-row {
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      padding:10px 12px;
+      border-radius:14px;
+      background:var(--surface-soft);
+      border:1px solid var(--border);
+    }
+    .qty-box { display:flex; align-items:center; gap:6px; }
+    .qty-box input { width:68px; text-align:center; padding:6px 8px; }
+  </style>
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="wallet-bar">
+        <div>
+          <span class="muted mono" style="font-size:11px;text-transform:uppercase;">Доступно к тратам:</span>
+          <strong class="mono" style="font-size:20px;margin-left:6px;" id="balanceValue">0</strong>
+          <span class="wallet-pending" id="pendingPearlsValue"></span>
+        </div>
+        <div class="muted mono" style="font-size:12px;">
+          Списывается только утверждённый остаток; новые отписи уходят в очередь модерации.
+        </div>
+      </section>
+
+      <section class="surface-card">
+        <div class="sheet-head">
+          <h1>Магазин племени</h1>
+          <span class="badge badge-aqua" id="shop-count">0</span>
+        </div>
+        <div class="shop-grid" id="shop-grid">
+          <div class="muted mono">Загружаем витрину…</div>
+        </div>
+        <div class="notice-banner" id="shop-notice" style="display:none;"></div>
+      </section>
+
+      <section class="surface-card">
+        <div class="sheet-head">
+          <h2>Отпись жемчуга</h2>
+          <span class="muted mono">Статус: pending → проверка в модерке</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div>
+            <label for="sphere-select">Сфера деятельности</label>
+            <select id="sphere-select"></select>
+          </div>
+          <div>
+            <label for="pearl-comment">Комментарий / ссылки на отчёты</label>
+            <input id="pearl-comment" placeholder="Например, ссылки на посты или ПУ" />
+          </div>
+        </div>
+
+        <div id="activity-items" style="display:grid;gap:8px;margin-bottom:14px;"></div>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div class="mono">Итого к отписи: <strong id="claim-total">0</strong> жемчужин</div>
+          <button type="button" class="btn btn-aqua" id="submit-pearl-claim-btn">Отправить отпись в модерку</button>
+        </div>
+        <div class="notice-banner" id="pearl-claim-notice" style="display:none;"></div>
+      </section>
+
+      <section class="surface-card">
+        <div class="sheet-head">
+          <h2>Мои заявки на жемчуг</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="reload-claims-btn">Обновить</button>
+        </div>
+        <div id="my-pearl-claims" style="display:grid;gap:8px;">
+          <div class="muted mono">Загрузка истории…</div>
+        </div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js";
+    import { sbRest, sbRpc, esc } from "./js/db.js";
+    import { ACTIVITY_SPHERES } from "./js/shop-activity.js";
+
+    const user = requireAuth();
+    if (user) {
+      renderChrome("shop.html");
+      initShop(user);
+    }
+
+    const STATUS_LABELS = {
+      pending: ["НА ПРОВЕРКЕ", "badge-warn"],
+      approved: ["УТВЕРЖДЕНО", "badge-ok"],
+      rejected: ["ОТКЛОНЕНО", "badge-bad"],
+      voided: ["АННУЛИРОВАНО", "badge-bad"],
+    };
+
+    function showNotice(el, text, kind = "") {
+      el.style.display = "block";
+      el.className = `notice-banner ${kind}`;
+      el.textContent = text;
+    }
+
+    async function initShop(profile) {
+      let availablePearls = Number(profile.pearls || 0);
+      let pendingPearls = 0;
+
+      const syncWallet = async () => {
+        try {
+          const rows = await sbRest(`profile_pearl_wallets?profile_id=eq.${encodeURIComponent(profile.id)}&limit=1`);
+          if (Array.isArray(rows) && rows[0]) {
+            availablePearls = Number(rows[0].available_pearls || 0);
+            pendingPearls = Number(rows[0].pending_pearls || 0);
+          }
+        } catch {}
+        document.getElementById("balanceValue").textContent = String(availablePearls);
+        const pEl = document.getElementById("pendingPearlsValue");
+        pEl.textContent = pendingPearls > 0 ? `(в обработке +${pendingPearls})` : "";
+      };
+
+      const renderCatalog = async () => {
+        const grid = document.getElementById("shop-grid");
+        const countEl = document.getElementById("shop-count");
+        const noticeEl = document.getElementById("shop-notice");
+        let items = [];
+        try {
+          items = await sbRest("shop_items?archived=eq.false&order=price_pearls.asc,title.asc");
+        } catch (err) {
+          grid.innerHTML = `<div class="notice-banner is-bad">${esc(err.message)}</div>`;
+          return;
+        }
+        const list = Array.isArray(items) ? items : [];
+        countEl.textContent = String(list.length);
+        if (!list.length) {
+          grid.innerHTML = `<div class="muted mono">Витрина пока пуста.</div>`;
+          return;
+        }
+        grid.innerHTML = list.map((it) => {
+          const price = Number(it.price_pearls || 0);
+          const canAfford = availablePearls >= price;
+          const hint = !canAfford && pendingPearls > 0
+            ? `Не хватает доступных (в обработке +${pendingPearls})`
+            : !canAfford
+              ? "Не хватает жемчужин"
+              : "Купить";
+          return `
+            <article class="shop-card">
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;">
+                <strong>${esc(it.title)}</strong>
+                <span class="badge badge-aqua">${esc(price)} ◈</span>
+              </div>
+              <div class="muted" style="font-size:13px;flex:1;">${esc(it.description || it.kind || "Предмет племени")}</div>
+              <button type="button" class="btn btn-aqua btn-sm buy-item-btn" data-id="${esc(it.id)}" ${canAfford ? "" : "disabled"}>
+                ${esc(hint)}
+              </button>
+            </article>
+          `;
+        }).join("");
+
+        grid.querySelectorAll(".buy-item-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            btn.disabled = true;
+            try {
+              await sbRpc("buy_shop_item", {
+                p_profile_id: profile.id,
+                p_item_id: btn.dataset.id,
+              });
+              showNotice(noticeEl, "Покупка оформлена, жемчужины списаны с доступного баланса.", "is-ok");
+              await syncWallet();
+              await renderCatalog();
+            } catch (err) {
+              showNotice(noticeEl, err.message, "is-bad");
+              btn.disabled = false;
+            }
+          });
+        });
+      };
+
+      const sphereSelect = document.getElementById("sphere-select");
+      const activityBox = document.getElementById("activity-items");
+      const claimTotalEl = document.getElementById("claim-total");
+
+      sphereSelect.innerHTML = ACTIVITY_SPHERES.map(
+        (s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`
+      ).join("");
+
+      const recalcTotal = () => {
+        let sum = 0;
+        activityBox.querySelectorAll(".activity-row").forEach((row) => {
+          const cb = row.querySelector("input[type='checkbox']");
+          const qty = Math.max(0, Number(row.querySelector(".qty-input").value || 0));
+          const unit = Number(row.dataset.pearls || 1);
+          if (cb?.checked && qty > 0) sum += qty * unit;
+        });
+        claimTotalEl.textContent = String(sum);
+        return sum;
+      };
+
+      const renderSphere = () => {
+        const sphere = ACTIVITY_SPHERES.find((s) => s.id === sphereSelect.value) || ACTIVITY_SPHERES[0];
+        activityBox.innerHTML = sphere.items.map((item) => `
+          <div class="activity-row" data-id="${esc(item.id)}" data-pearls="${esc(item.pearls)}">
+            <label style="display:flex;align-items:center;gap:8px;margin:0;text-transform:none;letter-spacing:0;cursor:pointer;flex:1;">
+              <input type="checkbox" class="act-check" style="width:auto;" />
+              <span>${esc(item.label)} <span class="muted mono">(${esc(item.pearls)} за ед.)</span></span>
+            </label>
+            <div class="qty-box">
+              <button type="button" class="btn btn-ghost btn-sm qty-minus">−</button>
+              <input type="number" class="qty-input" min="1" max="${esc(item.max || 30)}" value="1" />
+              <button type="button" class="btn btn-ghost btn-sm qty-plus">+</button>
+            </div>
+          </div>
+        `).join("");
+
+        activityBox.querySelectorAll(".qty-minus").forEach((b) => b.addEventListener("click", () => {
+          const inp = b.parentElement.querySelector(".qty-input");
+          inp.value = String(Math.max(1, Number(inp.value || 1) - 1));
+          recalcTotal();
+        }));
+        activityBox.querySelectorAll(".qty-plus").forEach((b) => b.addEventListener("click", () => {
+          const inp = b.parentElement.querySelector(".qty-input");
+          inp.value = String(Number(inp.value || 1) + 1);
+          recalcTotal();
+        }));
+        activityBox.querySelectorAll("input").forEach((inp) => inp.addEventListener("change", recalcTotal));
+        recalcTotal();
+      };
+
+      sphereSelect.addEventListener("change", renderSphere);
+      renderSphere();
+
+      const loadMyClaims = async () => {
+        const box = document.getElementById("my-pearl-claims");
+        try {
+          const rows = await sbRest(
+            `pearl_submissions?profile_id=eq.${encodeURIComponent(profile.id)}&order=created_at.desc&limit=20`
+          );
+          const list = Array.isArray(rows) ? rows : [];
+          if (!list.length) {
+            box.innerHTML = `<div class="muted mono">Заявок пока нет.</div>`;
+            return;
+          }
+          box.innerHTML = list.map((r) => {
+            const [lbl, cls] = STATUS_LABELS[r.status] || [String(r.status || "").toUpperCase(), ""];
+            return `
+              <div class="activity-row">
+                <div>
+                  <strong>${esc(r.sphere)}</strong> · <span class="mono">+${esc(r.claimed_pearls)} ◈</span>
+                  ${r.comment ? `<div class="muted" style="font-size:12px;">${esc(r.comment)}</div>` : ""}
+                </div>
+                <span class="badge ${cls}">${esc(lbl)}</span>
+              </div>
+            `;
+          }).join("");
+        } catch (err) {
+          box.innerHTML = `<div class="notice-banner is-bad">${esc(err.message)}</div>`;
+        }
+      };
+
+      document.getElementById("reload-claims-btn").addEventListener("click", loadMyClaims);
+
+      document.getElementById("submit-pearl-claim-btn").addEventListener("click", async () => {
+        const noticeEl = document.getElementById("pearl-claim-notice");
+        const selected = [];
+        activityBox.querySelectorAll(".activity-row").forEach((row) => {
+          const cb = row.querySelector("input[type='checkbox']");
+          const qty = Math.max(0, Number(row.querySelector(".qty-input").value || 0));
+          const unit = Number(row.dataset.pearls || 1);
+          if (cb?.checked && qty > 0) {
+            selected.push({ id: row.dataset.id, qty, unit_pearls: unit, subtotal: qty * unit });
+          }
+        });
+        const total = selected.reduce((acc, x) => acc + x.subtotal, 0);
+        if (!selected.length || total <= 0) {
+          showNotice(noticeEl, "Отметьте хотя бы одну активность.", "is-warn");
+          return;
+        }
+        try {
+          await sbRest("pearl_submissions", {
+            method: "POST",
+            body: {
+              profile_id: profile.id,
+              catwar_id: String(profile.catwar_id || ""),
+              nickname: profile.nickname || "",
+              sphere: sphereSelect.value,
+              items: selected,
+              claimed_pearls: total,
+              comment: document.getElementById("pearl-comment").value.trim(),
+              status: "pending",
+            },
+          });
+          showNotice(noticeEl, `Отпись на +${total} ◈ отправлена в очередь модерации.`, "is-ok");
+          document.getElementById("pearl-comment").value = "";
+          await syncWallet();
+          await renderCatalog();
+          await loadMyClaims();
+        } catch (err) {
+          showNotice(noticeEl, err.message, "is-bad");
+        }
+      });
+
+      await syncWallet();
+      await renderCatalog();
+      await loadMyClaims();
+    }
+  </script>
+</body>
+</html>

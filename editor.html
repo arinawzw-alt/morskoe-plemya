@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Редакторка</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./css/theme.css" />
+  <style>
+    .editor-row {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="surface-card">
+        <div class="sheet-head">
+          <h1>Редакторка племени</h1>
+          <span class="badge badge-aqua">CMS</span>
+        </div>
+
+        <div class="tabs" id="editor-tabs">
+          <button type="button" class="tab-btn is-active" data-tab="shop">Товары магазина</button>
+          <button type="button" class="tab-btn" data-tab="medals">Каталог медалей</button>
+          <button type="button" class="tab-btn" data-tab="pearls">Начисления жемчуга</button>
+        </div>
+
+        <div class="notice-banner" id="editor-notice" style="display:none;"></div>
+
+        <div id="panel-shop">
+          <form id="shop-item-form" class="grid-2" style="margin-bottom:16px;">
+            <div>
+              <label for="shop-title">Название</label>
+              <input id="shop-title" required placeholder="Например, Доска «Коралл»" />
+            </div>
+            <div>
+              <label for="shop-price">Цена (жемчужин)</label>
+              <input id="shop-price" type="number" min="1" required value="10" />
+            </div>
+            <div>
+              <label for="shop-kind">Тип</label>
+              <select id="shop-kind">
+                <option value="board">board (дизайн досок)</option>
+                <option value="costume">costume</option>
+                <option value="service">service</option>
+              </select>
+            </div>
+            <div>
+              <label for="shop-suffix">Суффикс темы (для досок)</label>
+              <input id="shop-suffix" placeholder="Например, CORAL" />
+            </div>
+            <div style="grid-column:1/-1;">
+              <label for="shop-desc">Описание</label>
+              <input id="shop-desc" placeholder="Краткое описание товара" />
+            </div>
+            <div style="grid-column:1/-1;">
+              <button type="submit" class="btn btn-aqua">Добавить товар</button>
+            </div>
+          </form>
+          <div id="shop-admin-list" style="display:grid;gap:8px;"></div>
+        </div>
+
+        <div id="panel-medals" style="display:none;">
+          <form id="medal-form" class="grid-2" style="margin-bottom:16px;">
+            <div>
+              <label for="medal-slug">Slug (ключ)</label>
+              <input id="medal-slug" required placeholder="Например, tide_keeper" />
+            </div>
+            <div>
+              <label for="medal-title">Название</label>
+              <input id="medal-title" required placeholder="Хранитель прилива" />
+            </div>
+            <div>
+              <label for="medal-claim-type">Категория</label>
+              <select id="medal-claim-type">
+                <option value="self">Самоотпись</option>
+                <option value="staff">Выдача ответственных</option>
+                <option value="request">По запросу</option>
+              </select>
+            </div>
+            <div>
+              <label for="medal-goal">Порог / цель</label>
+              <input id="medal-goal" type="number" min="1" value="10" />
+            </div>
+            <div style="grid-column:1/-1;">
+              <label for="medal-desc">Описание</label>
+              <input id="medal-desc" placeholder="Условия получения медали" />
+            </div>
+            <div style="grid-column:1/-1;">
+              <button type="submit" class="btn btn-aqua">Сохранить медаль</button>
+            </div>
+          </form>
+          <div id="medal-admin-list" style="display:grid;gap:8px;"></div>
+        </div>
+
+        <div id="panel-pearls" style="display:none;">
+          <form id="ledger-form" class="grid-2">
+            <div>
+              <label for="ledger-cwid">CatWar ID участника</label>
+              <input id="ledger-cwid" required placeholder="17115171" />
+            </div>
+            <div>
+              <label for="ledger-delta">Количество (может быть отрицательным)</label>
+              <input id="ledger-delta" type="number" required value="5" />
+            </div>
+            <div style="grid-column:1/-1;">
+              <label for="ledger-reason">Причина начисления / списания</label>
+              <input id="ledger-reason" required placeholder="Например, Награда за ивент" />
+            </div>
+            <div style="grid-column:1/-1;">
+              <button type="submit" class="btn btn-aqua">Провести в журнале</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js";
+    import { sbRest, esc } from "./js/db.js";
+
+    const editorUser = requireAuth({ cmsOnly: true });
+    if (editorUser) {
+      renderChrome("editor.html");
+      initEditor();
+    }
+
+    function showNotice(text, kind = "") {
+      const el = document.getElementById("editor-notice");
+      el.style.display = "block";
+      el.className = `notice-banner ${kind}`;
+      el.textContent = text;
+    }
+
+    async function initEditor() {
+      const shopList = document.getElementById("shop-admin-list");
+      const medalList = document.getElementById("medal-admin-list");
+
+      const loadShop = async () => {
+        const rows = await sbRest("shop_items?order=created_at.desc&limit=50").catch(() => []);
+        shopList.innerHTML = (rows || []).map((it) => `
+          <div class="editor-row">
+            <div>
+              <strong>${esc(it.title)}</strong> · <span class="mono">${esc(it.price_pearls)} ◈</span> · <span class="badge">${esc(it.kind || "item")}</span>
+              ${it.archived ? `<span class="badge badge-bad">архив</span>` : ""}
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm arch-btn" data-id="${esc(it.id)}" data-arch="${it.archived ? "false" : "true"}">
+              ${it.archived ? "Вернуть" : "В архив"}
+            </button>
+          </div>
+        `).join("") || `<div class="muted mono">Товаров пока нет.</div>`;
+
+        shopList.querySelectorAll(".arch-btn").forEach((b) => b.addEventListener("click", async () => {
+          await sbRest(`shop_items?id=eq.${encodeURIComponent(b.dataset.id)}`, {
+            method: "PATCH",
+            body: { archived: b.dataset.arch === "true" },
+          });
+          loadShop();
+        }));
+      };
+
+      const loadMedals = async () => {
+        const rows = await sbRest("medals_catalog?order=sort_order.asc,title.asc").catch(() => []);
+        medalList.innerHTML = (rows || []).map((m) => `
+          <div class="editor-row">
+            <div><strong>${esc(m.title)}</strong> <span class="muted mono">(${esc(m.slug)})</span> · <span class="badge">${esc(m.claim_type || "self")}</span></div>
+            <span class="mono muted">цель: ${esc(m.goal || 1)}</span>
+          </div>
+        `).join("") || `<div class="muted mono">Каталог пуст.</div>`;
+      };
+
+      document.getElementById("shop-item-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await sbRest("shop_items", {
+            method: "POST",
+            body: {
+              title: document.getElementById("shop-title").value.trim(),
+              price_pearls: Math.max(1, Number(document.getElementById("shop-price").value || 1)),
+              kind: document.getElementById("shop-kind").value,
+              theme_suffix: document.getElementById("shop-suffix").value.trim() || null,
+              description: document.getElementById("shop-desc").value.trim(),
+              archived: false,
+            },
+          });
+          e.target.reset();
+          showNotice("Товар добавлен.", "is-ok");
+          loadShop();
+        } catch (err) { showNotice(err.message, "is-bad"); }
+      });
+
+      document.getElementById("medal-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await sbRest("medals_catalog", {
+            method: "POST",
+            prefer: "resolution=merge-duplicates,return=representation",
+            body: {
+              slug: document.getElementById("medal-slug").value.trim(),
+              title: document.getElementById("medal-title").value.trim(),
+              claim_type: document.getElementById("medal-claim-type").value,
+              goal: Math.max(1, Number(document.getElementById("medal-goal").value || 1)),
+              description: document.getElementById("medal-desc").value.trim(),
+            },
+          });
+          e.target.reset();
+          showNotice("Медаль сохранена.", "is-ok");
+          loadMedals();
+        } catch (err) { showNotice(err.message, "is-bad"); }
+      });
+
+      document.getElementById("ledger-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const cwid = document.getElementById("ledger-cwid").value.trim();
+        const deltaRaw = Number(document.getElementById("ledger-delta").value || 0);
+        const reason = document.getElementById("ledger-reason").value.trim();
+        if (!deltaRaw || !reason) { showNotice("Укажите сумму и причину.", "is-warn"); return; }
+
+        try {
+          const profs = await sbRest(`profiles?catwar_id=eq.${encodeURIComponent(cwid)}&select=id&limit=1`);
+          const target = Array.isArray(profs) && profs[0] ? profs[0] : null;
+          if (!target) { showNotice("Участник с таким CatWar ID не найден.", "is-bad"); return; }
+
+          await sbRest("pearl_ledger", {
+            method: "POST",
+            body: {
+              profile_id: target.id,
+              direction: deltaRaw > 0 ? "credit" : "debit",
+              delta: Math.abs(deltaRaw),
+              title: reason,
+              source_type: "editor_manual",
+            },
+          });
+
+          const walletRows = await sbRest(`profile_pearl_wallets?profile_id=eq.${encodeURIComponent(target.id)}&limit=1`);
+          const available = Array.isArray(walletRows) && walletRows[0] ? Number(walletRows[0].available_pearls || 0) : 0;
+          await sbRest(`profiles?id=eq.${encodeURIComponent(target.id)}`, {
+            method: "PATCH",
+            body: { pearls: available },
+          });
+
+          e.target.reset();
+          showNotice(`Операция проведена. Новый доступный баланс #${cwid}: ${available} ◈.`, "is-ok");
+        } catch (err) { showNotice(err.message, "is-bad"); }
+      });
+
+      document.querySelectorAll("#editor-tabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#editor-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          const t = btn.dataset.tab;
+          document.getElementById("panel-shop").style.display = t === "shop" ? "block" : "none";
+          document.getElementById("panel-medals").style.display = t === "medals" ? "block" : "none";
+          document.getElementById("panel-pearls").style.display = t === "pearls" ? "block" : "none";
+        });
+      });
+
+      await Promise.all([loadShop(), loadMedals()]);
+    }
+  </script>
+</body>
+</html>
