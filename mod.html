@@ -6,40 +6,6 @@
   <title>Морское племя — Модерка</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./css/theme.css" />
-  <script src="./js/status-boards.js?v=6"></script>
-  <style>
-    .board-thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-    .board-thumb { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 16px; padding: 8px; }
-    .board-thumb img, .board-thumb canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
-    .picker-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
-    .picker-box { padding: 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.88rem; }
-    .check-list { display: grid; gap: 6px; margin-top: 8px; }
-    .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
-    .team-row select { max-width: 148px; padding: 4px 7px; border-radius: 10px; }
-    .picker-box label {
-      display: flex !important;
-      align-items: center !important;
-      justify-content: flex-start !important;
-      gap: 10px !important;
-      text-align: left !important;
-      text-transform: none !important;
-      letter-spacing: normal !important;
-      margin: 6px 0 0 !important;
-      width: 100%;
-      cursor: pointer;
-    }
-    .picker-box input[type="checkbox"] {
-      flex: 0 0 16px !important;
-      width: 16px !important;
-      height: 16px !important;
-      margin: 0 !important;
-    }
-    .picker-box label span {
-      flex: 1 1 auto;
-      text-align: left !important;
-      line-height: 1.3;
-    }
-  </style>
 </head>
 <body>
   <div class="thread-rail"></div>
@@ -53,435 +19,140 @@
         </div>
 
         <div class="tabs" role="tablist">
-          <button type="button" class="tab-btn is-active" data-tab="profiles">
-            Профили <span class="mono" id="count-profiles">(0)</span>
-          </button>
-          <button type="button" class="tab-btn" data-tab="requests">
-            Заявки <span class="mono" id="count-requests">(0)</span>
-          </button>
+          <button type="button" class="tab-btn is-active" data-tab="profiles">Профили <span class="mono" id="count-profiles">(0)</span></button>
+          <button type="button" class="tab-btn" data-tab="requests">Заявки <span class="mono" id="count-requests">(0)</span></button>
+          <button type="button" class="tab-btn" data-tab="pearls">Жемчуг <span class="mono" id="count-pearls">(0)</span></button>
+          <button type="button" class="tab-btn" data-tab="medals-log">Медали / Лог <span class="mono" id="count-medals-log">(0)</span></button>
         </div>
 
-        <div id="panel-profiles" class="tab-panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <span class="status-note" id="profiles-status">Загрузка очереди профилей…</span>
-            <button type="button" class="btn btn-ghost btn-sm" id="reload-profiles-btn">Обновить</button>
-          </div>
-          <div id="profiles-queue" style="display:grid;gap:14px;"></div>
-        </div>
-
-        <div id="panel-requests" class="tab-panel" style="display:none;">
-          <div class="drawer" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <div>
-              <h2 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;margin:0 0 4px;">
-                Очередь заявок на доски статуса
-              </h2>
-              <div class="status-note" id="requests-status">Текст заявки, сформированные картинки и ручной конструктор досок.</div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-ghost btn-sm" id="reload-requests-btn">Обновить</button>
-              <button type="button" class="btn btn-aqua" id="open-manual-builder-btn">Ручной конструктор досок</button>
-            </div>
-          </div>
-          <div id="requests-queue" style="display:grid;gap:14px;"></div>
-        </div>
+        <div id="panel-profiles" class="tab-panel"><div id="profiles-queue" style="display:grid;gap:12px;"></div></div>
+        <div id="panel-requests" class="tab-panel" style="display:none;"><div id="requests-queue" style="display:grid;gap:12px;"></div></div>
+        <div id="panel-pearls" class="tab-panel" style="display:none;"><div id="pearls-queue" style="display:grid;gap:12px;"></div></div>
+        <div id="panel-medals-log" class="tab-panel" style="display:none;"><div id="medals-log-queue" style="display:grid;gap:12px;"></div></div>
       </section>
     </main>
     <footer id="site-footer"></footer>
   </div>
 
-  <div class="modal-backdrop" id="manual-builder-modal" aria-hidden="true">
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="manual-builder-title">
-      <div class="section-head">
-        <h2 id="manual-builder-title">Ручной конструктор досок</h2>
-        <button type="button" class="btn btn-ghost btn-sm" id="close-manual-builder-btn">Закрыть</button>
-      </div>
-
-      <div class="grid-2" style="margin-bottom:12px;">
-        <div>
-          <label for="manual-theme-select">Стиль досок (базовый + магазин)</label>
-          <select id="manual-theme-select">
-            <option value="Стандартный||">Стандартный (базовый)</option>
-          </select>
-        </div>
-        <div>
-          <label for="manual-player-label">ID / Ник для текста заявки</label>
-          <input id="manual-player-label" type="text" placeholder="Например: 1711517 или Лавина" />
-        </div>
-      </div>
-
-      <div class="picker-grid-3">
-        <div class="picker-box">
-          <strong>Остров Юности</strong>
-          <div class="check-list" id="m-youth-squads"></div>
-          <label>
-            <input type="checkbox" id="m-youth-bingo" />
-            <span>Бинго выполнено</span>
-          </label>
-        </div>
-        <div class="picker-box">
-          <strong>Команды</strong>
-          <div id="m-teams-list"></div>
-        </div>
-        <div class="picker-box">
-          <strong>Острова</strong>
-          <div class="check-list" id="m-islands-list"></div>
-        </div>
-      </div>
-
-      <div style="margin-top:12px;">
-        <label for="m-request-text">Текст заявки</label>
-        <textarea id="m-request-text" rows="3" readonly></textarea>
-      </div>
-
-      <div class="board-thumbs" style="margin-top:12px;">
-        <div class="board-thumb">
-          <div class="mono muted" style="font-size:10px;margin-bottom:6px;">Команды</div>
-          <div id="m-preview-teams"></div>
-        </div>
-        <div class="board-thumb">
-          <div class="mono muted" style="font-size:10px;margin-bottom:6px;">Остров Юности</div>
-          <div id="m-preview-youth"></div>
-        </div>
-        <div class="board-thumb">
-          <div class="mono muted" style="font-size:10px;margin-bottom:6px;">Острова</div>
-          <div id="m-preview-islands"></div>
-        </div>
-      </div>
-
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" id="m-download-btn">Скачать PNG</button>
-          <button type="button" class="btn btn-ghost" id="m-copy-btn">Скопировать текст</button>
-        </div>
-        <span class="status-note" id="m-status"></span>
-      </div>
-    </div>
-  </div>
-
   <script type="module">
     import { requireAuth, renderChrome } from "./js/guard.js";
-    import { sbRest, esc } from "./js/db.js";
+    import { sbRest, sbRpc, esc } from "./js/db.js";
 
-    const STAFF_ROLES = new Set(["creator", "guardian", "commander", "moderator"]);
-    const BOARD_KEYS = ["teams", "youth", "islands"];
     const user = requireAuth({ staffOnly: true });
-
-    let pendingProfiles = [];
-    let pendingRequests = [];
-    let shopBoardStyles = [];
-
     if (user) {
       renderChrome("mod.html");
-      const role = String(user.role || "").toLowerCase();
-      document.getElementById("mod-role-badge").textContent = (role || "ГОСТЬ").toUpperCase();
-
-      if (!STAFF_ROLES.has(role) || user.is_banned) {
-        document.getElementById("profiles-status").textContent = "Недостаточно прав для модерации.";
-        document.getElementById("requests-status").textContent = "Недостаточно прав для модерации.";
-      } else {
-        setupTabs();
-        setupManualBuilder();
-        await Promise.all([loadProfilesQueue(), loadRequestsQueue(), loadShopBoardStyles()]);
-      }
+      document.getElementById("mod-role-badge").textContent = String(user.role || "").toUpperCase();
+      setupTabs();
+      await Promise.all([loadProfiles(), loadBoardRequests(), loadPearlSubmissions(), loadMedalLogs()]);
     }
 
     function setupTabs() {
       const btns = document.querySelectorAll(".tab-btn");
-      btns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const tab = btn.dataset.tab;
-          btns.forEach((b) => b.classList.toggle("is-active", b === btn));
-          document.getElementById("panel-profiles").style.display = tab === "profiles" ? "" : "none";
-          document.getElementById("panel-requests").style.display = tab === "requests" ? "" : "none";
+      btns.forEach((btn) => btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        btns.forEach((b) => b.classList.toggle("is-active", b === btn));
+        for (const p of document.querySelectorAll(".tab-panel")) p.style.display = "none";
+        document.getElementById(`panel-${tab}`).style.display = "";
+      }));
+    }
+
+    async function loadProfiles() {
+      const rows = await sbRest("profiles?profile_review_status=eq.pending&order=nickname.asc").catch(() => []);
+      document.getElementById("count-profiles").textContent = `(${rows?.length || 0})`;
+      document.getElementById("profiles-queue").innerHTML = (rows || []).map((p) => `
+        <article class="drawer">
+          <div><strong>${esc(p.nickname)}</strong> <span class="mono muted">#${esc(p.catwar_id)}</span></div>
+          <div class="muted">Имя: ${esc(p.pending_nickname || "—")} · Цитата: ${esc(p.pending_quote || "—")}</div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm" data-p="approve" data-id="${esc(p.id)}">Одобрить</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-p="reject" data-id="${esc(p.id)}">Отклонить</button>
+          </div>
+        </article>`).join("") || `<div class="status-note">Очередь профилей пуста.</div>`;
+
+      document.querySelectorAll("button[data-p]").forEach((btn) => btn.addEventListener("click", async () => {
+        const target = (rows || []).find((x) => String(x.id) === String(btn.dataset.id));
+        if (!target) return;
+        const body = btn.dataset.p === "approve"
+          ? { nickname: target.pending_nickname ?? target.nickname, avatar_url: target.pending_avatar_url ?? target.avatar_url, quote: target.pending_quote ?? target.quote, quote_status: "approved", pending_nickname: null, pending_avatar_url: null, pending_quote: null, profile_review_status: "approved" }
+          : { pending_nickname: null, pending_avatar_url: null, pending_quote: null, profile_review_status: "rejected" };
+        await sbRest(`profiles?id=eq.${encodeURIComponent(target.id)}`, { method: "PATCH", body });
+        await loadProfiles();
+      }));
+    }
+
+    async function loadBoardRequests() {
+      const rows = await sbRest("status_board_requests?status=eq.pending&order=created_at.desc").catch(() => []);
+      document.getElementById("count-requests").textContent = `(${rows?.length || 0})`;
+      document.getElementById("requests-queue").innerHTML = (rows || []).map((r) => `
+        <article class="drawer">
+          <div><strong>${esc(r.nickname)}</strong> <span class="mono muted">#${esc(r.catwar_id)}</span></div>
+          <div class="notice-banner">${esc(r.request_text || "")}</div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm" data-r="approved" data-id="${esc(r.id)}">Одобрить</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-r="rejected" data-id="${esc(r.id)}">Отклонить</button>
+          </div>
+        </article>`).join("") || `<div class="status-note">Очередь заявок пуста.</div>`;
+
+      document.querySelectorAll("button[data-r]").forEach((btn) => btn.addEventListener("click", async () => {
+        await sbRest(`status_board_requests?id=eq.${encodeURIComponent(btn.dataset.id)}`, {
+          method: "PATCH",
+          body: { status: btn.dataset.r, reviewed_by: String(user.catwar_id || user.nickname), reviewed_at: new Date().toISOString() },
         });
-      });
-      document.getElementById("reload-profiles-btn").addEventListener("click", loadProfilesQueue);
-      document.getElementById("reload-requests-btn").addEventListener("click", loadRequestsQueue);
+        await loadBoardRequests();
+      }));
     }
 
-    function canvasToBlob(canvas) {
-      return new Promise((resolve) => {
-        if (!canvas || typeof canvas.toBlob !== "function") return resolve(null);
-        canvas.toBlob((blob) => resolve(blob), "image/png");
-      });
-    }
+    async function loadPearlSubmissions() {
+      const rows = await sbRest("pearl_submissions?status=in.(pending,approved)&order=created_at.desc&limit=50").catch(() => []);
+      const pendingCount = (rows || []).filter((r) => r.status === "pending").length;
+      document.getElementById("count-pearls").textContent = `(${pendingCount})`;
+      document.getElementById("pearls-queue").innerHTML = (rows || []).map((r) => `
+        <article class="drawer">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div><strong>${esc(r.nickname || "Участник")}</strong> <span class="mono muted">#${esc(r.catwar_id || "—")}</span> · <strong>+${Number(r.claimed_pearls)}</strong></div>
+            <span class="badge ${r.status === "approved" ? "badge-ok" : "badge-warn"}">${esc(r.status)}</span>
+          </div>
+          <div class="muted">${esc(r.sphere)} — ${esc(r.comment || "")}</div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            ${r.status === "pending" ? `<button type="button" class="btn btn-primary btn-sm" data-ps="approved" data-id="${esc(r.id)}">Утвердить</button><button type="button" class="btn btn-ghost btn-sm" data-ps="rejected" data-id="${esc(r.id)}">Отклонить</button>` : ""}
+            <button type="button" class="btn btn-ghost btn-sm" data-ps="voided" data-id="${esc(r.id)}">Аннулировать</button>
+          </div>
+        </article>`).join("") || `<div class="status-note">Заявок на жемчуг пока нет.</div>`;
 
-    function triggerDownload(blobOrDataUrl, filename) {
-      const isString = typeof blobOrDataUrl === "string";
-      const url = isString ? blobOrDataUrl : URL.createObjectURL(blobOrDataUrl);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      if (!isString) setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    async function loadProfilesQueue() {
-      const statusEl = document.getElementById("profiles-status");
-      const wrap = document.getElementById("profiles-queue");
-      statusEl.textContent = "Загружаем…";
-      try {
-        const rows = await sbRest(
-          "profiles?profile_review_status=eq.pending&select=id,catwar_id,nickname,avatar_url,quote,pending_nickname,pending_avatar_url,pending_quote&order=nickname.asc"
-        );
-        pendingProfiles = Array.isArray(rows) ? rows : [];
-        document.getElementById("count-profiles").textContent = `(${pendingProfiles.length})`;
-        statusEl.textContent = pendingProfiles.length ? `Заявок: ${pendingProfiles.length}` : "Очередь профилей пуста.";
-
-        wrap.innerHTML = pendingProfiles.map((p) => `
-          <article class="drawer" style="margin:0;display:grid;gap:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <div><strong>${esc(p.nickname || "Без имени")}</strong> <span class="mono muted">#${esc(p.catwar_id || "—")}</span></div>
-              <span class="badge badge-warn">На проверке</span>
-            </div>
-            <div class="grid-2">
-              <div class="surface-card" style="margin:0;padding:12px;border-radius:16px;">
-                <div class="mono muted" style="font-size:10px;margin-bottom:6px;">Текущее</div>
-                <div><strong>Имя:</strong> ${esc(p.nickname || "—")}</div>
-                <div class="muted" style="font-style:italic;">${p.quote ? `«${esc(p.quote)}»` : "Без цитаты"}</div>
-              </div>
-              <div class="surface-card" style="margin:0;padding:12px;border-radius:16px;border-color:var(--accent);">
-                <div class="mono" style="font-size:10px;color:var(--accent);margin-bottom:6px;">Запрос</div>
-                <div><strong>Имя:</strong> ${esc(p.pending_nickname ?? p.nickname ?? "—")}</div>
-                <div style="font-style:italic;">${p.pending_quote ? `«${esc(p.pending_quote)}»` : "Без цитаты"}</div>
-                ${p.pending_avatar_url ? `<img src="${esc(p.pending_avatar_url)}" alt="" style="width:72px;height:108px;object-fit:cover;border-radius:10px;margin-top:8px;" />` : ""}
-              </div>
-            </div>
-            <div style="display:flex;justify-content:flex-end;gap:8px;">
-              <button type="button" class="btn btn-ghost btn-sm" data-p-action="reject" data-id="${esc(p.id)}">Отклонить</button>
-              <button type="button" class="btn btn-primary btn-sm" data-p-action="approve" data-id="${esc(p.id)}">Одобрить</button>
-            </div>
-          </article>
-        `).join("");
-
-        wrap.querySelectorAll("button[data-p-action]").forEach((btn) => {
-          btn.addEventListener("click", () => decideProfile(btn.dataset.id, btn.dataset.pAction));
+      document.querySelectorAll("button[data-ps]").forEach((btn) => btn.addEventListener("click", async () => {
+        const reason = btn.dataset.ps === "voided" ? (prompt("Причина аннулирования (необязательно):") || null) : null;
+        await sbRpc("review_pearl_submission", {
+          p_submission_id: btn.dataset.id,
+          p_decision: btn.dataset.ps,
+          p_reviewer: String(user.catwar_id || user.nickname),
+          p_reason: reason,
         });
-      } catch (err) {
-        statusEl.textContent = `Ошибка: ${err.message}`;
-      }
+        await loadPearlSubmissions();
+      }));
     }
 
-    async function decideProfile(id, action) {
-      const target = pendingProfiles.find((x) => String(x.id) === String(id));
-      if (!target) return;
-      const body = action === "approve"
-        ? {
-            nickname: target.pending_nickname ?? target.nickname,
-            avatar_url: target.pending_avatar_url ?? target.avatar_url,
-            quote: target.pending_quote ?? target.quote,
-            quote_status: "approved",
-            pending_nickname: null,
-            pending_avatar_url: null,
-            pending_quote: null,
-            profile_review_status: "approved",
-          }
-        : {
-            pending_nickname: null,
-            pending_avatar_url: null,
-            pending_quote: null,
-            profile_review_status: "rejected",
-          };
-      await sbRest(`profiles?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body });
-      await loadProfilesQueue();
-    }
+    async function loadMedalLogs() {
+      const rows = await sbRest("medal_activity_logs?order=created_at.desc&limit=60").catch(() => []);
+      document.getElementById("count-medals-log").textContent = `(${rows?.length || 0})`;
+      document.getElementById("medals-log-queue").innerHTML = (rows || []).map((r) => `
+        <article class="drawer">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div><strong>Медаль ${esc(r.medal_key)}</strong> · <span class="mono">${esc(r.activity_type)}</span> · <strong>+${Number(r.points || 0)}</strong></div>
+            <span class="badge ${r.status === "voided" ? "badge-bad" : "badge-ok"}">${esc(r.status)}</span>
+          </div>
+          <div class="muted">${r.location ? `Локация: ${esc(r.location)} · ` : ""}Кол-во: ${Number(r.qty || 0)}</div>
+          ${r.status !== "voided" ? `<div style="margin-top:8px;"><button type="button" class="btn btn-ghost btn-sm" data-void-log="${esc(r.id)}">Аннулировать</button></div>` : ""}
+        </article>`).join("") || `<div class="status-note">Лог самоотписей пуст.</div>`;
 
-    async function loadRequestsQueue() {
-      const statusEl = document.getElementById("requests-status");
-      const wrap = document.getElementById("requests-queue");
-      statusEl.textContent = "Загружаем заявки на доски…";
-      try {
-        const rows = await sbRest("status_board_requests?status=eq.pending&order=created_at.desc");
-        pendingRequests = Array.isArray(rows) ? rows : [];
-        document.getElementById("count-requests").textContent = `(${pendingRequests.length})`;
-        statusEl.textContent = pendingRequests.length ? `Заявок: ${pendingRequests.length}` : "Очередь заявок пуста.";
-
-        wrap.innerHTML = pendingRequests.map((r) => {
-          const imgs = r.board_images || {};
-          const thumbs = BOARD_KEYS
-            .filter((k) => imgs[k])
-            .map((k) => `
-              <div class="board-thumb">
-                <div class="mono muted" style="font-size:10px;margin-bottom:6px;">${k.toUpperCase()}</div>
-                <img src="${esc(imgs[k])}" alt="${esc(k)}" />
-              </div>
-            `).join("");
-
-          return `
-            <article class="drawer" style="margin:0;display:grid;gap:12px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div>
-                  <strong>${esc(r.nickname || "Участник")}</strong>
-                  <span class="mono muted">#${esc(r.catwar_id || "—")}</span>
-                  <span class="badge badge-aqua" style="margin-left:8px;">${esc(r.theme_title || "Стандартный")}</span>
-                </div>
-                <span class="badge badge-warn">Ожидает</span>
-              </div>
-              <div class="notice-banner" style="margin:0;">${esc(r.request_text || "")}</div>
-              <div class="board-thumbs">
-                ${thumbs || `<div class="status-note">Картинки не были приложены к заявке.</div>`}
-              </div>
-              <div style="display:flex;justify-content:flex-end;gap:8px;">
-                <button type="button" class="btn btn-ghost btn-sm" data-r-action="rejected" data-id="${esc(r.id)}">Отклонить</button>
-                <button type="button" class="btn btn-primary btn-sm" data-r-action="approved" data-id="${esc(r.id)}">Одобрить</button>
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        wrap.querySelectorAll("button[data-r-action]").forEach((btn) => {
-          btn.addEventListener("click", () => decideRequest(btn.dataset.id, btn.dataset.rAction));
+      document.querySelectorAll("button[data-void-log]").forEach((btn) => btn.addEventListener("click", async () => {
+        const reason = prompt("Причина аннулирования (необязательно):") || null;
+        await sbRpc("void_medal_activity_log", {
+          p_log_id: btn.dataset.voidLog,
+          p_reviewer: String(user.catwar_id || user.nickname),
+          p_reason: reason,
         });
-      } catch (err) {
-        statusEl.textContent = `Ошибка: ${err.message}`;
-      }
-    }
-
-    async function decideRequest(id, status) {
-      await sbRest(`status_board_requests?id=eq.${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        body: {
-          status,
-          reviewed_by: String(user.catwar_id || user.nickname || ""),
-          reviewed_at: new Date().toISOString(),
-        },
-      });
-      await loadRequestsQueue();
-    }
-
-    async function loadShopBoardStyles() {
-      const select = document.getElementById("manual-theme-select");
-      try {
-        const rows = await sbRest("shop_items?kind=eq.board&archived=eq.false&order=title.asc");
-        shopBoardStyles = Array.isArray(rows) ? rows : [];
-        const options = [
-          `<option value="Стандартный||">Стандартный (базовый)</option>`,
-          ...shopBoardStyles.map((it) => {
-            const suffix = it.theme_suffix || it.suffix || "";
-            return `<option value="${esc(it.title)}|${esc(suffix)}">${esc(it.title)} (магазин)</option>`;
-          }),
-        ];
-        select.innerHTML = options.join("");
-      } catch {}
-    }
-
-    function buildManualRequestText() {
-      const [themeTitle] = document.getElementById("manual-theme-select").value.split("|");
-      const playerLabel = document.getElementById("manual-player-label").value.trim() || "ID";
-
-      const teams = [...document.querySelectorAll(".m-team-sel")]
-        .map((sel) => {
-          const val = String(sel.value || "NET").toUpperCase();
-          if (val === "NET") return null;
-          const teamName = sel.closest(".team-row")?.querySelector("span")?.textContent?.trim() || sel.dataset.team;
-          const rankName = sel.selectedOptions?.[0]?.textContent?.trim() || val;
-          return `${teamName} - ${rankName}`;
-        })
-        .filter(Boolean);
-
-      const islands = [...document.querySelectorAll(".m-island-cb:checked")]
-        .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
-
-      const squads = [...document.querySelectorAll(".m-youth-cb:checked")]
-        .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
-
-      const bingo = Boolean(document.getElementById("m-youth-bingo")?.checked);
-      const extra = [];
-      if (squads.length) extra.push(`Остров Юности: ${squads.join(", ")}${bingo ? " (бинго)" : ""}`);
-      if (themeTitle) extra.push(themeTitle);
-
-      return `Я, (${playerLabel}), прошу обновить информацию в статусе. Команды: ${teams.length ? teams.join(", ") : "нет"}. Острова: ${islands.length ? islands.join(", ") : "нет"}.${extra.length ? ` (${extra.join("; ")})` : ""}`;
-    }
-
-    function setupManualBuilder() {
-      const modal = document.getElementById("manual-builder-modal");
-      const openBtn = document.getElementById("open-manual-builder-btn");
-      const closeBtn = document.getElementById("close-manual-builder-btn");
-
-      const cfg = window.StatusBoards?.config;
-      if (cfg) {
-        document.getElementById("m-youth-squads").innerHTML = cfg.youth.squads.map((s) =>
-          `<label><input type="checkbox" class="m-youth-cb" value="${esc(s.id)}" /><span>${esc(s.label)}</span></label>`
-        ).join("");
-        document.getElementById("m-teams-list").innerHTML = cfg.teams.items.map((item) => {
-          const opts = cfg.teams.ranks.map((r) => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join("");
-          return `<div class="team-row"><span>${esc(item.label)}</span><select class="m-team-sel" data-team="${esc(item.id)}">${opts}</select></div>`;
-        }).join("");
-        document.getElementById("m-islands-list").innerHTML = cfg.islands.items.map((item) =>
-          `<label><input type="checkbox" class="m-island-cb" value="${esc(item.id)}" /><span>${esc(item.label)}</span></label>`
-        ).join("");
-      }
-
-      const readManualSelection = () => {
-        const youthSquads = [...document.querySelectorAll(".m-youth-cb:checked")].map((el) => el.value);
-        const youthBingo = Boolean(document.getElementById("m-youth-bingo")?.checked);
-        const teams = {};
-        document.querySelectorAll(".m-team-sel").forEach((sel) => { teams[sel.dataset.team] = sel.value || "NET"; });
-        const islands = {};
-        document.querySelectorAll(".m-island-cb").forEach((cb) => { islands[cb.value] = cb.checked; });
-        return { youthSquads, youthBingo, teams, islands };
-      };
-
-      const renderManual = async () => {
-        const [, themeSuffix] = document.getElementById("manual-theme-select").value.split("|");
-        const sel = readManualSelection();
-        document.getElementById("m-request-text").value = buildManualRequestText();
-
-        if (!window.StatusBoards?.renderAllBoards) return;
-        const built = await window.StatusBoards.renderAllBoards(sel, { themeSuffix: themeSuffix || "" });
-        for (const k of BOARD_KEYS) {
-          const target = document.getElementById(`m-preview-${k}`);
-          if (!target) continue;
-          target.innerHTML = "";
-          if (built?.[k]?.canvas) target.appendChild(built[k].canvas);
-          else target.innerHTML = `<div class="status-note">Нет базового PNG</div>`;
-        }
-      };
-
-      openBtn.addEventListener("click", async () => {
-        modal.classList.add("is-open");
-        modal.setAttribute("aria-hidden", "false");
-        await renderManual();
-      });
-      closeBtn.addEventListener("click", () => {
-        modal.classList.remove("is-open");
-        modal.setAttribute("aria-hidden", "true");
-      });
-      modal.addEventListener("click", (e) => {
-        if (e.target === modal) {
-          modal.classList.remove("is-open");
-          modal.setAttribute("aria-hidden", "true");
-        }
-      });
-      modal.addEventListener("change", renderManual);
-      document.getElementById("manual-player-label").addEventListener("input", renderManual);
-
-      document.getElementById("m-copy-btn").addEventListener("click", async () => {
-        const text = document.getElementById("m-request-text").value;
-        try { await navigator.clipboard.writeText(text); document.getElementById("m-status").textContent = "Скопировано."; }
-        catch { document.getElementById("m-status").textContent = "Не удалось скопировать."; }
-      });
-
-      document.getElementById("m-download-btn").addEventListener("click", async () => {
-        const statusEl = document.getElementById("m-status");
-        if (!window.StatusBoards?.renderAllBoards) { statusEl.textContent = "Сборщик досок не подключён."; return; }
-        const [, themeSuffix] = document.getElementById("manual-theme-select").value.split("|");
-        const label = (document.getElementById("manual-player-label").value.trim() || "manual").replace(/[^\w-]+/g, "_");
-        const built = await window.StatusBoards.renderAllBoards(readManualSelection(), { themeSuffix: themeSuffix || "" });
-        let count = 0;
-        for (const k of BOARD_KEYS) {
-          const item = built?.[k];
-          if (!item || item.empty) continue;
-          const blob = item.blob || (await canvasToBlob(item.canvas));
-          if (blob) {
-            triggerDownload(blob, `doska-${k}-${label}.png`);
-            count += 1;
-          }
-        }
-        statusEl.textContent = count ? `Скачано PNG: ${count}.` : "Нет готовых PNG для скачивания.";
-      });
+        await loadMedalLogs();
+      }));
     }
   </script>
 </body>
