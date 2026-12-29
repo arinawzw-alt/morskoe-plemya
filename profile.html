@@ -5,14 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Профиль игрока</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="./css/theme.css" />
+  <link rel="stylesheet" href="./css/theme.css?v=8" />
   <script src="./js/status-boards.js?v=6"></script>
   <style>
     .board-slot { display: none; }
     .board-slot.has-content { display: block; }
     .board-slot img, .board-slot canvas { display: block; max-width: 100%; height: auto; border-radius: 16px; }
+    .board-toggle-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .board-toggle-pill {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      margin: 0 !important;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      font-size: 0.88rem;
+    }
+    .board-toggle-pill input[type="checkbox"] { width: 16px !important; height: 16px !important; margin: 0 !important; }
     .picker-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
     .picker-box { padding: 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.88rem; }
+    .picker-box.is-disabled { opacity: 0.5; pointer-events: none; }
     .check-list { display: grid; gap: 6px; margin-top: 8px; }
     .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
     .team-row select { max-width: 148px; padding: 4px 7px; border-radius: 10px; }
@@ -48,6 +65,7 @@
     .theme-card { padding: 12px 14px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); display: grid; gap: 6px; }
     .boards-stack { display: grid; gap: 10px; margin-top: 12px; }
     .board-card { padding: 10px 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); }
+    .board-card.is-off { opacity: 0.55; }
     .board-card-head { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
     .board-preview-wrap img, .board-preview-wrap canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 10px; }
     @media (max-width: 640px) { .profile-row { flex-wrap: wrap; } }
@@ -81,7 +99,7 @@
             <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
               <button type="button" class="btn btn-ghost btn-sm" id="choose-avatar-btn">Файл</button>
-              <button type="button" class="btn btn-aqua btn-sm" id="send-avatar-btn">В заявку</button>
+              <button type="button" class="btn btn-aqua btn-sm" id="send-avatar-btn">Запросить</button>
             </div>
             <div class="status-note" id="avatar-status"></div>
           </div>
@@ -100,7 +118,7 @@
               </div>
               <div class="profile-row" style="display:flex;gap:10px;align-items:center;">
                 <input id="profile-name" type="text" autocomplete="off" maxlength="60" placeholder="Новое имя" style="flex:1 1 auto;" />
-                <button type="button" class="btn btn-aqua" id="send-name-btn" style="white-space:nowrap;">Отправить на модерацию</button>
+                <button type="button" class="btn btn-aqua" id="send-name-btn" style="white-space:nowrap;">Запросить смену</button>
               </div>
             </div>
 
@@ -112,7 +130,7 @@
               <blockquote class="quote-wave" id="p-quote-approved" style="margin:0;">«Соль, жемчуг и тихий прибой.»</blockquote>
               <div class="profile-row" style="display:flex;gap:10px;align-items:flex-start;">
                 <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Новая цитата..." style="flex:1 1 auto;"></textarea>
-                <button type="button" class="btn btn-aqua" id="send-quote-btn" style="white-space:nowrap;">Отправить на модерацию</button>
+                <button type="button" class="btn btn-aqua" id="send-quote-btn" style="white-space:nowrap;">Запросить смену</button>
               </div>
               <div class="status-note" id="quote-status-msg"></div>
             </div>
@@ -137,12 +155,12 @@
           <a class="btn btn-ghost btn-sm" href="./shop.html">Магазин →</a>
         </div>
         <div class="grid-3" id="profile-boards-stack">
-          <div class="art-slot board-slot has-content" id="board-teams-wrap" style="min-height:110px;">Превью: Команды<br/>Место под доску</div>
           <div class="art-slot board-slot has-content" id="board-youth-wrap" style="min-height:110px;">Превью: Остров Юности<br/>Место под доску</div>
+          <div class="art-slot board-slot has-content" id="board-teams-wrap" style="min-height:110px;">Превью: Команды<br/>Место под доску</div>
           <div class="art-slot board-slot has-content" id="board-islands-wrap" style="min-height:110px;">Превью: Острова<br/>Место под доску</div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-aqua" id="open-status-modal-btn">Собрать доски статуса</button>
+          <button type="button" class="btn btn-aqua" id="open-status-modal-btn">Запросить доски статуса</button>
         </div>
       </section>
 
@@ -166,7 +184,7 @@
       <div class="section-head" style="margin-bottom:4px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" class="btn btn-ghost btn-sm" id="back-to-themes-btn" style="display:none;">← Назад</button>
-          <h3 id="status-modal-title">Выбор дизайна досок</h3>
+          <h3 id="status-modal-title">Выбор доски и стиля</h3>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="close-status-modal-btn">Закрыть</button>
       </div>
@@ -174,18 +192,13 @@
       <div id="status-step-themes">
         <button type="button" class="theme-hero-card" id="pick-standard-theme-btn">
           <div>
-            <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:1.35rem;font-weight:600;">Стандартный дизайн</div>
-            <div class="status-note">Базовые слои DOSKA_KOMANDY, DOSKA_OYu и DOSKA_OSTROVA</div>
+            <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:1.35rem;font-weight:600;">Базовая доска</div>
+            <div class="status-note">Стандартные слои без украшений (можно выбрать любую доску по отдельности)</div>
           </div>
-          <span class="role-pill">ПО УМОЛЧАНИЮ</span>
+          <span class="role-pill">БАЗОВАЯ</span>
         </button>
 
-        <div class="status-note" style="margin-top:14px;">Купленные дизайны</div>
-        <div class="theme-grid" id="owned-themes-grid">
-          <div class="theme-card status-note">Купленных досок пока нет.</div>
-        </div>
-
-        <div class="status-note" style="margin-top:14px;">Доступно в магазине</div>
+        <div class="status-note" style="margin-top:14px;">Стили и украшения из магазина</div>
         <div class="theme-grid" id="shop-themes-grid">
           <div class="theme-card status-note">Загрузка витрины…</div>
         </div>
@@ -194,8 +207,23 @@
       <div id="status-step-builder" style="display:none;">
         <div class="status-note" id="active-theme-label" style="margin-top:8px;"></div>
 
+        <div class="board-toggle-bar" id="board-select-bar">
+          <label class="board-toggle-pill">
+            <input type="checkbox" class="board-enable-cb" data-board="youth" checked />
+            <span>Остров Юности</span>
+          </label>
+          <label class="board-toggle-pill">
+            <input type="checkbox" class="board-enable-cb" data-board="teams" />
+            <span>Команды</span>
+          </label>
+          <label class="board-toggle-pill">
+            <input type="checkbox" class="board-enable-cb" data-board="islands" />
+            <span>Острова</span>
+          </label>
+        </div>
+
         <div class="picker-grid-3">
-          <div class="picker-box">
+          <div class="picker-box" id="box-youth">
             <strong>Остров Юности</strong>
             <div class="check-list" id="youth-squads-list"></div>
             <label>
@@ -203,40 +231,40 @@
               <span>Бинго выполнено</span>
             </label>
           </div>
-          <div class="picker-box">
+          <div class="picker-box is-disabled" id="box-teams">
             <strong>Команды</strong>
             <div id="teams-picker-list"></div>
           </div>
-          <div class="picker-box">
+          <div class="picker-box is-disabled" id="box-islands">
             <strong>Острова</strong>
             <div class="check-list" id="islands-picker-list"></div>
           </div>
         </div>
 
         <div style="margin-top:10px;">
-          <label for="req-status-preview">Текст заявки</label>
+          <label for="req-status-preview">Текст запроса</label>
           <textarea id="req-status-preview" rows="3" readonly></textarea>
         </div>
 
         <div class="boards-stack">
-          <div class="board-card">
-            <div class="board-card-head"><span>Превью: Команды</span><span class="status-note" id="preview-teams-size"></span></div>
-            <div class="board-preview-wrap" id="preview-teams-wrap"></div>
-          </div>
-          <div class="board-card">
+          <div class="board-card" id="card-youth">
             <div class="board-card-head"><span>Превью: Остров Юности</span><span class="status-note" id="preview-youth-size"></span></div>
             <div class="board-preview-wrap" id="preview-youth-wrap"></div>
           </div>
-          <div class="board-card">
-            <div class="board-card-head"><span>Превью: Острова</span><span class="status-note" id="preview-islands-size"></span></div>
+          <div class="board-card is-off" id="card-teams">
+            <div class="board-card-head"><span>Превью: Команды</span><span class="status-note" id="preview-teams-size">Не выбрана</span></div>
+            <div class="board-preview-wrap" id="preview-teams-wrap"></div>
+          </div>
+          <div class="board-card is-off" id="card-islands">
+            <div class="board-card-head"><span>Превью: Острова</span><span class="status-note" id="preview-islands-size">Не выбрана</span></div>
             <div class="board-preview-wrap" id="preview-islands-wrap"></div>
           </div>
         </div>
 
         <div class="section-head" style="margin-top:12px;border-bottom:none;padding-bottom:0;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-aqua" id="submit-status-request-btn">Отправить заявку в модерку</button>
-            <button type="button" class="btn btn-ghost" id="copy-status-request-btn">Скопировать текст заявки</button>
+            <button type="button" class="btn btn-aqua" id="submit-status-request-btn">Отправить запрос</button>
+            <button type="button" class="btn btn-ghost" id="copy-status-request-btn">Скопировать текст</button>
           </div>
           <span class="status-note" id="status-request-msg"></span>
         </div>
@@ -249,7 +277,12 @@
     import { sbRest, uploadAvatarFile, uploadBoardBlob, esc } from "./js/db.js";
     import { setSession } from "./js/config.js";
 
-    const BOARD_KEYS = ["teams", "youth", "islands"];
+    const BOARD_KEYS = ["youth", "teams", "islands"];
+    const BOARD_TITLES = {
+      youth: "Остров Юности",
+      teams: "Команды",
+      islands: "Острова",
+    };
     const ROLE_LABELS = {
       creator: "СОЗДАТЕЛЬ", guardian: "ХРАНИТЕЛЬ", commander: "КОМАНДИР",
       moderator: "МОДЕРАТОР", player: "МОРЯК", "моряк": "МОРЯК",
@@ -274,29 +307,58 @@
       try { return canvas.toDataURL("image/png"); } catch { return null; }
     }
 
-    function buildProfileRequestText(catwarId, themeTitle) {
-      const teams = [...document.querySelectorAll(".team-rank-select")]
-        .map((sel) => {
-          const val = String(sel.value || "NET").toUpperCase();
-          if (val === "NET") return null;
-          const teamName = sel.closest(".team-row")?.querySelector("span")?.textContent?.trim() || sel.dataset.team;
-          const rankName = sel.selectedOptions?.[0]?.textContent?.trim() || val;
-          return `${teamName} - ${rankName}`;
-        })
-        .filter(Boolean);
+    function getEnabledBoards() {
+      return [...document.querySelectorAll(".board-enable-cb:checked")].map((el) => el.dataset.board);
+    }
 
-      const islands = [...document.querySelectorAll(".island-cb:checked")]
-        .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
+    function syncBoardSectionsState() {
+      const enabled = new Set(getEnabledBoards());
+      for (const k of BOARD_KEYS) {
+        const on = enabled.has(k);
+        document.getElementById(`box-${k}`)?.classList.toggle("is-disabled", !on);
+        document.getElementById(`card-${k}`)?.classList.toggle("is-off", !on);
+        if (!on) {
+          const wrap = document.getElementById(`preview-${k}-wrap`);
+          const meta = document.getElementById(`preview-${k}-size`);
+          if (wrap) wrap.innerHTML = "";
+          if (meta) meta.textContent = "Не выбрана";
+        }
+      }
+    }
 
-      const squads = [...document.querySelectorAll(".youth-squad-cb:checked")]
-        .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
+    function buildProfileRequestText(catwarId, themeTitle, enabledBoards) {
+      const set = new Set(enabledBoards);
+      const boardNames = enabledBoards.map((k) => BOARD_TITLES[k] || k);
+      const parts = [];
 
-      const bingo = Boolean(document.getElementById("youth-bingo-check")?.checked);
-      const extra = [];
-      if (squads.length) extra.push(`Остров Юности: ${squads.join(", ")}${bingo ? " (бинго)" : ""}`);
-      if (themeTitle) extra.push(themeTitle);
+      if (set.has("teams")) {
+        const teams = [...document.querySelectorAll(".team-rank-select")]
+          .map((sel) => {
+            const val = String(sel.value || "NET").toUpperCase();
+            if (val === "NET") return null;
+            const teamName = sel.closest(".team-row")?.querySelector("span")?.textContent?.trim() || sel.dataset.team;
+            const rankName = sel.selectedOptions?.[0]?.textContent?.trim() || val;
+            return `${teamName} - ${rankName}`;
+          })
+          .filter(Boolean);
+        parts.push(`Команды: ${teams.length ? teams.join(", ") : "нет"}`);
+      }
 
-      return `Я, (${catwarId || "—"}), прошу обновить информацию в статусе. Команды: ${teams.length ? teams.join(", ") : "нет"}. Острова: ${islands.length ? islands.join(", ") : "нет"}.${extra.length ? ` (${extra.join("; ")})` : ""}`;
+      if (set.has("islands")) {
+        const islands = [...document.querySelectorAll(".island-cb:checked")]
+          .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
+        parts.push(`Острова: ${islands.length ? islands.join(", ") : "нет"}`);
+      }
+
+      if (set.has("youth")) {
+        const squads = [...document.querySelectorAll(".youth-squad-cb:checked")]
+          .map((cb) => cb.closest("label")?.querySelector("span")?.textContent?.trim() || cb.value);
+        const bingo = Boolean(document.getElementById("youth-bingo-check")?.checked);
+        parts.push(`Остров Юности: ${squads.length ? squads.join(", ") : "базовая"}${bingo ? " (бинго)" : ""}`);
+      }
+
+      const meta = [themeTitle, boardNames.length ? `доски: ${boardNames.join(", ")}` : "доски не выбраны"].filter(Boolean);
+      return `Я, (${catwarId || "—"}), запрашиваю обновление досок статуса. ${parts.join(". ")}${parts.length ? ". " : ""}(${meta.join("; ")})`;
     }
 
     const user = requireAuth();
@@ -328,30 +390,36 @@
       return true;
     }
 
-    function readPickerSelection() {
-      const youthSquads = [...document.querySelectorAll(".youth-squad-cb:checked")].map((el) => el.value);
-      const youthBingo = Boolean(document.getElementById("youth-bingo-check")?.checked);
+    function readPickerSelection(enabledBoards) {
+      const set = new Set(enabledBoards);
+      const youthSquads = set.has("youth")
+        ? [...document.querySelectorAll(".youth-squad-cb:checked")].map((el) => el.value)
+        : [];
+      const youthBingo = set.has("youth") ? Boolean(document.getElementById("youth-bingo-check")?.checked) : false;
       const teams = {};
-      document.querySelectorAll(".team-rank-select").forEach((sel) => { teams[sel.dataset.team] = sel.value || "NET"; });
+      if (set.has("teams")) {
+        document.querySelectorAll(".team-rank-select").forEach((sel) => { teams[sel.dataset.team] = sel.value || "NET"; });
+      }
       const islands = {};
-      document.querySelectorAll(".island-cb").forEach((cb) => { islands[cb.value] = cb.checked; });
-      return { youthSquads, youthBingo, teams, islands };
+      if (set.has("islands")) {
+        document.querySelectorAll(".island-cb").forEach((cb) => { islands[cb.value] = cb.checked; });
+      }
+      return { enabledBoards, youthSquads, youthBingo, teams, islands };
     }
 
-    async function renderBoardsIntoContainers(selection, targets, options = {}) {
+    async function renderSelectedBoards(selection, enabledBoards, options = {}) {
       const sbApi = window.StatusBoards;
-      if (!sbApi?.renderAllBoards) return null;
-      const rendered = await sbApi.renderAllBoards(selection, { ...options, includeBlob: false });
-      for (const k of BOARD_KEYS) {
-        const wrap = document.getElementById(targets[k].wrapId);
-        const meta = targets[k].metaId ? document.getElementById(targets[k].metaId) : null;
+      if (!sbApi?.renderAllBoards || !enabledBoards.length) return {};
+      const rendered = await sbApi.renderAllBoards(selection, { ...options, includeBlob: Boolean(options.includeBlob) });
+      for (const k of enabledBoards) {
+        const wrap = document.getElementById(`preview-${k}-wrap`);
+        const meta = document.getElementById(`preview-${k}-size`);
         if (!wrap) continue;
         const item = rendered[k];
         if (!item || item.empty || !item.canvas) {
           if (meta) meta.textContent = item?.missingBase ? "Нет базового PNG" : "";
           continue;
         }
-        wrap.classList.add("has-content");
         if (meta) meta.textContent = `${item.width}×${item.height}`;
         wrap.innerHTML = "";
         wrap.appendChild(item.canvas);
@@ -364,22 +432,30 @@
     async function loadBoardThemes() {
       if (boardThemesLoaded) return;
       const items = await sbRest(
-        "shop_items?category=eq.board&is_archived=eq.false&order=sort_order.asc,title.asc"
+        "shop_items?is_archived=eq.false&category=in.(board,board_style,board_decor,decor,frame)&order=sort_order.asc,title.asc"
       ).catch(() => []);
-      const boardItems = Array.isArray(items) ? items : [];
+      const list = Array.isArray(items) ? items : [];
+      const grid = document.getElementById("shop-themes-grid");
 
-      document.getElementById("owned-themes-grid").innerHTML =
-        `<div class="theme-card status-note">Купленных досок пока нет.</div>`;
-
-      document.getElementById("shop-themes-grid").innerHTML = boardItems.length
-        ? boardItems.map((it) => `
-            <div class="theme-card">
-              <strong>${esc(it.title)}</strong>
-              <span class="status-note">${esc(it.price ?? 0)} жемчужин</span>
-              <a class="btn btn-ghost btn-sm" href="./shop.html">В магазин</a>
-            </div>
-          `).join("")
-        : `<div class="theme-card status-note">Новых досок в магазине пока нет.</div>`;
+      grid.innerHTML = list.length
+        ? list.map((it) => {
+            const suffix = it.theme_suffix || it.suffix || "";
+            const kindLabel = it.category === "board" ? "Стиль доски" : "Украшение";
+            return `
+              <div class="theme-card">
+                <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+                  <strong>${esc(it.title)}</strong>
+                  <span class="role-pill">${esc(kindLabel)}</span>
+                </div>
+                <span class="status-note">${esc(it.price ?? 0)} жемчужин</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-aqua btn-sm pick-shop-theme" data-title="${esc(it.title)}" data-suffix="${esc(suffix)}">Выбрать</button>
+                  <a class="btn btn-ghost btn-sm" href="./shop.html">В магазин</a>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<div class="theme-card status-note">Дополнительных стилей и украшений пока нет.</div>`;
 
       boardThemesLoaded = true;
     }
@@ -390,11 +466,11 @@
       if (status === "pending") {
         banner.style.display = "block";
         banner.className = "notice-banner is-warn";
-        banner.textContent = "Заявка на смену данных отправлена в модерку (вкладка «Профили») и ждёт проверки.";
+        banner.textContent = "Запрос на обновление данных профиля на рассмотрении.";
       } else if (status === "rejected") {
         banner.style.display = "block";
         banner.className = "notice-banner is-bad";
-        banner.textContent = "Последняя заявка на смену данных профиля была отклонена.";
+        banner.textContent = "Последний запрос на изменение данных профиля отклонён.";
       } else {
         banner.style.display = "none";
       }
@@ -442,6 +518,7 @@
       let profile = { ...currentUser };
       applyProfileToDom(profile, { syncInputs: true });
       buildPickerControls({ youthSquads: [], youthBingo: false, teams: {}, islands: {} });
+      syncBoardSectionsState();
 
       try {
         const filter = currentUser?.id
@@ -463,7 +540,7 @@
         const nextNick = document.getElementById("profile-name").value.trim();
         if (!nextNick) { statusEl.textContent = "Введите имя."; return; }
         btn.disabled = true;
-        statusEl.textContent = "Отправляем…";
+        statusEl.textContent = "Отправляем запрос…";
         try {
           await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
             method: "PATCH",
@@ -474,7 +551,7 @@
           profile.profile_review_status = "pending";
           setSession(profile);
           renderReviewBanner(profile);
-          statusEl.textContent = "Отправлено на модерацию";
+          statusEl.textContent = "Запрос отправлен";
         } catch (err) {
           statusEl.textContent = err.message;
         } finally {
@@ -488,7 +565,7 @@
         const nextQuote = document.getElementById("profile-quote-pending").value.trim();
         if (!nextQuote) { statusEl.textContent = "Напишите цитату."; return; }
         btn.disabled = true;
-        statusEl.textContent = "Отправляем…";
+        statusEl.textContent = "Отправляем запрос…";
         try {
           await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
             method: "PATCH",
@@ -499,7 +576,7 @@
           profile.profile_review_status = "pending";
           setSession(profile);
           renderReviewBanner(profile);
-          statusEl.textContent = "Отправлено на модерацию";
+          statusEl.textContent = "Запрос отправлен";
         } catch (err) {
           statusEl.textContent = err.message;
         } finally {
@@ -541,7 +618,7 @@
         if (!file) { statusEl.textContent = "Сначала выберите файл."; return; }
         btn.disabled = true;
         try {
-          statusEl.textContent = "Загружаем портрет…";
+          statusEl.textContent = "Отправляем запрос…";
           const url = await uploadAvatarFile(profile.catwar_id, file);
           await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
             method: "PATCH",
@@ -552,7 +629,7 @@
           profile.profile_review_status = "pending";
           setSession(profile);
           renderReviewBanner(profile);
-          statusEl.textContent = "Портрет отправлен на модерацию.";
+          statusEl.textContent = "Запрос на портрет отправлен.";
         } catch (err) {
           statusEl.textContent = err.message;
         } finally {
@@ -567,35 +644,36 @@
       const stepBuilder = document.getElementById("status-step-builder");
       const activeThemeLabel = document.getElementById("active-theme-label");
       const previewText = document.getElementById("req-status-preview");
-      let activeTheme = { title: "Стандартный", suffix: "" };
+      let activeTheme = { title: "Базовая доска", suffix: "" };
 
       const showThemesStep = () => {
         stepThemes.style.display = "block";
         stepBuilder.style.display = "none";
         backBtn.style.display = "none";
-        titleEl.textContent = "Выбор дизайна досок";
+        titleEl.textContent = "Выбор доски и стиля";
       };
 
       const refreshPreview = async () => {
-        if (!window.StatusBoards?.renderAllBoards) return;
-        const sel = readPickerSelection();
-        previewText.value = buildProfileRequestText(profile.catwar_id, activeTheme.title);
-        const built = await renderBoardsIntoContainers(sel, {
-          teams: { wrapId: "preview-teams-wrap", metaId: "preview-teams-size" },
-          youth: { wrapId: "preview-youth-wrap", metaId: "preview-youth-size" },
-          islands: { wrapId: "preview-islands-wrap", metaId: "preview-islands-size" },
-        }, { themeSuffix: activeTheme.suffix });
+        const enabledBoards = getEnabledBoards();
+        syncBoardSectionsState();
+        const sel = readPickerSelection(enabledBoards);
+        previewText.value = buildProfileRequestText(profile.catwar_id, activeTheme.title, enabledBoards);
         const msg = document.getElementById("status-request-msg");
+        if (!enabledBoards.length) {
+          msg.textContent = "Отметь хотя бы одну доску.";
+          return;
+        }
+        const built = await renderSelectedBoards(sel, enabledBoards, { themeSuffix: activeTheme.suffix });
         if (built) {
-          const missing = BOARD_KEYS.filter((k) => built[k]?.missingBase);
+          const missing = enabledBoards.filter((k) => built[k]?.missingBase);
           msg.textContent = missing.length ? `Нет базовых PNG: ${missing.join(", ")}.` : "Превью обновлено.";
         }
       };
 
       const openBuilderWithTheme = async (title, suffix) => {
         activeTheme = { title, suffix };
-        activeThemeLabel.textContent = `Выбранный дизайн: ${title}`;
-        titleEl.textContent = "Сборка досок статуса";
+        activeThemeLabel.textContent = `Выбрано: ${title}`;
+        titleEl.textContent = "Сборка запроса на доски";
         stepThemes.style.display = "none";
         stepBuilder.style.display = "block";
         backBtn.style.display = "";
@@ -609,11 +687,11 @@
         loadBoardThemes();
       });
       backBtn.addEventListener("click", showThemesStep);
-      document.getElementById("pick-standard-theme-btn").addEventListener("click", () => openBuilderWithTheme("Стандартный", ""));
-      document.getElementById("owned-themes-grid").addEventListener("click", (e) => {
-        const btn = e.target.closest(".pick-owned-theme");
+      document.getElementById("pick-standard-theme-btn").addEventListener("click", () => openBuilderWithTheme("Базовая доска", ""));
+      document.getElementById("shop-themes-grid").addEventListener("click", (e) => {
+        const btn = e.target.closest(".pick-shop-theme");
         if (!btn) return;
-        openBuilderWithTheme(btn.dataset.title || "Купленный дизайн", btn.dataset.suffix || "");
+        openBuilderWithTheme(btn.dataset.title || "Стиль из магазина", btn.dataset.suffix || "");
       });
 
       const closeModal = () => { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); };
@@ -623,24 +701,29 @@
 
       document.getElementById("copy-status-request-btn").addEventListener("click", async () => {
         const msg = document.getElementById("status-request-msg");
-        try { await navigator.clipboard.writeText(previewText.value); msg.textContent = "Текст заявки скопирован."; }
+        try { await navigator.clipboard.writeText(previewText.value); msg.textContent = "Текст запроса скопирован."; }
         catch { msg.textContent = "Не удалось скопировать текст."; }
       });
 
       document.getElementById("submit-status-request-btn").addEventListener("click", async (e) => {
         const btn = e.currentTarget;
         const msg = document.getElementById("status-request-msg");
-        const selection = readPickerSelection();
-        const text = buildProfileRequestText(profile.catwar_id, activeTheme.title);
+        const enabledBoards = getEnabledBoards();
+        if (!enabledBoards.length) {
+          msg.textContent = "Выбери хотя бы одну доску перед отправкой.";
+          return;
+        }
+        const selection = readPickerSelection(enabledBoards);
+        const text = buildProfileRequestText(profile.catwar_id, activeTheme.title, enabledBoards);
         previewText.value = text;
         btn.disabled = true;
-        msg.textContent = "Формируем картинки и отправляем в модерку…";
+        msg.textContent = "Собираем доски и отправляем запрос…";
 
         const boardImages = {};
         try {
           if (window.StatusBoards?.renderAllBoards) {
             const built = await window.StatusBoards.renderAllBoards(selection, { themeSuffix: activeTheme.suffix, includeBlob: true });
-            for (const k of BOARD_KEYS) {
+            for (const k of enabledBoards) {
               const item = built?.[k];
               const uploadedUrl = item?.blob ? await uploadBoardBlob(profile.catwar_id, k, item.blob) : null;
               if (uploadedUrl) {
@@ -658,7 +741,7 @@
               profile_id: profile.id,
               catwar_id: String(profile.catwar_id || ""),
               nickname: profile.nickname || "",
-              theme_title: activeTheme.title || "Стандартный",
+              theme_title: activeTheme.title || "Базовая доска",
               theme_suffix: activeTheme.suffix || "",
               selection,
               request_text: text,
@@ -666,7 +749,7 @@
               status: "pending",
             },
           });
-          msg.textContent = "Заявка с картинками отправлена в модерку (вкладка «Заявки»).";
+          msg.textContent = "Запрос отправлен.";
         } catch (err) {
           msg.textContent = `Ошибка отправки: ${err.message}`;
         } finally {
