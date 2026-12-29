@@ -1,951 +1,332 @@
-<!DOCTYPE html>
-<html lang="ru" data-theme="day">
+<!doctype html>
+<html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Морское племя — Модерка</title>
-  <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="./css/theme.css?v=8" />
-  <script src="./js/status-boards.js?v=6"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Модерка медалей — Морское племя</title>
   <style>
-    .queue-item {
-      padding: 14px 16px;
-      border-radius: 18px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+    :root {
+      --bg: #f6f3ec;
+      --paper: #fffdf9;
+      --ink: #1e2426;
+      --ink-soft: #5c666a;
+      --line: #dfd8ca;
+      --accent: #1b6b72;
+      --accent-soft: #e4f0f1;
+      --warn: #8c5319;
+      --warn-soft: #faefe3;
+      --bad: #992b2b;
+      --bad-soft: #fde8e8;
+      --ok: #1f6b43;
+      --ok-soft: #e6f4ec;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+    header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 12px;
       align-items: center;
-    }
-    .queue-meta { display: grid; gap: 4px; min-width: 0; flex: 1 1 320px; }
-    .queue-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .board-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-    .board-thumb-card {
-      display: grid;
-      gap: 6px;
-      padding: 8px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-strong);
-      justify-items: center;
-    }
-    .board-thumb-card img { width: 140px; height: auto; border-radius: 8px; display: block; }
-    .is-voided { opacity: 0.65; }
-
-    .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .board-editor-panel {
-      padding: 16px;
-      border-radius: 20px;
-      background: var(--surface-strong);
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
-      display: grid;
       gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
     }
-    .board-toggle-bar { display: flex; flex-wrap: wrap; gap: 10px; }
-    .board-toggle-pill {
-      display: inline-flex !important;
-      align-items: center !important;
-      gap: 8px !important;
-      margin: 0 !important;
-      padding: 6px 13px;
+    h1 { margin: 0; font-size: 1.5rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .muted { color: var(--ink-soft); }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+    }
+    .notice {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .notice.is-show { display: block; }
+    .notice.is-ok { background: var(--ok-soft); border-color: #b7dfc8; color: var(--ok); }
+    .notice.is-warn { background: var(--warn-soft); border-color: #eccda8; color: var(--warn); }
+    .notice.is-bad { background: var(--bad-soft); border-color: #f3c2c2; color: var(--bad); }
+
+    .medal-subtabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 7px 13px;
       border-radius: 999px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
       cursor: pointer;
-      text-transform: none !important;
-      letter-spacing: normal !important;
-      font-size: 0.86rem;
+      font-weight: 600;
     }
-    .board-toggle-pill input[type="checkbox"] { width: 16px !important; height: 16px !important; margin: 0 !important; }
-    .picker-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-    .picker-box { padding: 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.88rem; }
-    .picker-box.is-disabled { opacity: 0.5; pointer-events: none; }
-    .check-list { display: grid; gap: 6px; margin-top: 8px; }
-    .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
-    .team-row select { max-width: 148px; padding: 4px 7px; border-radius: 10px; }
-    .picker-box label {
-      display: flex !important;
-      align-items: center !important;
-      justify-content: flex-start !important;
-      gap: 10px !important;
-      text-align: left !important;
-      text-transform: none !important;
-      letter-spacing: normal !important;
-      margin: 6px 0 0 !important;
-      width: 100%;
+    .tab-btn.is-active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .req-card, .queue-item {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .req-card-head, .queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      flex-wrap: wrap;
+    }
+    .req-card-head { cursor: pointer; }
+    .req-medal-ident { display: flex; align-items: center; gap: 12px; }
+    .req-medal-icon { width: 44px; height: 44px; object-fit: contain; }
+    .req-history {
+      display: none;
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+      padding: 12px 16px;
+    }
+    .req-card.is-open .req-history { display: block; }
+    .req-history-row { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+    .req-history-row:last-child { border-bottom: 0; }
+
+    .queue-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 9px;
       cursor: pointer;
+      font-weight: 600;
     }
-    .picker-box input[type="checkbox"] { flex: 0 0 16px !important; width: 16px !important; height: 16px !important; margin: 0 !important; }
-    .picker-box label span { flex: 1 1 auto; text-align: left !important; line-height: 1.3; }
-    .boards-stack { display: grid; gap: 10px; }
-    .board-card { padding: 10px 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); }
-    .board-card.is-off { opacity: 0.55; }
-    .board-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
-    .board-preview-wrap img, .board-preview-wrap canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 10px; }
-    .shop-styles-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    a.id-link { color: inherit; text-decoration: none; }
-    a.id-link:hover { text-decoration: underline; }
+    .btn-sm { padding: 6px 12px; font-size: 0.86rem; }
+    .btn-aqua { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-ghost { background: transparent; }
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #efeae0;
+      color: var(--ink-soft);
+      margin-left: 4px;
+    }
+    .badge-aqua { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .is-voided { opacity: 0.62; }
+    .id-link { color: inherit; text-decoration: none; }
+    .id-link:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <div class="thread-rail"></div>
-  <div class="shell">
-    <header id="site-header"></header>
-    <main>
-      <section class="surface-card">
-        <div class="sheet-head">
-          <h1>Модерка племени</h1>
-          <span class="badge badge-aqua" id="mod-role-label">ПЕРСОНАЛ</span>
-        </div>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Модерация медалей</h1>
+        <div class="muted" id="reviewer-bar">Проверка доступа...</div>
+      </div>
+      <nav class="nav-links">
+        <a href="./medals.html">Каталог медалей</a>
+        <a href="./profile.html">Профиль</a>
+      </nav>
+    </header>
 
-        <div class="tabs" id="mod-tabs">
-          <button type="button" class="tab-btn is-active" data-tab="pearls">Жемчуг</button>
-          <button type="button" class="tab-btn" data-tab="medals">Медали</button>
-          <button type="button" class="tab-btn" data-tab="boards">Доски статуса</button>
-          <button type="button" class="tab-btn" data-tab="profiles">Профили</button>
-        </div>
+    <div id="notice" class="notice" role="status"></div>
 
-        <div class="subtabs" id="boards-subtabs" style="display:none;">
-          <button type="button" class="tab-btn is-active" data-subtab="builder">Создание досок</button>
-          <button type="button" class="tab-btn" data-subtab="requests">Запросы</button>
-          <button type="button" class="tab-btn" data-subtab="log">Лог</button>
-        </div>
+    <div class="medal-subtabs" id="medals-subtabs">
+      <button type="button" class="tab-btn is-active" data-msub="requests">Запросы на выдачу</button>
+      <button type="button" class="tab-btn" data-msub="log">Лог активности</button>
+    </div>
 
-        <div class="subtabs" id="profiles-subtabs" style="display:none;">
-          <button type="button" class="tab-btn is-active" data-profiles-view="queue">Заявки</button>
-          <button type="button" class="tab-btn" data-profiles-view="log">Лог</button>
-        </div>
-
-        <div class="notice-banner" id="mod-notice" style="display:none;"></div>
-
-        <div class="board-editor-panel" id="board-editor-panel" style="display:none;">
-          <div class="section-head" style="margin-bottom:0;padding-bottom:8px;">
-            <div>
-              <h3 style="margin:0;">Создание досок</h3>
-              <div class="status-note" id="be-target-label">Базовая доска, стили и украшения из магазина</div>
-            </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="be-clear-btn">Сбросить выбор</button>
-          </div>
-
-          <div class="shop-styles-row" id="be-styles-row">
-            <button type="button" class="btn btn-aqua btn-sm be-style-btn" data-title="Базовая доска" data-suffix="">Базовая доска</button>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label for="be-cwid">CatWar ID игрока</label>
-              <input id="be-cwid" placeholder="Например, 17115171" />
-            </div>
-            <div>
-              <label for="be-theme">Стиль доски</label>
-              <input id="be-theme" value="Базовая доска" />
-            </div>
-          </div>
-
-          <div class="board-toggle-bar">
-            <label class="board-toggle-pill"><input type="checkbox" class="be-enable-cb" data-board="youth" checked /><span>Остров Юности</span></label>
-            <label class="board-toggle-pill"><input type="checkbox" class="be-enable-cb" data-board="teams" /><span>Команды</span></label>
-            <label class="board-toggle-pill"><input type="checkbox" class="be-enable-cb" data-board="islands" /><span>Острова</span></label>
-          </div>
-
-          <div class="picker-grid-3">
-            <div class="picker-box" id="be-box-youth">
-              <strong>Остров Юности</strong>
-              <div class="check-list" id="be-youth-squads"></div>
-              <label><input type="checkbox" id="be-youth-bingo" /><span>Бинго выполнено</span></label>
-            </div>
-            <div class="picker-box is-disabled" id="be-box-teams">
-              <strong>Команды</strong>
-              <div id="be-teams-list"></div>
-            </div>
-            <div class="picker-box is-disabled" id="be-box-islands">
-              <strong>Острова</strong>
-              <div class="check-list" id="be-islands-list"></div>
-            </div>
-          </div>
-
-          <div>
-            <label for="be-text">Текст запроса / отписи</label>
-            <textarea id="be-text" rows="2"></textarea>
-          </div>
-
-          <div class="boards-stack">
-            <div class="board-card" id="be-card-youth">
-              <div class="board-card-head">
-                <span>Остров Юности</span>
-                <div style="display:flex;gap:8px;align-items:center;">
-                  <span class="status-note" id="be-size-youth"></span>
-                  <button type="button" class="btn btn-ghost btn-sm be-download-btn" data-board="youth">Скачать PNG</button>
-                </div>
-              </div>
-              <div class="board-preview-wrap" id="be-wrap-youth"></div>
-            </div>
-            <div class="board-card is-off" id="be-card-teams">
-              <div class="board-card-head">
-                <span>Команды</span>
-                <div style="display:flex;gap:8px;align-items:center;">
-                  <span class="status-note" id="be-size-teams">Не выбрана</span>
-                  <button type="button" class="btn btn-ghost btn-sm be-download-btn" data-board="teams">Скачать PNG</button>
-                </div>
-              </div>
-              <div class="board-preview-wrap" id="be-wrap-teams"></div>
-            </div>
-            <div class="board-card is-off" id="be-card-islands">
-              <div class="board-card-head">
-                <span>Острова</span>
-                <div style="display:flex;gap:8px;align-items:center;">
-                  <span class="status-note" id="be-size-islands">Не выбрана</span>
-                  <button type="button" class="btn btn-ghost btn-sm be-download-btn" data-board="islands">Скачать PNG</button>
-                </div>
-              </div>
-              <div class="board-preview-wrap" id="be-wrap-islands"></div>
-            </div>
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <button type="button" class="btn btn-aqua btn-sm" id="be-save-request-btn" disabled>Сохранить в запрос</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="be-copy-btn">Скопировать текст</button>
-            <span class="status-note" id="be-status"></span>
-          </div>
-        </div>
-
-        <div id="mod-list" style="display:grid;gap:10px;">
-          <div class="muted mono">Загружаем очередь…</div>
-        </div>
-      </section>
-    </main>
-    <footer id="site-footer"></footer>
+    <div id="medals-list"></div>
   </div>
 
   <script type="module">
-    import { requireAuth, renderChrome } from "./js/guard.js";
-    import { sbRest, sbRpc, uploadBoardBlob, esc } from "./js/db.js";
-    import { formatRoleLabel } from "./js/config.js";
+    import { sbRest, esc } from "./js/db.js";
+    import {
+      renderMedalRequestsQueue,
+      voidUniqueMedalItemsByLog,
+    } from "./js/medals-workflow.js";
 
-    const BOARD_KEYS = ["youth", "teams", "islands"];
-    const BOARD_TITLES = { youth: "Остров Юности", teams: "Команды", islands: "Острова" };
-    const STATUS_LABELS = {
-      pending: "На проверке",
-      active: "Активно",
-      approved: "Выдано",
-      rejected: "Отклонено",
-      voided: "Аннулировано",
-      verified: "Проверено",
-    };
-    const PROFILE_LOG_STORAGE_KEY = "morskoe_profile_review_logs_v1";
-    const BOARD_LOG_STORAGE_KEY = "morskoe_board_review_logs_v1";
+    const reviewerBarEl = document.getElementById("reviewer-bar");
+    const noticeEl = document.getElementById("notice");
+    const subtabsEl = document.getElementById("medals-subtabs");
+    const listEl = document.getElementById("medals-list");
 
-    const staffUser = requireAuth({ staffOnly: true });
-    if (staffUser) {
-      renderChrome("mod.html");
-      initMod(staffUser);
+    let medalsSubtab = "requests";
+    let reviewerLabel = "Модератор";
+
+    function showNotice(text, type = "is-ok") {
+      noticeEl.textContent = text;
+      noticeEl.className = `notice is-show ${type}`;
     }
 
-    function formatStatus(status) {
-      const key = String(status || "").toLowerCase();
-      return STATUS_LABELS[key] || status || "—";
+    function formatStatus(st) {
+      if (st === "voided") return "аннулировано";
+      if (st === "approved") return "одобрено";
+      return st || "active";
     }
 
-    function showNotice(text, kind = "") {
-      const el = document.getElementById("mod-notice");
-      el.style.display = "block";
-      el.className = `notice-banner ${kind}`;
-      el.textContent = text;
-    }
-
-    function hideNotice() {
-      const el = document.getElementById("mod-notice");
-      el.style.display = "none";
-      el.textContent = "";
-    }
-
-    function catwarProfileUrl(catwarId) {
-      const cleanId = String(catwarId ?? "").replace(/\D+/g, "");
-      return cleanId ? `https://catwar.su/cat${cleanId}` : "";
-    }
-
-    function renderCatwarId(catwarId) {
-      const href = catwarProfileUrl(catwarId);
-      if (href) {
-        return `<a class="muted mono id-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">#${esc(catwarId)}</a>`;
+    function getStoredProfileHint() {
+      for (const key of ["clan_profile", "cw_profile", "active_profile", "user_profile"]) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && (parsed.id || parsed.catwar_id || parsed.nickname)) return parsed;
+        } catch (_) {}
       }
-      return `<span class="muted mono">#${esc(catwarId || "—")}</span>`;
+      return null;
     }
 
-    function canvasToDataUrl(canvas) {
-      if (!canvas || typeof canvas.toDataURL !== "function") return null;
-      try { return canvas.toDataURL("image/png"); } catch { return null; }
-    }
-
-    function triggerDownload(url, filename) {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-
-    function readLocalLogs(storageKey) {
-      try {
-        const raw = localStorage.getItem(storageKey);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function writeLocalLog(storageKey, entry) {
-      const list = readLocalLogs(storageKey);
-      list.unshift(entry);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(list.slice(0, 200)));
-      } catch {}
-    }
-
-    async function appendProfileReviewLog(entry) {
-      writeLocalLog(PROFILE_LOG_STORAGE_KEY, entry);
-      try {
-        await sbRest("profile_review_logs", { method: "POST", body: entry });
-      } catch {}
-    }
-
-    async function loadProfileReviewLogs() {
-      const localRows = readLocalLogs(PROFILE_LOG_STORAGE_KEY);
-      try {
-        const remoteRows = await sbRest("profile_review_logs?order=created_at.desc&limit=200");
-        if (!Array.isArray(remoteRows)) return localRows;
-        const seen = new Set(remoteRows.map((r) => `${r.profile_id}_${r.created_at}_${r.decision}`));
-        const merged = [...remoteRows];
-        for (const item of localRows) {
-          const key = `${item.profile_id}_${item.created_at}_${item.decision}`;
-          if (!seen.has(key)) merged.push(item);
-        }
-        return merged.sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
-      } catch {
-        return localRows;
-      }
-    }
-
-    function appendBoardReviewLog(entry) {
-      writeLocalLog(BOARD_LOG_STORAGE_KEY, entry);
-    }
-
-    async function initMod(moderator) {
-      document.getElementById("mod-role-label").textContent = formatRoleLabel(moderator.role).toUpperCase();
-      const reviewerLabel = `${moderator.nickname || "Персонал"} (#${moderator.catwar_id || ""})`;
-
-      let activeTab = "pearls";
-      let boardsSubtab = "builder";
-      let profilesView = "queue";
-      let boardRequestsCache = [];
-      let editingRequest = null;
-      let activeSuffix = "";
-
-      const listEl = document.getElementById("mod-list");
-      const editorPanel = document.getElementById("board-editor-panel");
-      const subtabsEl = document.getElementById("boards-subtabs");
-      const profilesSubtabsEl = document.getElementById("profiles-subtabs");
-
-      const loadShopStyles = async () => {
-        const items = await sbRest(
-          "shop_items?is_archived=eq.false&category=in.(board,board_style,board_decor,decor,frame)&order=sort_order.asc,title.asc"
+    async function resolveReviewer() {
+      const hint = getStoredProfileHint();
+      if (hint?.id) {
+        const rows = await sbRest(
+          `profiles?id=eq.${encodeURIComponent(hint.id)}&select=id,nickname,catwar_id,role&limit=1`
         ).catch(() => []);
-        const row = document.getElementById("be-styles-row");
-        const extra = (Array.isArray(items) ? items : []).map((it) => {
-          const suf = it.theme_suffix || it.suffix || "";
-          return `<button type="button" class="btn btn-ghost btn-sm be-style-btn" data-title="${esc(it.title)}" data-suffix="${esc(suf)}">${esc(it.title)}</button>`;
-        }).join("");
-        row.innerHTML = `<button type="button" class="btn btn-aqua btn-sm be-style-btn" data-title="Базовая доска" data-suffix="">Базовая доска</button>${extra}`;
-      };
-
-      const buildEditorControls = (sel = {}) => {
-        const cfg = window.StatusBoards?.config;
-        if (!cfg) return;
-        const youthSet = new Set(sel.youthSquads || []);
-        document.getElementById("be-youth-squads").innerHTML = cfg.youth.squads.map((s) =>
-          `<label><input type="checkbox" class="be-youth-cb" value="${esc(s.id)}" ${youthSet.has(s.id) ? "checked" : ""} /><span>${esc(s.label)}</span></label>`
-        ).join("");
-        document.getElementById("be-youth-bingo").checked = Boolean(sel.youthBingo);
-
-        const teamsInit = sel.teams || {};
-        document.getElementById("be-teams-list").innerHTML = cfg.teams.items.map((item) => {
-          const cur = String(teamsInit[item.id] || "NET").toUpperCase();
-          const opts = cfg.teams.ranks.map((r) => `<option value="${esc(r.id)}" ${cur === r.id ? "selected" : ""}>${esc(r.label)}</option>`).join("");
-          return `<div class="team-row"><span>${esc(item.label)}</span><select class="be-team-select" data-team="${esc(item.id)}">${opts}</select></div>`;
-        }).join("");
-
-        const islandsInit = sel.islands || {};
-        document.getElementById("be-islands-list").innerHTML = cfg.islands.items.map((item) =>
-          `<label><input type="checkbox" class="be-island-cb" value="${esc(item.id)}" ${islandsInit[item.id] ? "checked" : ""} /><span>${esc(item.label)}</span></label>`
-        ).join("");
-      };
-
-      const getEditorEnabled = () => [...document.querySelectorAll(".be-enable-cb:checked")].map((el) => el.dataset.board);
-
-      const syncEditorSections = () => {
-        const set = new Set(getEditorEnabled());
-        for (const k of BOARD_KEYS) {
-          const on = set.has(k);
-          document.getElementById(`be-box-${k}`)?.classList.toggle("is-disabled", !on);
-          document.getElementById(`be-card-${k}`)?.classList.toggle("is-off", !on);
-          if (!on) {
-            const wrap = document.getElementById(`be-wrap-${k}`);
-            const meta = document.getElementById(`be-size-${k}`);
-            if (wrap) wrap.innerHTML = "";
-            if (meta) meta.textContent = "Не выбрана";
-          }
-        }
-      };
-
-      const readEditorSelection = (enabled) => {
-        const set = new Set(enabled);
-        const teams = {};
-        if (set.has("teams")) {
-          document.querySelectorAll(".be-team-select").forEach((sel) => { teams[sel.dataset.team] = sel.value || "NET"; });
-        }
-        const islands = {};
-        if (set.has("islands")) {
-          document.querySelectorAll(".be-island-cb").forEach((cb) => { islands[cb.value] = cb.checked; });
-        }
-        return {
-          enabledBoards: enabled,
-          youthSquads: set.has("youth") ? [...document.querySelectorAll(".be-youth-cb:checked")].map((el) => el.value) : [],
-          youthBingo: set.has("youth") ? Boolean(document.getElementById("be-youth-bingo")?.checked) : false,
-          teams,
-          islands,
-        };
-      };
-
-      const refreshEditorPreview = async () => {
-        const enabled = getEditorEnabled();
-        syncEditorSections();
-        const statusBe = document.getElementById("be-status");
-        if (!window.StatusBoards?.renderAllBoards || !enabled.length) {
-          statusBe.textContent = enabled.length ? "" : "Отметь хотя бы одну доску.";
+        if (Array.isArray(rows) && rows[0]) {
+          const p = rows[0];
+          reviewerLabel = `${p.nickname || "Модератор"}${p.catwar_id ? ` #${p.catwar_id}` : ""}`;
+          reviewerBarEl.innerHTML = `Модератор: <strong>${esc(reviewerLabel)}</strong> · роль: <span class="mono">${esc(p.role || "member")}</span>`;
           return;
         }
-        const sel = readEditorSelection(enabled);
-        const built = await window.StatusBoards.renderAllBoards(sel, { themeSuffix: activeSuffix, includeBlob: false });
-        for (const k of enabled) {
-          const wrap = document.getElementById(`be-wrap-${k}`);
-          const meta = document.getElementById(`be-size-${k}`);
-          const item = built?.[k];
-          if (!wrap) continue;
-          if (!item || item.empty || !item.canvas) {
-            if (meta) meta.textContent = item?.missingBase ? "Нет базового PNG" : "";
-            continue;
-          }
-          if (meta) meta.textContent = `${item.width}×${item.height}`;
-          wrap.innerHTML = "";
-          wrap.appendChild(item.canvas);
-        }
-        statusBe.textContent = "Превью обновлено.";
-      };
-
-      const setBoardsSubtab = (subtab) => {
-        boardsSubtab = subtab;
-        document.querySelectorAll("#boards-subtabs .tab-btn").forEach((b) => {
-          b.classList.toggle("is-active", b.dataset.subtab === subtab);
-        });
-        renderCurrent();
-      };
-
-      const setProfilesView = (view) => {
-        profilesView = view;
-        document.querySelectorAll("#profiles-subtabs .tab-btn").forEach((b) => {
-          b.classList.toggle("is-active", b.dataset.profilesView === view);
-        });
-        renderCurrent();
-      };
-
-      const loadRequestIntoEditor = async (req) => {
-        editingRequest = req || null;
-        activeSuffix = req?.theme_suffix || "";
-        document.getElementById("be-save-request-btn").disabled = !req;
-        const sel = req?.selection || {};
-        const enabled = Array.isArray(req?.requested_boards) && req.requested_boards.length
-          ? req.requested_boards
-          : (Array.isArray(sel.enabledBoards) && sel.enabledBoards.length ? sel.enabledBoards : ["youth"]);
-        const enabledSet = new Set(enabled);
-        document.querySelectorAll(".be-enable-cb").forEach((cb) => {
-          cb.checked = enabledSet.has(cb.dataset.board);
-        });
-        buildEditorControls(sel);
-        document.getElementById("be-cwid").value = req?.catwar_id || "";
-        document.getElementById("be-theme").value = req?.theme_title || "Базовая доска";
-        document.getElementById("be-text").value = req?.request_text || "";
-        document.getElementById("be-target-label").textContent = req
-          ? `Запрос #${req.id} · ${req.nickname || "Игрок"} (#${req.catwar_id || "—"})`
-          : "Базовая доска, стили и украшения из магазина";
-        setBoardsSubtab("builder");
-        await refreshEditorPreview();
-      };
-
-      buildEditorControls({});
-      loadShopStyles();
-
-      document.getElementById("be-styles-row").addEventListener("click", (e) => {
-        const btn = e.target.closest(".be-style-btn");
-        if (!btn) return;
-        document.querySelectorAll(".be-style-btn").forEach((b) => {
-          b.classList.remove("btn-aqua");
-          b.classList.add("btn-ghost");
-        });
-        btn.classList.remove("btn-ghost");
-        btn.classList.add("btn-aqua");
-        activeSuffix = btn.dataset.suffix || "";
-        document.getElementById("be-theme").value = btn.dataset.title || "Базовая доска";
-        refreshEditorPreview();
-      });
-
-      editorPanel.addEventListener("change", refreshEditorPreview);
-      document.getElementById("be-clear-btn").addEventListener("click", () => loadRequestIntoEditor(null));
-      document.getElementById("be-copy-btn").addEventListener("click", async () => {
-        const statusBe = document.getElementById("be-status");
-        try {
-          await navigator.clipboard.writeText(document.getElementById("be-text").value);
-          statusBe.textContent = "Текст скопирован.";
-        } catch {
-          statusBe.textContent = "Не удалось скопировать.";
-        }
-      });
-
-      editorPanel.querySelectorAll(".be-download-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const k = btn.dataset.board;
-          const canvas = document.querySelector(`#be-wrap-${k} canvas`);
-          if (!canvas) return;
-          const cwid = document.getElementById("be-cwid").value.trim() || "board";
-          const dataUrl = canvasToDataUrl(canvas);
-          if (dataUrl) triggerDownload(dataUrl, `${cwid}_${k}.png`);
-        });
-      });
-
-      document.getElementById("be-save-request-btn").addEventListener("click", async () => {
-        if (!editingRequest) return;
-        const btn = document.getElementById("be-save-request-btn");
-        const statusBe = document.getElementById("be-status");
-        const enabled = getEditorEnabled();
-        if (!enabled.length) {
-          statusBe.textContent = "Выберите хотя бы одну доску.";
-          return;
-        }
-        btn.disabled = true;
-        statusBe.textContent = "Обновляем доски и запрос…";
-        try {
-          const selection = readEditorSelection(enabled);
-          const boardImages = { ...(editingRequest.board_images || {}) };
-          if (window.StatusBoards?.renderAllBoards) {
-            const built = await window.StatusBoards.renderAllBoards(selection, {
-              themeSuffix: activeSuffix,
-              includeBlob: true,
-            });
-            for (const k of enabled) {
-              const item = built?.[k];
-              const cwid = document.getElementById("be-cwid").value.trim() || editingRequest.catwar_id || "0";
-              const uploadedUrl = item?.blob ? await uploadBoardBlob(cwid, k, item.blob) : null;
-              if (uploadedUrl) boardImages[k] = uploadedUrl;
-              else {
-                const dataUrl = canvasToDataUrl(item?.canvas);
-                if (dataUrl) boardImages[k] = dataUrl;
-              }
-            }
-          }
-          const payload = {
-            theme_title: document.getElementById("be-theme").value.trim() || "Базовая доска",
-            theme_suffix: activeSuffix,
-            selection,
-            request_text: document.getElementById("be-text").value,
-            board_images: boardImages,
-          };
-          try {
-            await sbRest(`status_board_requests?id=eq.${encodeURIComponent(editingRequest.id)}`, {
-              method: "PATCH",
-              body: { ...payload, requested_boards: enabled },
-            });
-          } catch {
-            await sbRest(`status_board_requests?id=eq.${encodeURIComponent(editingRequest.id)}`, {
-              method: "PATCH",
-              body: payload,
-            });
-          }
-          statusBe.textContent = "Изменения сохранены в запросе.";
-          showNotice("Доски запроса обновлены.", "is-ok");
-        } catch (err) {
-          statusBe.textContent = `Ошибка: ${err.message}`;
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      const renderPearls = async () => {
-        const rows = await sbRest("pearl_submissions?order=created_at.desc&limit=200").catch(() => []);
-        const items = Array.isArray(rows) ? rows : [];
-        if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">Запросов на жемчуг нет.</div>`;
-          return;
-        }
-        listEl.innerHTML = items.map((r) => {
-          const isPending = r.status === "pending";
-          const canVoid = r.status === "pending" || r.status === "approved";
-          return `
-            <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
-              <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge badge-aqua">+${esc(r.claimed_pearls)} ◈</span> <span class="badge">${esc(formatStatus(r.status))}</span></div>
-                <div class="muted" style="font-size:13px;">Сфера: ${esc(r.sphere)}${r.comment ? ` · ${esc(r.comment)}` : ""}</div>
-                ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">Проверил: ${esc(r.reviewed_by)}${r.void_reason ? ` · ${esc(r.void_reason)}` : ""}</div>` : ""}
-              </div>
-              <div class="queue-actions">
-                ${isPending ? `<button type="button" class="btn btn-aqua btn-sm p-approve" data-id="${esc(r.id)}">Утвердить</button>` : ""}
-                ${isPending ? `<button type="button" class="btn btn-ghost btn-sm p-reject" data-id="${esc(r.id)}">Отклонить</button>` : ""}
-                ${canVoid ? `<button type="button" class="btn btn-ghost btn-sm p-void" data-id="${esc(r.id)}">Аннулировать</button>` : ""}
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        listEl.querySelectorAll(".p-approve").forEach((b) => b.addEventListener("click", async () => {
-          try {
-            await sbRpc("review_pearl_submission", { p_submission_id: b.dataset.id, p_decision: "approved", p_reviewer: reviewerLabel, p_reason: null });
-            showNotice("Отпись жемчуга утверждена.", "is-ok");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-        listEl.querySelectorAll(".p-reject").forEach((b) => b.addEventListener("click", async () => {
-          const reason = prompt("Причина отклонения (необязательно):") || "";
-          try {
-            await sbRpc("review_pearl_submission", { p_submission_id: b.dataset.id, p_decision: "rejected", p_reviewer: reviewerLabel, p_reason: reason });
-            showNotice("Запрос отклонён.", "is-warn");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-        listEl.querySelectorAll(".p-void").forEach((b) => b.addEventListener("click", async () => {
-          const reason = prompt("Причина аннулирования (останется в истории):") || "Откат модератором";
-          try {
-            await sbRpc("review_pearl_submission", { p_submission_id: b.dataset.id, p_decision: "voided", p_reviewer: reviewerLabel, p_reason: reason });
-            showNotice("Отпись аннулирована с компенсацией баланса.", "is-warn");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-      };
-
-      const renderMedals = async () => {
-        const rows = await sbRest("medal_activity_logs?order=created_at.desc&limit=200").catch(() => []);
-        const items = Array.isArray(rows) ? rows : [];
-        if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">Записей по медалям нет.</div>`;
-          return;
-        }
-        listEl.innerHTML = items.map((r) => {
-          const idsText = Array.isArray(r.cat_ids_clean) && r.cat_ids_clean.length ? r.cat_ids_clean.join(", ") : (r.cat_ids_raw || "—");
-          return `
-            <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
-              <div class="queue-meta">
-                <div><strong>${esc(r.medal_key)}</strong> · <span class="badge">${esc(formatStatus(r.status))}</span> <span class="badge badge-aqua">${esc(r.points ?? r.qty)} очк.</span></div>
-                <div class="muted" style="font-size:13px;">Тип: ${esc(r.activity_type)}${r.location ? ` · Локация: ${esc(r.location)}` : ""} · ID: ${esc(idsText)}</div>
-                ${r.voided_by ? `<div class="muted mono" style="font-size:11px;">Аннулировал: ${esc(r.voided_by)} (${esc(r.void_reason || "")})</div>` : ""}
-              </div>
-              <div class="queue-actions">
-                ${r.review_state !== "verified" && r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-verify" data-id="${esc(r.id)}">Подтвердить</button>` : ""}
-                ${r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-void" data-id="${esc(r.id)}">Аннулировать</button>` : ""}
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        listEl.querySelectorAll(".m-verify").forEach((b) => b.addEventListener("click", async () => {
-          try {
-            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { review_state: "verified" } });
-            showNotice("Запись отмечена проверенной.", "is-ok");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-        listEl.querySelectorAll(".m-void").forEach((b) => b.addEventListener("click", async () => {
-          const reason = prompt("Причина аннулирования записи (строка останется в логе):") || "Ошибка отчёта";
-          try {
-            await sbRpc("void_medal_activity_log", { p_log_id: b.dataset.id, p_reviewer: reviewerLabel, p_reason: reason });
-            showNotice("Запись аннулирована, прогресс пересчитан.", "is-warn");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-      };
-
-      const renderBoardsList = async (mode) => {
-        const rows = await sbRest("status_board_requests?order=created_at.desc&limit=200").catch(() => []);
-        boardRequestsCache = Array.isArray(rows) ? rows : [];
-        const localLogs = readLocalLogs(BOARD_LOG_STORAGE_KEY);
-        const localStatusById = new Map();
-        for (const item of localLogs) {
-          if (item.request_id && !localStatusById.has(String(item.request_id))) {
-            localStatusById.set(String(item.request_id), item);
-          }
-        }
-
-        const items = boardRequestsCache
-          .map((r) => {
-            const localEntry = localStatusById.get(String(r.id));
-            const effectiveStatus = r.status && r.status !== "pending"
-              ? r.status
-              : (localEntry?.status || r.status || "pending");
-            return { ...r, _effectiveStatus: effectiveStatus, _reviewedBy: localEntry?.reviewed_by || "", _reviewedAt: localEntry?.created_at || "" };
-          })
-          .filter((r) => {
-            const st = String(r._effectiveStatus || "pending").toLowerCase();
-            if (mode === "requests" && st !== "pending") return false;
-            if (mode === "log" && st === "pending") return false;
-            return true;
-          });
-
-        if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">${mode === "log" ? "Лог запросов на доски пока пуст." : "Запросов на доски статуса нет."}</div>`;
-          return;
-        }
-
-        listEl.innerHTML = items.map((r) => {
-          const imgs = r.board_images || {};
-          const reqBoards = Array.isArray(r.requested_boards) && r.requested_boards.length
-            ? r.requested_boards
-            : Object.keys(imgs);
-          const boardsBadge = reqBoards.length
-            ? reqBoards.map((k) => `<span class="badge badge-aqua">${esc(BOARD_TITLES[k] || k)}</span>`).join(" ")
-            : "";
-          const thumbs = BOARD_KEYS
-            .map((k) => {
-              if (!imgs[k]) return "";
-              const fname = `${r.catwar_id || "player"}_${k}.png`;
-              return `
-                <div class="board-thumb-card">
-                  <img src="${esc(imgs[k])}" alt="${esc(BOARD_TITLES[k] || k)}" />
-                  <a class="btn btn-ghost btn-sm" href="${esc(imgs[k])}" download="${esc(fname)}" target="_blank" rel="noopener">Скачать</a>
-                </div>
-              `;
-            })
-            .join("");
-          const dt = r._reviewedAt ? new Date(r._reviewedAt).toLocaleString("ru-RU") : "";
-          return `
-            <article class="queue-item ${r._effectiveStatus === "rejected" || r._effectiveStatus === "voided" ? "is-voided" : ""}">
-              <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Игрок")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r._effectiveStatus))}</span> ${boardsBadge}</div>
-                <div class="muted" style="font-size:13px;">Стиль: ${esc(r.theme_title || "Базовая доска")}</div>
-                <div class="mono" style="font-size:12px;white-space:pre-wrap;">${esc(r.request_text || "")}</div>
-                ${thumbs ? `<div class="board-thumbs">${thumbs}</div>` : ""}
-                ${mode === "log" && (r._reviewedBy || dt) ? `<div class="muted mono" style="font-size:11px;">${esc(r._reviewedBy || "")}${dt ? ` · ${esc(dt)}` : ""}</div>` : ""}
-              </div>
-              <div class="queue-actions">
-                <button type="button" class="btn btn-ghost btn-sm b-edit" data-id="${esc(r.id)}">В редактор</button>
-                ${mode === "requests" ? `<button type="button" class="btn btn-aqua btn-sm b-done" data-id="${esc(r.id)}">Выдано</button>` : ""}
-                ${mode === "requests" ? `<button type="button" class="btn btn-ghost btn-sm b-reject" data-id="${esc(r.id)}">Отклонить</button>` : ""}
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        listEl.querySelectorAll(".b-edit").forEach((b) => b.addEventListener("click", () => {
-          const found = boardRequestsCache.find((item) => String(item.id) === String(b.dataset.id));
-          if (found) loadRequestIntoEditor(found);
-        }));
-        listEl.querySelectorAll(".b-done").forEach((b) => b.addEventListener("click", async () => {
-          const found = boardRequestsCache.find((item) => String(item.id) === String(b.dataset.id));
-          await sbRest(`status_board_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { status: "approved" } }).catch(() => {});
-          appendBoardReviewLog({
-            request_id: b.dataset.id,
-            catwar_id: found?.catwar_id || null,
-            nickname: found?.nickname || "Игрок",
-            status: "approved",
-            reviewed_by: reviewerLabel,
-            created_at: new Date().toISOString(),
-          });
-          showNotice("Запрос на доски отмечен выданным и записан в лог.", "is-ok");
-          renderCurrent();
-        }));
-        listEl.querySelectorAll(".b-reject").forEach((b) => b.addEventListener("click", async () => {
-          const found = boardRequestsCache.find((item) => String(item.id) === String(b.dataset.id));
-          await sbRest(`status_board_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { status: "rejected" } }).catch(() => {});
-          appendBoardReviewLog({
-            request_id: b.dataset.id,
-            catwar_id: found?.catwar_id || null,
-            nickname: found?.nickname || "Игрок",
-            status: "rejected",
-            reviewed_by: reviewerLabel,
-            created_at: new Date().toISOString(),
-          });
-          showNotice("Запрос на доски отклонён и записан в лог.", "is-warn");
-          renderCurrent();
-        }));
-      };
-
-      const renderProfilesLog = async () => {
-        const logs = await loadProfileReviewLogs();
-        if (!logs.length) {
-          listEl.innerHTML = `<div class="muted mono">Лог смен профиля пока пуст.</div>`;
-          return;
-        }
-
-        listEl.innerHTML = logs.map((r) => {
-          const dt = r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : "";
-          const badgeClass = r.decision === "approved" ? "badge-aqua" : "";
-          const decisionText = r.decision === "approved" ? "Одобрено" : "Отклонено";
-          return `
-            <article class="queue-item ${r.decision === "rejected" ? "is-voided" : ""}">
-              <div class="queue-meta">
-                <div>
-                  <strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)}
-                  · <span class="badge ${badgeClass}">${esc(decisionText)}</span>
-                  ${dt ? `<span class="muted mono" style="font-size:11px;">${esc(dt)}</span>` : ""}
-                </div>
-                ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
-                ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
-                ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Аватарка из заявки" /></div></div>` : ""}
-                ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">Модератор: ${esc(r.reviewed_by)}</div>` : ""}
-              </div>
-            </article>
-          `;
-        }).join("");
-      };
-
-      const renderProfiles = async () => {
-        if (profilesView === "log") {
-          return renderProfilesLog();
-        }
-
-        let rows = [];
-        try {
-          const res = await sbRest(
-            "profiles?profile_review_status=eq.pending&select=id,catwar_id,nickname,pending_nickname,quote,pending_quote,avatar_url,pending_avatar_url,profile_review_status&limit=200"
-          );
-          rows = Array.isArray(res) ? res : [];
-        } catch (err) {
-          showNotice(`Ошибка загрузки профилей: ${err.message}`, "is-bad");
-          listEl.innerHTML = `<div class="muted mono">Не удалось загрузить запросы профилей.</div>`;
-          return;
-        }
-
-        if (!rows.length) {
-          listEl.innerHTML = `<div class="muted mono">Заявок на смену профиля нет.</div>`;
-          return;
-        }
-
-        listEl.innerHTML = rows.map((r) => `
-          <article class="queue-item">
-            <div class="queue-meta">
-              <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)}</div>
-              ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
-              ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
-              ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новая аватарка" /></div></div>` : ""}
-            </div>
-            <div class="queue-actions">
-              <button type="button" class="btn btn-aqua btn-sm pr-approve" data-id="${esc(r.id)}" data-catwar="${esc(r.catwar_id || "")}" data-orig-nick="${esc(r.nickname || "")}" data-nick="${esc(r.pending_nickname || r.nickname)}" data-quote="${esc(r.pending_quote || r.quote || "")}" data-pending-nick="${esc(r.pending_nickname || "")}" data-pending-quote="${esc(r.pending_quote || "")}" data-avatar="${esc(r.pending_avatar_url || r.avatar_url || "")}" data-pending-avatar="${esc(r.pending_avatar_url || "")}">Одобрить</button>
-              <button type="button" class="btn btn-ghost btn-sm pr-reject" data-id="${esc(r.id)}" data-catwar="${esc(r.catwar_id || "")}" data-orig-nick="${esc(r.nickname || "")}" data-pending-nick="${esc(r.pending_nickname || "")}" data-pending-quote="${esc(r.pending_quote || "")}" data-pending-avatar="${esc(r.pending_avatar_url || "")}">Отклонить</button>
-            </div>
-          </article>
-        `).join("");
-
-        listEl.querySelectorAll(".pr-approve").forEach((b) => b.addEventListener("click", async () => {
-          await sbRest(`profiles?id=eq.${encodeURIComponent(b.dataset.id)}`, {
-            method: "PATCH",
-            body: {
-              nickname: b.dataset.nick,
-              quote: b.dataset.quote,
-              avatar_url: b.dataset.avatar || null,
-              pending_nickname: null,
-              pending_quote: null,
-              pending_avatar_url: null,
-              profile_review_status: "approved",
-            },
-          });
-          await appendProfileReviewLog({
-            profile_id: b.dataset.id,
-            catwar_id: b.dataset.catwar || null,
-            nickname: b.dataset.origNick || b.dataset.nick,
-            decision: "approved",
-            reviewed_by: reviewerLabel,
-            pending_nickname: b.dataset.pendingNick || null,
-            pending_quote: b.dataset.pendingQuote || null,
-            pending_avatar_url: b.dataset.pendingAvatar || null,
-            created_at: new Date().toISOString(),
-          });
-          showNotice("Изменения профиля применены и записаны в лог.", "is-ok");
-          renderCurrent();
-        }));
-
-        listEl.querySelectorAll(".pr-reject").forEach((b) => b.addEventListener("click", async () => {
-          await sbRest(`profiles?id=eq.${encodeURIComponent(b.dataset.id)}`, {
-            method: "PATCH",
-            body: {
-              pending_nickname: null,
-              pending_quote: null,
-              pending_avatar_url: null,
-              profile_review_status: "rejected",
-            },
-          });
-          await appendProfileReviewLog({
-            profile_id: b.dataset.id,
-            catwar_id: b.dataset.catwar || null,
-            nickname: b.dataset.origNick || "Участник",
-            decision: "rejected",
-            reviewed_by: reviewerLabel,
-            pending_nickname: b.dataset.pendingNick || null,
-            pending_quote: b.dataset.pendingQuote || null,
-            pending_avatar_url: b.dataset.pendingAvatar || null,
-            created_at: new Date().toISOString(),
-          });
-          showNotice("Заявка отклонена и записана в лог.", "is-warn");
-          renderCurrent();
-        }));
-      };
-
-      const renderCurrent = async () => {
-        hideNotice();
-        const isBoards = activeTab === "boards";
-        const isProfiles = activeTab === "profiles";
-        subtabsEl.style.display = isBoards ? "flex" : "none";
-        profilesSubtabsEl.style.display = isProfiles ? "flex" : "none";
-        editorPanel.style.display = isBoards && boardsSubtab === "builder" ? "" : "none";
-        listEl.style.display = isBoards && boardsSubtab === "builder" ? "none" : "grid";
-
-        if (activeTab === "pearls") {
-          listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-          return renderPearls();
-        }
-        if (activeTab === "medals") {
-          listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-          return renderMedals();
-        }
-        if (isBoards) {
-          if (boardsSubtab === "builder") {
-            return refreshEditorPreview();
-          }
-          listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-          return renderBoardsList(boardsSubtab);
-        }
-        listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-        return renderProfiles();
-      };
-
-      document.querySelectorAll("#mod-tabs .tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll("#mod-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
-          btn.classList.add("is-active");
-          activeTab = btn.dataset.tab;
-          renderCurrent();
-        });
-      });
-
-      document.querySelectorAll("#boards-subtabs .tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => setBoardsSubtab(btn.dataset.subtab));
-      });
-
-      document.querySelectorAll("#profiles-subtabs .tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => setProfilesView(btn.dataset.profilesView));
-      });
-
-      renderCurrent();
+      }
+      reviewerLabel = hint?.nickname || "Модератор";
+      reviewerBarEl.textContent = `Сессия: ${reviewerLabel}`;
     }
+
+    async function renderActivityLog() {
+      const rows = await sbRest("medal_activity_logs?order=created_at.desc&limit=300").catch(() => []);
+      const logs = Array.isArray(rows) ? rows : [];
+
+      if (!logs.length) {
+        listEl.innerHTML = `<div class="muted mono">Записей по медалям нет.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = logs
+        .map((r) => {
+          const idsText =
+            Array.isArray(r.cat_ids_clean) && r.cat_ids_clean.length
+              ? r.cat_ids_clean.join(", ")
+              : r.cat_ids_raw || "—";
+          return `
+            <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
+              <div>
+                <div>
+                  <strong>${esc(r.medal_key)}</strong>
+                  <span class="badge">${esc(formatStatus(r.status))}</span>
+                  <span class="badge badge-aqua">${esc(r.points ?? r.qty ?? 0)} очк.</span>
+                </div>
+                <div class="muted" style="font-size:13px;">
+                  Тип: ${esc(r.activity_type)} · ID: <span class="mono">${esc(idsText)}</span>
+                </div>
+              </div>
+              <div class="queue-actions">
+                ${
+                  r.review_state !== "verified" && r.status === "active"
+                    ? `<button type="button" class="btn btn-ghost btn-sm m-verify" data-id="${esc(r.id)}">Подтвердить</button>`
+                    : ""
+                }
+                ${
+                  r.status === "active"
+                    ? `<button type="button" class="btn btn-ghost btn-sm m-void" data-id="${esc(r.id)}">Аннулировать</button>`
+                    : ""
+                }
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      listEl.querySelectorAll(".m-verify").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(btn.dataset.id)}`, {
+              method: "PATCH",
+              body: { review_state: "verified" },
+            });
+            showNotice("Запись подтверждена.", "is-ok");
+            await renderCurrent();
+          } catch (err) {
+            showNotice(err.message || "Ошибка подтверждения.", "is-bad");
+            btn.disabled = false;
+          }
+        });
+      });
+
+      listEl.querySelectorAll(".m-void").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            const logId = btn.dataset.id;
+            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(logId)}`, {
+              method: "PATCH",
+              body: { status: "voided" },
+            });
+            await voidUniqueMedalItemsByLog(logId);
+            showNotice("Запись аннулирована, связанные уникальные ID освобождены.", "is-warn");
+            await renderCurrent();
+          } catch (err) {
+            showNotice(err.message || "Ошибка аннулирования.", "is-bad");
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    async function renderCurrent() {
+      if (medalsSubtab === "requests") {
+        await renderMedalRequestsQueue({
+          container: listEl,
+          reviewerLabel,
+          onNotice: showNotice,
+          onAfterAction: renderCurrent,
+        });
+      } else {
+        await renderActivityLog();
+      }
+    }
+
+    subtabsEl.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        medalsSubtab = btn.dataset.msub;
+        subtabsEl.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+        await renderCurrent();
+      });
+    });
+
+    await resolveReviewer();
+    await renderCurrent();
   </script>
 </body>
 </html>
