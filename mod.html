@@ -967,7 +967,8 @@
         const isProfiles = activeTab === "profiles";
         subtabsEl.style.display = isBoards ? "flex" : "none";
         profilesSubtabsEl.style.display = isProfiles ? "flex" : "none";
-        filtersEl.style.display = isProfiles || (isBoards && boardsSubtab !== "builder") ? (isBoards && boardsSubtab !== "builder" ? "grid" : "none") : "grid";
+        const hideFilters = isProfiles || (isBoards && boardsSubtab === "builder");
+        filtersEl.style.display = hideFilters ? "none" : "grid";
         if (isBoards && boardsSubtab !== "builder") {
           filtersEl.style.gridTemplateColumns = "1fr";
           statusEl.closest("div").style.display = "none";
