@@ -89,13 +89,13 @@ async function refreshUserSnapshot(user) {
     }
 
     const prev = getSession() || {};
-    const merged = { ...prev, ...fresh };
-    localStorage.setItem("sea_tribe_session_v1", JSON.stringify(merged));
+    localStorage.setItem("sea_tribe_session_v1", JSON.stringify({ ...prev, ...fresh }));
 
     let wallet = null;
-    const skipWallet = (() => {
-      try { return sessionStorage.getItem(WALLET_MISSING_KEY) === "1"; } catch { return false; }
-    })();
+    let skipWallet = false;
+    try {
+      skipWallet = sessionStorage.getItem(WALLET_MISSING_KEY) === "1";
+    } catch {}
 
     if (!skipWallet && fresh.id) {
       try {
@@ -106,14 +106,16 @@ async function refreshUserSnapshot(user) {
       } catch (err) {
         const msg = String(err?.message || "");
         if (msg.includes("404") || msg.includes("не готов") || msg.includes("PGRST205")) {
-          try { sessionStorage.setItem(WALLET_MISSING_KEY, "1"); } catch {}
+          try {
+            sessionStorage.setItem(WALLET_MISSING_KEY, "1");
+          } catch {}
         }
       }
     }
 
     const pearlsEl = document.getElementById("balanceValue");
     if (pearlsEl) {
-      pearlsEl.textContent = String(wallet ? wallet.available_pearls : (fresh.pearls ?? 0));
+      pearlsEl.textContent = String(wallet ? wallet.available_pearls : fresh.pearls ?? 0);
     }
     const pendingEl = document.getElementById("pendingPearlsValue");
     if (pendingEl && wallet) {
@@ -134,10 +136,8 @@ export function renderChrome(activePage = "index.html") {
   if (header) {
     if (!user || user.is_banned) {
       header.innerHTML = `
-        <div class="masthead">
-          <div>
-            <div class="brand-title"><a href="./index.html">Морское племя</a></div>
-          </div>
+        <div class="masthead masthead--guest">
+          <div class="brand-title"><a href="./index.html">Морское племя</a></div>
           <div class="nav-controls">
             <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
               ${themeOptionsHtml(currentTheme)}
@@ -146,15 +146,14 @@ export function renderChrome(activePage = "index.html") {
         </div>
       `;
     } else {
-      const navHtml = NAV_ITEMS
-        .filter((item) => {
-          if (item.staffOnly && !isStaff(user)) return false;
-          if (item.cmsOnly && !canEditCms(user)) return false;
-          return true;
-        })
+      const navHtml = NAV_ITEMS.filter((item) => {
+        if (item.staffOnly && !isStaff(user)) return false;
+        if (item.cmsOnly && !canEditCms(user)) return false;
+        return true;
+      })
         .map((item) => {
-          const activeClass = item.page === activePage ? "is-active" : "";
-          return `<a class="nav-link ${activeClass}" href="${item.href}">${item.label}</a>`;
+          const activeClass = item.page === activePage ? " is-active" : "";
+          return `<a class="nav-link${activeClass}" href="${item.href}">${item.label}</a>`;
         })
         .join("");
 
@@ -162,22 +161,24 @@ export function renderChrome(activePage = "index.html") {
 
       header.innerHTML = `
         <div class="masthead">
-          <div>
+          <div class="masthead-top">
             <div class="brand-title"><a href="./index.html">Морское племя</a></div>
+            <nav class="site-nav" aria-label="Навигация портала">
+              ${navHtml}
+            </nav>
           </div>
-          <nav class="site-nav" aria-label="Навигация портала">
-            ${navHtml}
-          </nav>
-          <div class="nav-controls">
-            <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
-              ${themeOptionsHtml(currentTheme)}
-            </select>
-            <span class="session-chip">
-              <strong>${escapeHtml(user.nickname || "Участник")}</strong>
-              <span class="muted mono">#${escapeHtml(user.catwar_id || "—")}</span>
-              <span class="role-pill">${escapeHtml(roleLabel)}</span>
-            </span>
-            <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Выйти</button>
+          <div class="masthead-sub">
+            <div class="nav-controls">
+              <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
+                ${themeOptionsHtml(currentTheme)}
+              </select>
+              <span class="session-chip">
+                <strong>${escapeHtml(user.nickname || "Участник")}</strong>
+                <span class="muted mono">#${escapeHtml(user.catwar_id || "—")}</span>
+                <span class="role-pill">${escapeHtml(roleLabel)}</span>
+              </span>
+              <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Выйти</button>
+            </div>
           </div>
         </div>
       `;
