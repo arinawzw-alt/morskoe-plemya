@@ -17,8 +17,8 @@ const ROLE_LABELS = {
 const THEMES = [
   { id: "day", label: "День · Пастель и персик" },
   { id: "night", label: "Ночь · Глубокий риф" },
-  { id: "lagoon", label: "Лагуна · Бирюза и песок" },
-  { id: "dusk", label: "Сумерки · Сирень и волна" },
+  { id: "pearl", label: "Жемчуг · Перламутр и лёд" },
+  { id: "jellyfish", label: "Медузы · Неоновая бездна" },
 ];
 
 const NAV_ITEMS = [
@@ -40,8 +40,9 @@ function escapeHtml(value) {
 }
 
 function themeOptionsHtml(currentTheme) {
+  const valid = THEMES.some((t) => t.id === currentTheme) ? currentTheme : "day";
   return THEMES.map(
-    (t) => `<option value="${t.id}" ${t.id === currentTheme ? "selected" : ""}>${t.label}</option>`
+    (t) => `<option value="${t.id}" ${t.id === valid ? "selected" : ""}>${t.label}</option>`
   ).join("");
 }
 
@@ -126,7 +127,8 @@ async function refreshUserSnapshot(user) {
 }
 
 export function renderChrome(activePage = "index.html") {
-  const currentTheme = getTheme();
+  const rawTheme = getTheme();
+  const currentTheme = THEMES.some((t) => t.id === rawTheme) ? rawTheme : "day";
   setTheme(currentTheme);
 
   const user = getSession();
@@ -137,7 +139,10 @@ export function renderChrome(activePage = "index.html") {
     if (!user || user.is_banned) {
       header.innerHTML = `
         <div class="masthead masthead--guest">
-          <div class="brand-title"><a href="./index.html">Морское племя</a></div>
+          <div>
+            <div class="brand-kicker">Портал клана</div>
+            <div class="brand-title"><a href="./index.html">Морское племя</a></div>
+          </div>
           <div class="nav-controls">
             <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
               ${themeOptionsHtml(currentTheme)}
@@ -152,8 +157,10 @@ export function renderChrome(activePage = "index.html") {
         return true;
       })
         .map((item) => {
-          const activeClass = item.page === activePage ? " is-active" : "";
-          return `<a class="nav-link${activeClass}" href="${item.href}">${item.label}</a>`;
+          const classes = ["nav-pill"];
+          if (item.page === activePage) classes.push("is-active");
+          if (item.staffOnly || item.cmsOnly) classes.push("is-staff");
+          return `<a class="${classes.join(" ")}" href="${item.href}">${item.label}</a>`;
         })
         .join("");
 
@@ -161,22 +168,25 @@ export function renderChrome(activePage = "index.html") {
 
       header.innerHTML = `
         <div class="masthead">
-          <div class="masthead-top">
-            <div class="brand-title"><a href="./index.html">Морское племя</a></div>
-            <nav class="site-nav" aria-label="Навигация портала">
+          <div class="masthead-bar">
+            <div>
+              <div class="brand-kicker">Портал клана</div>
+              <div class="brand-title"><a href="./index.html">Морское племя</a></div>
+            </div>
+            <nav class="nav-pills" aria-label="Навигация портала">
               ${navHtml}
             </nav>
           </div>
-          <div class="masthead-sub">
+          <div class="masthead-meta">
             <div class="nav-controls">
               <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
                 ${themeOptionsHtml(currentTheme)}
               </select>
-              <span class="session-chip">
+              <div class="nav-user">
                 <strong>${escapeHtml(user.nickname || "Участник")}</strong>
                 <span class="muted mono">#${escapeHtml(user.catwar_id || "—")}</span>
                 <span class="role-pill">${escapeHtml(roleLabel)}</span>
-              </span>
+              </div>
               <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Выйти</button>
             </div>
           </div>
@@ -202,9 +212,9 @@ export function renderChrome(activePage = "index.html") {
 
   if (footer) {
     footer.innerHTML = `
-      <div class="footer-inner">
-        <span class="muted mono">ОКЕАН ПОМОГИ · создано Лавиной</span>
-        <span class="muted mono">Морское племя · 2026</span>
+      <div class="colophon">
+        <span>ОКЕАН ПОМОГИ · создано Лавиной</span>
+        <span>Морское племя · 2026</span>
       </div>
     `;
   }
