@@ -139,10 +139,7 @@ export function renderChrome(activePage = "index.html") {
     if (!user || user.is_banned) {
       header.innerHTML = `
         <div class="masthead masthead--guest">
-          <div>
-            <div class="brand-kicker">Портал клана</div>
-            <div class="brand-title"><a href="./index.html">Морское племя</a></div>
-          </div>
+          <div class="brand-title"><a href="./index.html">Морское племя</a></div>
           <div class="nav-controls">
             <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
               ${themeOptionsHtml(currentTheme)}
@@ -169,10 +166,7 @@ export function renderChrome(activePage = "index.html") {
       header.innerHTML = `
         <div class="masthead">
           <div class="masthead-bar">
-            <div>
-              <div class="brand-kicker">Портал клана</div>
-              <div class="brand-title"><a href="./index.html">Морское племя</a></div>
-            </div>
+            <div class="brand-title"><a href="./index.html">Морское племя</a></div>
             <nav class="nav-pills" aria-label="Навигация портала">
               ${navHtml}
             </nav>
