@@ -766,6 +766,7 @@
       const avatarImg = document.getElementById("profile-avatar");
       const avatarPlaceholder = document.getElementById("avatar-placeholder");
       const avatarFileBadge = document.getElementById("avatar-file-name");
+      const avatarStatusEl = document.getElementById("avatar-status");
       const reviewStatus = String(profile.profile_review_status || "").toLowerCase();
       const isPendingAvatar = reviewStatus === "pending" && Boolean(profile.pending_avatar_url);
 
@@ -780,13 +781,13 @@
       }
 
       if (avatarFileBadge) {
-        if (selectedFileName) {
-          avatarFileBadge.textContent = selectedFileName;
-        } else if (isPendingAvatar) {
-          avatarFileBadge.textContent = "Аватарка загружена и ждёт проверки.";
-        } else {
-          avatarFileBadge.textContent = "Файл не выбран";
-        }
+        avatarFileBadge.textContent = selectedFileName || "Файл не выбран";
+      }
+
+      if (avatarStatusEl) {
+        avatarStatusEl.textContent = isPendingAvatar
+          ? "Аватарка загружена и ждёт проверки."
+          : "";
       }
 
       if (syncInputs) {
@@ -858,7 +859,6 @@
           setSession(profile);
           avatarFileInput.value = "";
           applyProfileToDom(profile, { syncInputs: false });
-          statusEl.textContent = "Запрос на смену аватарки отправлен.";
         } catch (err) {
           statusEl.textContent = `Ошибка: ${err.message}`;
         } finally {
