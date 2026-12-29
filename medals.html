@@ -71,7 +71,11 @@
       gap: 10px 14px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border-radius: 18px;
+      background: var(--surface-soft, #f7f2f5);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
     }
     .tabs {
       display: flex;
@@ -83,7 +87,9 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+      padding: 0 2px 14px;
       margin-bottom: 16px;
+      border-bottom: 1px dashed var(--border, rgba(90, 75, 95, 0.16));
     }
     .section-tab-btn {
       padding: 6px 12px;
@@ -605,7 +611,6 @@
             </div>
           </div>
         </div>
-        </div>
 
         <div class="catalog-toolbar">
           <div class="tabs" id="category-tabs">
@@ -652,7 +657,7 @@
           <div style="min-width:0;">
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
               <strong id="hero-title">Выберите медаль</strong>
-              <span class="status-chip" id="hero-badge" style="margin-top:0;" class="status-chip">—</span>
+              <span class="status-chip" id="hero-badge" style="margin-top:0;">—</span>
             </div>
             <div class="medal-meta" id="hero-meta"></div>
             <p class="muted" id="hero-desc" style="margin:6px 0 0;font-size:13px;"></p>
@@ -735,7 +740,7 @@
 
     const user = requireAuth();
     if (user) {
-      renderChrome("medals.html");
+      try { renderChrome("medals.html"); } catch (e) { console.error("renderChrome error:", e); }
       initMedals(user);
     }
 
@@ -903,8 +908,6 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
         catalog = Array.isArray(medalsRows) ? medalsRows : [];
         for (const r of progRows || []) {
           progressMap.set(String(r.medal_key), Number(r.total_points || 0));
-        }
-        
         }
       } catch (err) {
         catalogError = err?.message || String(err);
