@@ -6,6 +6,51 @@
   <title>Морское племя — Главная</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./css/theme.css" />
+  <style>
+    .schedule-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+    .schedule-table {
+      width: 100%;
+      min-width: 780px;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      line-height: 1.3;
+    }
+    .schedule-table th,
+    .schedule-table td {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      text-align: center;
+      vertical-align: middle;
+    }
+    .schedule-table thead th {
+      background: var(--surface-strong);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .schedule-table td.time-col {
+      background: var(--surface-strong);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .schedule-table td.time-col small {
+      display: block;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+    .schedule-table th.is-today {
+      background: color-mix(in srgb, var(--accent) 26%, var(--surface-strong));
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+    .schedule-table td.is-today {
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+  </style>
 </head>
 <body>
   <div class="thread-rail"></div>
@@ -15,7 +60,6 @@
       <section class="surface-card">
         <div class="sheet-head">
           <h1>Морское племя</h1>
-          <span class="badge badge-aqua">Портал</span>
         </div>
         <p class="quote-wave">«Мы рождены там, где небо сливается с бескрайней водой, а шум прибоя заменяет нам колыбельную.»</p>
         <div class="art-showcase" style="min-height:220px;">
@@ -48,13 +92,182 @@
       <section class="surface-card" id="member-schedule-sheet" style="display:none;">
         <div class="sheet-head">
           <h2>Расписание племени</h2>
-          <a class="btn btn-aqua btn-sm" href="./profile.html">В профиль →</a>
         </div>
-        <div class="schedule-grid">
-          <div class="day-pebble"><strong>Понедельник</strong><div class="muted mono" style="font-size:12px;">Дозор берега · вечер</div></div>
-          <div class="day-pebble"><strong>Среда</strong><div class="muted mono" style="font-size:12px;">Сбор у рифа · проверка отчётов</div></div>
-          <div class="day-pebble"><strong>Пятница</strong><div class="muted mono" style="font-size:12px;">Обмен жемчужин · лавка досок</div></div>
-          <div class="day-pebble"><strong>Воскресенье</strong><div class="muted mono" style="font-size:12px;">Совет племени · внеплановые события</div></div>
+        <div class="schedule-wrap">
+          <table class="schedule-table" id="tribe-schedule-table">
+            <thead>
+              <tr>
+                <th>🌊</th>
+                <th>Понедельник</th>
+                <th>Вторник</th>
+                <th>Среда</th>
+                <th>Четверг</th>
+                <th>Пятница</th>
+                <th>Суббота</th>
+                <th>Воскресенье</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="time-col">7:20</td>
+                <td>Гнёзда</td>
+                <td>Гнёзда</td>
+                <td>Гнёзда</td>
+                <td>Гнёзда</td>
+                <td>Гнёзда</td>
+                <td>Гнёзда</td>
+                <td>Гнёзда</td>
+              </tr>
+              <tr>
+                <td class="time-col">11:00</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>Беатрис</td>
+                <td>Беатрис</td>
+              </tr>
+              <tr>
+                <td class="time-col">11:50</td>
+                <td>Веточник</td>
+                <td>Веточник</td>
+                <td>Веточник</td>
+                <td>Веточник</td>
+                <td>Веточник</td>
+                <td>Веточник</td>
+                <td>Веточник</td>
+              </tr>
+              <tr>
+                <td class="time-col" rowspan="2">13:00</td>
+                <td>Уроки по запросу</td>
+                <td>Уроки по запросу</td>
+                <td>Уроки по запросу</td>
+                <td>Уроки по запросу</td>
+                <td>Уроки по запросу</td>
+                <td rowspan="2">Охота</td>
+                <td rowspan="2">Уроки по запросу</td>
+              </tr>
+              <tr>
+                <td>Игры</td>
+                <td>Лекция</td>
+                <td>Игры</td>
+                <td>Лекция</td>
+                <td>Игры</td>
+              </tr>
+              <tr>
+                <td class="time-col">14:00</td>
+                <td>Охота</td>
+                <td>Мышник</td>
+                <td>Легенды</td>
+                <td>Утиный поход</td>
+                <td>Обход ДВ</td>
+                <td>Активный бой</td>
+                <td>Мышник</td>
+              </tr>
+              <tr>
+                <td class="time-col">15:00</td>
+                <td>Паутинник</td>
+                <td>Паутинник</td>
+                <td>Паутинник</td>
+                <td>Паутинник</td>
+                <td>Паутинник</td>
+                <td>Паутинник</td>
+                <td>Паутинник</td>
+              </tr>
+              <tr>
+                <td class="time-col">16:15</td>
+                <td>Травник</td>
+                <td>Травник</td>
+                <td>Травник</td>
+                <td>Травник</td>
+                <td>Травник</td>
+                <td>Травник</td>
+                <td>Травник</td>
+              </tr>
+              <tr>
+                <td class="time-col">16:50</td>
+                <td>Мховник</td>
+                <td>Мховник</td>
+                <td>Мховник</td>
+                <td>Мховник</td>
+                <td>Мховник</td>
+                <td>Мховник</td>
+                <td>Мховник</td>
+              </tr>
+              <tr>
+                <td class="time-col">17:10</td>
+                <td>Сектора</td>
+                <td>Сектора</td>
+                <td>Сектора</td>
+                <td>Сектора</td>
+                <td>Сектора</td>
+                <td>Сектора</td>
+                <td>Сектора</td>
+              </tr>
+              <tr>
+                <td class="time-col">17:30–19:00<small>Племенные дела</small></td>
+                <td></td>
+                <td>Посвящение в ученики</td>
+                <td>ОБК<br/>Посвящение в молодые воины</td>
+                <td>Посвящение в ученики</td>
+                <td></td>
+                <td>ОБК<br/>Посвящение в молодые воины</td>
+                <td>Посвящение в ученики<br/><em>Иные мероприятия</em></td>
+              </tr>
+              <tr>
+                <td class="time-col" rowspan="2">19:00</td>
+                <td>Урок исследователей</td>
+                <td>Урок собирателей</td>
+                <td>Урок исследователей</td>
+                <td>Урок собирателей</td>
+                <td rowspan="2">Уроки всех команд</td>
+                <td rowspan="2">Рейды</td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>Урок надежд</td>
+                <td>Урок стражей</td>
+                <td>Урок надежд</td>
+                <td>Урок стражей</td>
+                <td></td>
+              </tr>
+              <tr>
+                <td class="time-col">19:15</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>Поход к Волку</td>
+              </tr>
+              <tr>
+                <td class="time-col" rowspan="2">20:00</td>
+                <td>Активный бой</td>
+                <td rowspan="2">Лекция</td>
+                <td>Активный бой</td>
+                <td rowspan="2">Лекция</td>
+                <td rowspan="2">Мышник</td>
+                <td rowspan="2">Догонялки</td>
+                <td rowspan="2">Легенды</td>
+              </tr>
+              <tr>
+                <td>Игры</td>
+                <td>Игры</td>
+              </tr>
+              <tr>
+                <td class="time-col">21:00</td>
+                <td>Охота</td>
+                <td>Нейтральный патруль</td>
+                <td>Охота</td>
+                <td>Нейтральный патруль</td>
+                <td>Утиный поход</td>
+                <td>Беатрис</td>
+                <td>Беатрис</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
     </main>
@@ -66,11 +279,45 @@
     import { sbRpc } from "./js/db.js";
     import { renderChrome } from "./js/guard.js";
 
+    function highlightTodayColumn() {
+      const table = document.getElementById("tribe-schedule-table");
+      if (!table) return;
+      // getDay(): 0 = Вс, 1 = Пн ... 6 = Сб -> столбец 1 = Пн ... 7 = Вс
+      const jsDay = new Date().getDay();
+      const targetCol = jsDay === 0 ? 7 : jsDay;
+
+      const occupied = [];
+      for (const row of table.rows) {
+        let col = 0;
+        const rowIndex = row.rowIndex;
+        occupied[rowIndex] = occupied[rowIndex] || [];
+
+        for (const cell of row.cells) {
+          while (occupied[rowIndex][col]) col++;
+          const colSpan = cell.colSpan || 1;
+          const rowSpan = cell.rowSpan || 1;
+
+          for (let r = 0; r < rowSpan; r++) {
+            occupied[rowIndex + r] = occupied[rowIndex + r] || [];
+            for (let c = 0; c < colSpan; c++) {
+              occupied[rowIndex + r][col + c] = true;
+            }
+          }
+
+          if (targetCol >= col && targetCol < col + colSpan) {
+            cell.classList.add("is-today");
+          }
+          col += colSpan;
+        }
+      }
+    }
+
     renderChrome("index.html");
     const session = getSession();
     if (session && !session.is_banned) {
       document.getElementById("guest-auth-sheet").style.display = "none";
       document.getElementById("member-schedule-sheet").style.display = "block";
+      highlightTodayColumn();
     }
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {
