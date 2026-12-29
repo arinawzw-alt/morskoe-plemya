@@ -702,12 +702,20 @@
       };
 
       const renderProfiles = async () => {
-        const rows = await sbRest(
-          "profiles?profile_review_status=in.(pending,rejected)&select=id,catwar_id,nickname,pending_nickname,quote,pending_quote,avatar_url,pending_avatar_url,profile_review_status&order=nickname.asc"
-        ).catch(() => []);
-        const items = (Array.isArray(rows) ? rows : []).filter((r) =>
-          matchesFilter(r.profile_review_status, `${r.nickname} ${r.pending_nickname} ${r.catwar_id}`)
-        );
+        let rows = [];
+        try {
+          rows = await sbRest(
+            "profiles?or=(profile_review_status.in.(pending,rejected),pending_nickname.not.is.null,pending_quote.not.is.null,pending_avatar_url.not.is.null)&select=id,catwar_id,nickname,pending_nickname,quote,pending_quote,avatar_url,pending_avatar_url,profile_review_status&order=nickname.asc"
+          );
+        } catch (err) {
+          showNotice(`Ошибка загрузки профилей: ${err.message}`, "is-bad");
+          listEl.innerHTML = `<div class="muted mono">Не удалось загрузить запросы профилей.</div>`;
+          return;
+        }
+        const items = (Array.isArray(rows) ? rows : []).filter((r) => {
+          const st = r.profile_review_status || "pending";
+          return matchesFilter(st, `${r.nickname} ${r.pending_nickname} ${r.catwar_id}`);
+        });
         if (!items.length) {
           listEl.innerHTML = `<div class="muted mono">Запросов на изменение профилей нет.</div>`;
           return;
@@ -715,10 +723,10 @@
         listEl.innerHTML = items.map((r) => `
           <article class="queue-item">
             <div class="queue-meta">
-              <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r.profile_review_status))}</span></div>
+              <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r.profile_review_status || "pending"))}</span></div>
               ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
               ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
-              ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новый портрет" /></div></div>` : ""}
+              ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новая аватарка" /></div></div>` : ""}
             </div>
             <div class="queue-actions">
               <button type="button" class="btn btn-aqua btn-sm pr-approve" data-id="${esc(r.id)}" data-nick="${esc(r.pending_nickname || r.nickname)}" data-quote="${esc(r.pending_quote || r.quote || "")}" data-avatar="${esc(r.pending_avatar_url || r.avatar_url || "")}">Одобрить</button>
