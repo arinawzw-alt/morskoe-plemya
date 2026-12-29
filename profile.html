@@ -8,6 +8,94 @@
   <link rel="stylesheet" href="./css/theme.css?v=8" />
   <script src="./js/status-boards.js?v=6"></script>
   <style>
+    .profile-hero-grid {
+      display: grid;
+      grid-template-columns: 204px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .profile-side {
+      display: grid;
+      gap: 9px;
+    }
+    .profile-main {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+    .profile-metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+    .profile-metric {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+    .profile-metric-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+    .profile-metric-value {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .profile-metric-value a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+    .profile-metric-value a:hover {
+      border-bottom-color: var(--accent);
+    }
+    .profile-field-card {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 8px;
+    }
+    .profile-field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .profile-field-head label {
+      margin: 0;
+      font-size: 0.78rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    .profile-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .profile-row--top {
+      align-items: flex-start;
+    }
+    .profile-row input,
+    .profile-row textarea {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .profile-row .btn {
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
     .boards-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -151,9 +239,12 @@
     .title-link { color: inherit; text-decoration: none; }
     .title-link:hover { text-decoration: underline; }
     @media (max-width: 820px) {
+      .profile-hero-grid { grid-template-columns: 1fr; }
       .boards-grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 640px) { .profile-row { flex-wrap: wrap; } }
+    @media (max-width: 640px) {
+      .profile-row { flex-wrap: wrap; }
+    }
   </style>
 </head>
 <body>
@@ -173,8 +264,8 @@
           </div>
         </div>
 
-        <div class="grid-2" style="grid-template-columns: 200px minmax(0,1fr); align-items:start;">
-          <div style="display:grid;gap:9px;">
+        <div class="profile-hero-grid">
+          <div class="profile-side">
             <div class="art-slot" style="aspect-ratio:2/3;">
               <img id="profile-avatar" alt="Аватарка участника" style="display:none;" />
               <span id="avatar-placeholder">Аватарка (2:3)<br/>Место под арт</span>
@@ -188,45 +279,57 @@
             <div class="status-note" id="avatar-status"></div>
           </div>
 
-          <div style="display:grid;gap:12px;">
-            <div class="day-pebble" style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;">
-              <span><strong>CATWAR ID:</strong> <span id="p-cwid">—</span></span>
-              <span><strong>ЖЕМЧУЖИНЫ:</strong> <span id="p-pearls">0</span> <span class="wallet-pending" id="pendingPearlsValue"></span></span>
-              <span id="p-vk-summary" style="display:none;"></span>
+          <div class="profile-main">
+            <div class="profile-metrics-bar">
+              <div class="profile-metric">
+                <span class="profile-metric-label">CatWar ID</span>
+                <span class="profile-metric-value mono" id="p-cwid">—</span>
+              </div>
+              <div class="profile-metric">
+                <span class="profile-metric-label">Жемчужины</span>
+                <span class="profile-metric-value">
+                  <span id="p-pearls">0</span>
+                  <span class="wallet-pending" id="pendingPearlsValue"></span>
+                </span>
+              </div>
+              <div class="profile-metric" id="p-vk-metric" style="display:none;">
+                <span class="profile-metric-label">VK</span>
+                <span class="profile-metric-value" id="p-vk-summary"></span>
+              </div>
             </div>
 
-            <div class="day-pebble" style="display:grid;gap:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <label for="profile-name" style="margin:0;">Имя</label>
+            <div class="profile-field-card">
+              <div class="profile-field-head">
+                <label for="profile-name">Имя</label>
                 <span class="status-note" id="name-status"></span>
               </div>
-              <div class="profile-row" style="display:flex;gap:10px;align-items:center;">
-                <input id="profile-name" type="text" autocomplete="off" maxlength="60" placeholder="Новое имя" style="flex:1 1 auto;" />
-                <button type="button" class="btn btn-aqua" id="send-name-btn" style="white-space:nowrap;">Запросить смену</button>
+              <div class="profile-row">
+                <input id="profile-name" type="text" autocomplete="off" maxlength="60" placeholder="Новое имя" />
+                <button type="button" class="btn btn-aqua" id="send-name-btn">Запросить смену</button>
               </div>
             </div>
 
-            <div class="day-pebble" style="display:grid;gap:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <label for="profile-quote-pending" style="margin:0;">Цитата</label>
+            <div class="profile-field-card">
+              <div class="profile-field-head">
+                <label for="profile-quote-pending">Цитата</label>
                 <span class="role-pill" id="p-quote-status">УТВЕРЖДЕНА</span>
               </div>
               <blockquote class="quote-wave" id="p-quote-approved" style="margin:0;">«Соль, жемчуг и тихий прибой.»</blockquote>
-              <div class="profile-row" style="display:flex;gap:10px;align-items:flex-start;">
-                <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Новая цитата..." style="flex:1 1 auto;"></textarea>
-                <button type="button" class="btn btn-aqua" id="send-quote-btn" style="white-space:nowrap;">Запросить смену</button>
+              <div class="profile-row profile-row--top">
+                <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Новая цитата..."></textarea>
+                <button type="button" class="btn btn-aqua" id="send-quote-btn">Запросить смену</button>
               </div>
               <div class="status-note" id="quote-status-msg"></div>
             </div>
 
-            <div class="day-pebble" style="display:grid;gap:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <label for="profile-vk" style="margin:0;">ВКонтакте</label>
+            <div class="profile-field-card">
+              <div class="profile-field-head">
+                <label for="profile-vk">VK</label>
                 <span class="status-note" id="vk-status"></span>
               </div>
-              <div class="profile-row" style="display:flex;gap:10px;align-items:center;">
-                <input id="profile-vk" type="text" autocomplete="off" placeholder="https://vk.com/id123 или ник" style="flex:1 1 auto;" />
-                <button type="button" class="btn btn-primary" id="save-vk-btn" style="white-space:nowrap;">Сохранить</button>
+              <div class="profile-row">
+                <input id="profile-vk" type="text" autocomplete="off" placeholder="https://vk.com/id123 или ник" />
+                <button type="button" class="btn btn-primary" id="save-vk-btn">Сохранить</button>
               </div>
             </div>
           </div>
@@ -617,11 +720,16 @@
     }
 
     function renderVkSummary(vkUrl) {
+      const metricEl = document.getElementById("p-vk-metric");
       const el = document.getElementById("p-vk-summary");
       const clean = normalizeVkUrl(vkUrl);
-      if (!clean) { el.style.display = "none"; el.innerHTML = ""; return; }
-      el.style.display = "";
-      el.innerHTML = `<strong>ВК:</strong> <a href="${esc(clean)}" target="_blank" rel="noopener noreferrer">ВК</a>`;
+      if (!clean) {
+        if (metricEl) metricEl.style.display = "none";
+        el.innerHTML = "";
+        return;
+      }
+      if (metricEl) metricEl.style.display = "";
+      el.innerHTML = `<a href="${esc(clean)}" target="_blank" rel="noopener noreferrer">VK</a>`;
     }
 
     function applyProfileToDom(profile, { syncInputs = true } = {}) {
@@ -643,9 +751,9 @@
 
       const cwidEl = document.getElementById("p-cwid");
       if (cwUrl) {
-        cwidEl.innerHTML = `<a href="${esc(cwUrl)}" target="_blank" rel="noopener noreferrer">#${esc(profile.catwar_id)}</a>`;
+        cwidEl.innerHTML = `<a href="${esc(cwUrl)}" target="_blank" rel="noopener noreferrer">${esc(profile.catwar_id)}</a>`;
       } else {
-        cwidEl.textContent = profile.catwar_id ? `#${profile.catwar_id}` : "—";
+        cwidEl.textContent = profile.catwar_id ? `${profile.catwar_id}` : "—";
       }
 
       document.getElementById("p-pearls").textContent = String(profile.pearls ?? 0);
@@ -694,25 +802,61 @@
 
       await loadIssuedBoards(profile);
 
+      const avatarFileInput = document.getElementById("avatar-file");
+      document.getElementById("choose-avatar-btn").addEventListener("click", () => avatarFileInput.click());
+      avatarFileInput.addEventListener("change", () => {
+        const file = avatarFileInput.files?.[0];
+        document.getElementById("avatar-file-name").textContent = file ? file.name : "Файл не выбран";
+      });
+
+      document.getElementById("send-avatar-btn").addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        const statusEl = document.getElementById("avatar-status");
+        const file = avatarFileInput.files?.[0];
+        if (!file) {
+          statusEl.textContent = "Сначала выбери файл.";
+          return;
+        }
+        btn.disabled = true;
+        statusEl.textContent = "Загружаем…";
+        try {
+          const uploadedUrl = await uploadAvatarFile(profile.catwar_id || profile.id, file);
+          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
+            method: "PATCH",
+            body: {
+              pending_avatar_url: uploadedUrl,
+              profile_review_status: "pending",
+            },
+          });
+          profile.pending_avatar_url = uploadedUrl;
+          applyProfileToDom(profile, { syncInputs: false });
+          statusEl.textContent = "Запрос на смену аватарки отправлен.";
+        } catch (err) {
+          statusEl.textContent = `Ошибка: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
       document.getElementById("send-name-btn").addEventListener("click", async (e) => {
         const btn = e.currentTarget;
         const statusEl = document.getElementById("name-status");
         const nextNick = document.getElementById("profile-name").value.trim();
-        if (!nextNick) { statusEl.textContent = "Введите имя."; return; }
+        if (!nextNick) {
+          statusEl.textContent = "Введите имя.";
+          return;
+        }
         btn.disabled = true;
-        statusEl.textContent = "Отправляем запрос…";
+        statusEl.textContent = "Отправляем…";
         try {
           await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
             method: "PATCH",
-            prefer: "return=minimal",
             body: { pending_nickname: nextNick, profile_review_status: "pending" },
           });
           profile.pending_nickname = nextNick;
-          profile.profile_review_status = "pending";
-          setSession(profile);
-          statusEl.textContent = "Запрос отправлен";
+          statusEl.textContent = "Запрос на смену имени отправлен.";
         } catch (err) {
-          statusEl.textContent = err.message;
+          statusEl.textContent = `Ошибка: ${err.message}`;
         } finally {
           btn.disabled = false;
         }
@@ -722,21 +866,22 @@
         const btn = e.currentTarget;
         const statusEl = document.getElementById("quote-status-msg");
         const nextQuote = document.getElementById("profile-quote-pending").value.trim();
-        if (!nextQuote) { statusEl.textContent = "Напишите цитату."; return; }
+        if (!nextQuote) {
+          statusEl.textContent = "Введите цитату.";
+          return;
+        }
         btn.disabled = true;
-        statusEl.textContent = "Отправляем запрос…";
+        statusEl.textContent = "Отправляем…";
         try {
           await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
             method: "PATCH",
-            prefer: "return=minimal",
-            body: { pending_quote: nextQuote, profile_review_status: "pending" },
+            body: { pending_quote: nextQuote, quote_status: "pending", profile_review_status: "pending" },
           });
           profile.pending_quote = nextQuote;
-          profile.profile_review_status = "pending";
-          setSession(profile);
-          statusEl.textContent = "Запрос отправлен";
+          document.getElementById("p-quote-status").textContent = QUOTE_LABELS.pending;
+          statusEl.textContent = "Запрос на смену цитаты отправлен.";
         } catch (err) {
-          statusEl.textContent = err.message;
+          statusEl.textContent = `Ошибка: ${err.message}`;
         } finally {
           btn.disabled = false;
         }
@@ -745,192 +890,152 @@
       document.getElementById("save-vk-btn").addEventListener("click", async (e) => {
         const btn = e.currentTarget;
         const statusEl = document.getElementById("vk-status");
-        const raw = document.getElementById("profile-vk").value.trim();
-        const vkUrl = raw ? normalizeVkUrl(raw) : null;
-        if (raw && !vkUrl) { statusEl.textContent = "Укажи корректную ссылку или ник ВК."; return; }
+        const rawVk = document.getElementById("profile-vk").value.trim();
+        const normalized = rawVk ? normalizeVkUrl(rawVk) : "";
+        if (rawVk && !normalized) {
+          statusEl.textContent = "Укажите корректную ссылку на VK.";
+          return;
+        }
         btn.disabled = true;
         statusEl.textContent = "Сохраняем…";
         try {
           await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
             method: "PATCH",
-            prefer: "return=minimal",
-            body: { vk_url: vkUrl },
+            body: { vk_url: normalized || null },
           });
-          profile.vk_url = vkUrl;
+          profile.vk_url = normalized || "";
           setSession(profile);
-          renderVkSummary(vkUrl);
-          statusEl.textContent = "Сохранено";
+          renderVkSummary(profile.vk_url);
+          statusEl.textContent = "Сохранено.";
         } catch (err) {
-          statusEl.textContent = err.message;
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      const fileInput = document.getElementById("avatar-file");
-      const fileNameEl = document.getElementById("avatar-file-name");
-      const avatarImg = document.getElementById("profile-avatar");
-      const avatarPlaceholder = document.getElementById("avatar-placeholder");
-
-      document.getElementById("choose-avatar-btn").addEventListener("click", () => fileInput.click());
-      fileInput.addEventListener("change", () => {
-        const file = fileInput.files?.[0];
-        if (!file) {
-          fileNameEl.textContent = "Файл не выбран";
-          return;
-        }
-        fileNameEl.textContent = `Выбран: ${file.name}`;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          avatarImg.src = String(ev.target?.result || "");
-          avatarImg.style.display = "block";
-          avatarPlaceholder.style.display = "none";
-        };
-        reader.readAsDataURL(file);
-        document.getElementById("avatar-status").textContent = "Готов к отправке.";
-      });
-
-      document.getElementById("send-avatar-btn").addEventListener("click", async (e) => {
-        const btn = e.currentTarget;
-        const statusEl = document.getElementById("avatar-status");
-        const file = fileInput.files?.[0];
-        if (!file) { statusEl.textContent = "Сначала выберите файл."; return; }
-        btn.disabled = true;
-        try {
-          statusEl.textContent = "Загружаем и отправляем запрос…";
-          const url = await uploadAvatarFile(profile.catwar_id, file);
-          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
-            method: "PATCH",
-            prefer: "return=minimal",
-            body: { pending_avatar_url: url, profile_review_status: "pending" },
-          });
-          profile.pending_avatar_url = url;
-          profile.profile_review_status = "pending";
-          setSession(profile);
-          fileNameEl.textContent = `Загружен: ${file.name}`;
-          statusEl.textContent = "Запрос на аватарку отправлен.";
-        } catch (err) {
-          statusEl.textContent = err.message;
+          statusEl.textContent = `Ошибка: ${err.message}`;
         } finally {
           btn.disabled = false;
         }
       });
 
       const modal = document.getElementById("status-request-modal");
-      const titleEl = document.getElementById("status-modal-title");
-      const backBtn = document.getElementById("back-to-themes-btn");
       const stepThemes = document.getElementById("status-step-themes");
       const stepBuilder = document.getElementById("status-step-builder");
-      const activeThemeLabel = document.getElementById("active-theme-label");
-      const previewText = document.getElementById("req-status-preview");
-      let activeTheme = { title: "Базовая доска", suffix: "" };
+      const backBtn = document.getElementById("back-to-themes-btn");
+      let selectedTheme = { title: "Базовая доска", suffix: "" };
 
-      const showThemesStep = () => {
-        stepThemes.style.display = "block";
-        stepBuilder.style.display = "none";
-        backBtn.style.display = "none";
-        titleEl.textContent = "Выбор доски и стиля";
-      };
-
-      const refreshPreview = async () => {
-        const enabledBoards = getEnabledBoards();
+      const refreshBuilder = async () => {
         syncBoardSectionsState();
-        const sel = readPickerSelection(enabledBoards);
-        previewText.value = buildProfileRequestText(profile.catwar_id, activeTheme.title, enabledBoards);
-        const msg = document.getElementById("status-request-msg");
-        if (!enabledBoards.length) {
-          msg.textContent = "Отметь хотя бы одну доску.";
-          return;
-        }
-        const built = await renderSelectedBoards(sel, enabledBoards, { themeSuffix: activeTheme.suffix });
-        if (built) {
-          const missing = enabledBoards.filter((k) => built[k]?.missingBase);
-          msg.textContent = missing.length ? `Нет базовых PNG: ${missing.join(", ")}.` : "Превью обновлено.";
-        }
+        const enabled = getEnabledBoards();
+        document.getElementById("req-status-preview").value = buildProfileRequestText(
+          profile.catwar_id,
+          selectedTheme.title,
+          enabled
+        );
+        if (!enabled.length) return;
+        const sel = readPickerSelection(enabled);
+        await renderSelectedBoards(sel, enabled, { themeSuffix: selectedTheme.suffix, includeBlob: false });
       };
 
-      const openBuilderWithTheme = async (title, suffix) => {
-        activeTheme = { title, suffix };
-        activeThemeLabel.textContent = `Выбрано: ${title}`;
-        titleEl.textContent = "Сборка запроса на доски";
+      const openBuilderWithTheme = async (theme) => {
+        selectedTheme = theme;
+        document.getElementById("active-theme-label").textContent = `Выбрано: ${theme.title}`;
         stepThemes.style.display = "none";
         stepBuilder.style.display = "block";
         backBtn.style.display = "";
-        await refreshPreview();
+        await refreshBuilder();
       };
 
-      document.getElementById("open-status-modal-btn").addEventListener("click", () => {
-        showThemesStep();
-        modal.classList.add("open");
+      document.getElementById("open-status-modal-btn").addEventListener("click", async () => {
+        stepThemes.style.display = "block";
+        stepBuilder.style.display = "none";
+        backBtn.style.display = "none";
+        modal.classList.add("is-open");
         modal.setAttribute("aria-hidden", "false");
-        loadBoardThemes();
+        await loadBoardThemes();
       });
-      backBtn.addEventListener("click", showThemesStep);
-      document.getElementById("pick-standard-theme-btn").addEventListener("click", () => openBuilderWithTheme("Базовая доска", ""));
+
+      document.getElementById("close-status-modal-btn").addEventListener("click", () => {
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      });
+
+      backBtn.addEventListener("click", () => {
+        stepBuilder.style.display = "none";
+        stepThemes.style.display = "block";
+        backBtn.style.display = "none";
+      });
+
+      document.getElementById("pick-standard-theme-btn").addEventListener("click", () =>
+        openBuilderWithTheme({ title: "Базовая доска", suffix: "" })
+      );
+
       document.getElementById("shop-themes-grid").addEventListener("click", (e) => {
         const btn = e.target.closest(".pick-shop-theme");
         if (!btn) return;
-        openBuilderWithTheme(btn.dataset.title || "Стиль из магазина", btn.dataset.suffix || "");
+        openBuilderWithTheme({
+          title: btn.dataset.title || "Стиль из магазина",
+          suffix: btn.dataset.suffix || "",
+        });
       });
 
-      const closeModal = () => { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); };
-      document.getElementById("close-status-modal-btn").addEventListener("click", closeModal);
-      modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
-      stepBuilder.addEventListener("change", refreshPreview);
+      stepBuilder.addEventListener("change", refreshBuilder);
 
       document.getElementById("copy-status-request-btn").addEventListener("click", async () => {
         const msg = document.getElementById("status-request-msg");
-        try { await navigator.clipboard.writeText(previewText.value); msg.textContent = "Текст запроса скопирован."; }
-        catch { msg.textContent = "Не удалось скопировать текст."; }
+        try {
+          await navigator.clipboard.writeText(document.getElementById("req-status-preview").value);
+          msg.textContent = "Текст скопирован.";
+        } catch {
+          msg.textContent = "Не удалось скопировать.";
+        }
       });
 
       document.getElementById("submit-status-request-btn").addEventListener("click", async (e) => {
         const btn = e.currentTarget;
         const msg = document.getElementById("status-request-msg");
-        const enabledBoards = getEnabledBoards();
-        if (!enabledBoards.length) {
-          msg.textContent = "Выбери хотя бы одну доску перед отправкой.";
+        const enabled = getEnabledBoards();
+        if (!enabled.length) {
+          msg.textContent = "Отметь хотя бы одну доску.";
           return;
         }
-        const selection = readPickerSelection(enabledBoards);
-        const text = buildProfileRequestText(profile.catwar_id, activeTheme.title, enabledBoards);
-        previewText.value = text;
         btn.disabled = true;
-        msg.textContent = "Собираем доски и отправляем запрос…";
-
-        const boardImages = {};
+        msg.textContent = "Отправляем запрос…";
         try {
-          if (window.StatusBoards?.renderAllBoards) {
-            const built = await window.StatusBoards.renderAllBoards(selection, { themeSuffix: activeTheme.suffix, includeBlob: true });
-            for (const k of enabledBoards) {
-              const item = built?.[k];
-              const uploadedUrl = item?.blob ? await uploadBoardBlob(profile.catwar_id, k, item.blob) : null;
-              if (uploadedUrl) {
-                boardImages[k] = uploadedUrl;
-              } else {
-                const dataUrl = canvasToDataUrl(item?.canvas);
-                if (dataUrl) boardImages[k] = dataUrl;
-              }
+          const selection = readPickerSelection(enabled);
+          const boardImages = {};
+          const built = await renderSelectedBoards(selection, enabled, {
+            themeSuffix: selectedTheme.suffix,
+            includeBlob: true,
+          });
+          for (const k of enabled) {
+            const item = built?.[k];
+            const cwid = profile.catwar_id || "0";
+            const uploadedUrl = item?.blob ? await uploadBoardBlob(cwid, k, item.blob) : null;
+            if (uploadedUrl) boardImages[k] = uploadedUrl;
+            else {
+              const dataUrl = canvasToDataUrl(item?.canvas);
+              if (dataUrl) boardImages[k] = dataUrl;
             }
           }
-
-          await sbRest("status_board_requests", {
-            method: "POST",
-            body: {
-              profile_id: profile.id,
-              catwar_id: String(profile.catwar_id || ""),
-              nickname: profile.nickname || "",
-              theme_title: activeTheme.title || "Базовая доска",
-              theme_suffix: activeTheme.suffix || "",
-              selection,
-              request_text: text,
-              board_images: boardImages,
-              status: "pending",
-            },
-          });
-          msg.textContent = "Запрос отправлен.";
+          const payload = {
+            profile_id: profile.id || null,
+            catwar_id: profile.catwar_id || null,
+            nickname: profile.nickname || "Игрок",
+            theme_title: selectedTheme.title,
+            theme_suffix: selectedTheme.suffix,
+            selection,
+            request_text: document.getElementById("req-status-preview").value,
+            board_images: boardImages,
+            status: "pending",
+          };
+          try {
+            await sbRest("status_board_requests", {
+              method: "POST",
+              body: { ...payload, requested_boards: enabled },
+            });
+          } catch {
+            await sbRest("status_board_requests", { method: "POST", body: payload });
+          }
+          msg.textContent = "Запрос отправлен на проверку.";
         } catch (err) {
-          msg.textContent = `Ошибка отправки: ${err.message}`;
+          msg.textContent = `Ошибка: ${err.message}`;
         } finally {
           btn.disabled = false;
         }
