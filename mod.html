@@ -86,6 +86,8 @@
     .board-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
     .board-preview-wrap img, .board-preview-wrap canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 10px; }
     .shop-styles-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    a.id-link { color: inherit; text-decoration: none; }
+    a.id-link:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -150,7 +152,7 @@
               <input id="be-cwid" placeholder="Например, 17115171" />
             </div>
             <div>
-              <label for="be-theme">Выбранный стиль / суффикс</label>
+              <label for="be-theme">Стиль доски</label>
               <input id="be-theme" value="Базовая доска" />
             </div>
           </div>
@@ -249,6 +251,19 @@
       el.style.display = "block";
       el.className = `notice-banner ${kind}`;
       el.textContent = text;
+    }
+
+    function catwarProfileUrl(catwarId) {
+      const cleanId = String(catwarId ?? "").replace(/\D+/g, "");
+      return cleanId ? `https://catwar.su/cat${cleanId}` : "";
+    }
+
+    function renderCatwarId(catwarId) {
+      const href = catwarProfileUrl(catwarId);
+      if (href) {
+        return `<a class="muted mono id-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">#${esc(catwarId)}</a>`;
+      }
+      return `<span class="muted mono">#${esc(catwarId || "—")}</span>`;
     }
 
     function canvasToDataUrl(canvas) {
@@ -529,7 +544,7 @@
           return `
             <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
               <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Участник")}</strong> <span class="muted mono">#${esc(r.catwar_id || "—")}</span> · <span class="badge badge-aqua">+${esc(r.claimed_pearls)} ◈</span> <span class="badge">${esc(r.status)}</span></div>
+                <div><strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge badge-aqua">+${esc(r.claimed_pearls)} ◈</span> <span class="badge">${esc(r.status)}</span></div>
                 <div class="muted" style="font-size:13px;">Сфера: ${esc(r.sphere)}${r.comment ? ` · ${esc(r.comment)}` : ""}</div>
                 ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">Проверил: ${esc(r.reviewed_by)}${r.void_reason ? ` · ${esc(r.void_reason)}` : ""}</div>` : ""}
               </div>
@@ -643,7 +658,7 @@
           return `
             <article class="queue-item">
               <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Игрок")}</strong> <span class="muted mono">#${esc(r.catwar_id || "—")}</span> · <span class="badge">${esc(r.status)}</span> ${boardsBadge}</div>
+                <div><strong>${esc(r.nickname || "Игрок")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(r.status)}</span> ${boardsBadge}</div>
                 <div class="muted" style="font-size:13px;">Стиль: ${esc(r.theme_title || "Базовая доска")}</div>
                 <div class="mono" style="font-size:12px;white-space:pre-wrap;">${esc(r.request_text || "")}</div>
                 ${thumbs ? `<div class="board-thumbs">${thumbs}</div>` : ""}
@@ -687,7 +702,7 @@
         listEl.innerHTML = items.map((r) => `
           <article class="queue-item">
             <div class="queue-meta">
-              <div><strong>${esc(r.nickname)}</strong> <span class="muted mono">#${esc(r.catwar_id)}</span> · <span class="badge">${esc(r.profile_review_status)}</span></div>
+              <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(r.profile_review_status)}</span></div>
               ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
               ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
               ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новый портрет" /></div></div>` : ""}
