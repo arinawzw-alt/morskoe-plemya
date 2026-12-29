@@ -37,6 +37,39 @@
       font-size:12px;
       color:var(--muted);
     }
+    .summary-banner {
+      display:flex;
+      gap:16px;
+      align-items:center;
+      padding:16px 18px;
+      margin-bottom:14px;
+      border-radius:22px;
+      background:var(--surface-soft);
+      border:1px solid var(--border);
+    }
+    .summary-banner-body { flex:1; min-width:0; }
+    .summary-meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px; }
+    .degree-scale {
+      display:grid;
+      grid-template-columns:repeat(3, 1fr);
+      gap:6px;
+      margin-top:8px;
+      font-size:11px;
+    }
+    .degree-step {
+      padding:4px 6px;
+      border-radius:10px;
+      background:var(--surface);
+      border:1px solid var(--border);
+      text-align:center;
+    }
+    .degree-step.is-done {
+      border-color:var(--accent, currentColor);
+      font-weight:600;
+    }
+    @media (max-width: 640px) {
+      .summary-banner { flex-direction:column; align-items:flex-start; }
+    }
   </style>
 </head>
 <body>
@@ -48,6 +81,32 @@
         <div class="sheet-head">
           <h1>Медали племени</h1>
           <span class="badge badge-aqua" id="medals-count">0</span>
+        </div>
+
+        <!-- Шапка со сводной медалью за активное участие в жизни племени -->
+        <div class="summary-banner" id="active-participation-banner">
+          <img
+            class="hero-art"
+            src="./medals/3256.png"
+            alt="За активное участие в жизни племени"
+            loading="lazy"
+            onerror="this.outerHTML='<div class=\\'hero-art art-fallback\\'>3256</div>';"
+          />
+          <div class="summary-banner-body">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <strong>За активное участие в жизни племени</strong>
+                <span class="badge badge-aqua">Сводная • от «Молодого воина»</span>
+              </div>
+              <span class="mono muted" id="summary-medal-status" style="font-size:12px;">0 / 20 баллов</span>
+            </div>
+            <p class="muted" style="margin:6px 0 8px;font-size:13px;">
+              Набрать 20 баллов по сумме медалей (активность, ресурсы, выполнение требований, за заслуги).
+            </p>
+            <div class="scale-track">
+              <div class="scale-fill" id="summary-medal-bar" style="width:0%;"></div>
+            </div>
+          </div>
         </div>
 
         <div class="tabs" id="category-tabs">
@@ -65,7 +124,8 @@
               <span class="badge" id="hero-badge">—</span>
             </div>
             <p class="muted" id="hero-desc" style="margin:6px 0;">Нажмите на карточку медали, чтобы открыть форму отписи или заявки.</p>
-            <div class="scale-track"><div class="scale-fill" id="hero-bar" style="width:0%;"></div></div>
+            <div id="hero-degrees" class="degree-scale" style="display:none;"></div>
+            <div class="scale-track" style="margin-top:8px;"><div class="scale-fill" id="hero-bar" style="width:0%;"></div></div>
             <div class="mono muted" id="hero-progress" style="font-size:12px;">0 / 0</div>
           </div>
         </div>
@@ -127,6 +187,8 @@
     };
 
     const MEDALS_ASSETS_BASE = "./medals";
+    const SUMMARY_SLUG = "active_participation";
+    const SUMMARY_GOAL = 20;
 
     function getMedalIconUrl(medal) {
       if (medal?.icon_url) return String(medal.icon_url);
@@ -150,6 +212,39 @@
           loading="lazy"
           onerror="this.outerHTML='<div class=\\'${cls} art-fallback\\'>Арт</div>';"
         />
+      `;
+    }
+
+    function getDegreeThresholds(medal) {
+      const t = medal?.thresholds || medal?.degrees || null;
+      if (t && (t.III || t.II || t.I)) {
+        return [
+          { label: "III ст.", value: Number(t.III || 0) },
+          { label: "II ст.", value: Number(t.II || 0) },
+          { label: "I ст.", value: Number(t.I || 0) },
+        ];
+      }
+      const goal = Number(medal?.goal || 0);
+      if (medal?.is_stepped && goal > 0) {
+        return [
+          { label: "III ст.", value: Math.round(goal / 3) },
+          { label: "II ст.", value: Math.round((goal * 2) / 3) },
+          { label: "I ст.", value: goal },
+        ];
+      }
+      return null;
+    }
+
+    function renderDegreeScaleHtml(medal, cur) {
+      const steps = getDegreeThresholds(medal);
+      if (!steps) return "";
+      return `
+        <div class="degree-scale">
+          ${steps.map((s) => {
+            const done = s.value > 0 && cur >= s.value;
+            return `<div class="degree-step ${done ? "is-done" : ""}">${esc(s.label)}: ${esc(s.value)}</div>`;
+          }).join("")}
+        </div>
       `;
     }
 
@@ -199,6 +294,15 @@
       const commentInput = document.getElementById("claim-comment");
       const statusEl = document.getElementById("medal-claim-status");
 
+      const updateSummaryBanner = () => {
+        const summaryMedal = catalog.find((m) => m.slug === SUMMARY_SLUG || m.medal_ids === "3256");
+        const goal = Math.max(1, Number(summaryMedal?.goal || SUMMARY_GOAL));
+        const cur = Number(progressMap.get(summaryMedal?.slug || SUMMARY_SLUG) || 0);
+        const pct = Math.min(100, Math.round((cur / goal) * 100));
+        document.getElementById("summary-medal-bar").style.width = `${pct}%`;
+        document.getElementById("summary-medal-status").textContent = `${cur} / ${goal} баллов (${pct}%)`;
+      };
+
       const selectMedal = (m) => {
         selected = m;
         const type = m.claim_type || "self";
@@ -215,6 +319,16 @@
         badge.textContent = lbl;
         badge.className = `badge ${cls}`;
         document.getElementById("hero-desc").textContent = m.description || "";
+
+        const heroDegrees = document.getElementById("hero-degrees");
+        const degHtml = renderDegreeScaleHtml(m, cur);
+        if (degHtml) {
+          heroDegrees.outerHTML = degHtml.replace('class="degree-scale"', 'id="hero-degrees" class="degree-scale"');
+        } else {
+          heroDegrees.style.display = "none";
+          heroDegrees.innerHTML = "";
+        }
+
         document.getElementById("hero-bar").style.width = `${pct}%`;
         document.getElementById("hero-progress").textContent = `${cur} / ${goal} (${pct}%)`;
 
@@ -239,6 +353,7 @@
           const type = m.claim_type || "self";
           const [lbl, cls] = CLAIM_META[type] || ["Самоотпись", "badge-claim-self"];
           const cur = Number(progressMap.get(m.slug) || 0);
+          const degHtml = renderDegreeScaleHtml(m, cur);
           return `
             <article class="medal-card" data-slug="${esc(m.slug)}">
               <div class="medal-card-head">
@@ -249,6 +364,7 @@
                     <span class="badge ${cls}">${esc(lbl)}</span>
                   </div>
                   <div class="mono muted" style="font-size:12px;margin-top:8px;">Прогресс: ${esc(cur)} / ${esc(m.goal || 1)}</div>
+                  ${degHtml}
                 </div>
               </div>
             </article>
@@ -375,6 +491,7 @@
             `profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`
           ).catch(() => []);
           progressMap = new Map((progRows || []).map((r) => [String(r.medal_key), Number(r.total_points || 0)]));
+          updateSummaryBanner();
           renderGrid();
           selectMedal(selected);
           statusEl.textContent = "Записано.";
@@ -383,6 +500,7 @@
         }
       });
 
+      updateSummaryBanner();
       renderGrid();
       if (selected) selectMedal(selected);
     }
