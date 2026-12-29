@@ -1,4 +1,4 @@
-import { clearSession, getSession, getTheme, setTheme } from "./config.js";
+import { clearSession, getSession, getTheme, setTheme, setSession, isStaff, canEditCms } from "./config.js";
 import { sbRest } from "./db.js";
 
 const SNAPSHOT_CACHE_KEY = "sea_tribe_snapshot_ts_v1";
@@ -46,20 +46,18 @@ function themeOptionsHtml(currentTheme) {
   ).join("");
 }
 
-function isStaff(user) {
-  const role = String(user?.role || "").toLowerCase();
-  return ["creator", "guardian", "commander", "moderator"].includes(role);
-}
-
-function canEditCms(user) {
-  const role = String(user?.role || "").toLowerCase();
-  return role === "creator" || Boolean(user?.can_edit_cms);
-}
-
-export function requireAuth() {
+export function requireAuth({ staffOnly = false, cmsOnly = false } = {}) {
   const session = getSession();
   if (!session || session.is_banned) {
     window.location.replace("./index.html");
+    return null;
+  }
+  if (staffOnly && !isStaff(session)) {
+    window.location.replace("./profile.html");
+    return null;
+  }
+  if (cmsOnly && !canEditCms(session)) {
+    window.location.replace("./profile.html");
     return null;
   }
   return session;
@@ -90,7 +88,7 @@ async function refreshUserSnapshot(user) {
     }
 
     const prev = getSession() || {};
-    localStorage.setItem("sea_tribe_session_v1", JSON.stringify({ ...prev, ...fresh }));
+    setSession({ ...prev, ...fresh });
 
     let wallet = null;
     let skipWallet = false;
@@ -178,7 +176,7 @@ export function renderChrome(activePage = "index.html") {
               </select>
               <div class="nav-user">
                 <strong>${escapeHtml(user.nickname || "Участник")}</strong>
-                <span class="muted mono">#${escapeHtml(user.catwar_id || "—")}</span>
+                <span class="muted mono">${escapeHtml(user.catwar_id || "—")}</span>
                 <span class="role-pill">${escapeHtml(roleLabel)}</span>
               </div>
               <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Выйти</button>
