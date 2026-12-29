@@ -6,6 +6,15 @@
   <title>Морское племя — Игроки</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./css/theme.css" />
+  <style>
+    a.meta-chip {
+      color: inherit;
+      text-decoration: none;
+    }
+    a.meta-chip:hover {
+      text-decoration: underline;
+    }
+  </style>
 </head>
 <body>
   <div class="thread-rail"></div>
@@ -16,27 +25,13 @@
         <div class="players-head">
           <div>
             <h1>Игроки племени</h1>
-            <p class="muted" style="margin:4px 0 0;">Реестр участников, должностей, портретов и цитат.</p>
           </div>
           <span class="badge badge-aqua" id="players-count">0</span>
         </div>
 
-        <div class="grid-2" style="margin-bottom:16px;">
-          <div>
-            <label for="player-search">Поиск по имени или CatWar ID</label>
-            <input id="player-search" placeholder="Например, Лавина или 17115171" />
-          </div>
-          <div>
-            <label for="role-filter">Должность</label>
-            <select id="role-filter">
-              <option value="all">Все должности</option>
-              <option value="creator">Создатель</option>
-              <option value="guardian">Хранитель</option>
-              <option value="commander">Командир</option>
-              <option value="moderator">Модератор</option>
-              <option value="player">Моряк</option>
-            </select>
-          </div>
+        <div style="margin-bottom:16px;">
+          <label for="player-search">Поиск по имени или CatWar ID</label>
+          <input id="player-search" placeholder="Например, Лавина или 17115171" />
         </div>
 
         <div class="players-grid-cards" id="players-grid">
@@ -71,6 +66,11 @@
       }
     }
 
+    function catwarProfileUrl(catwarId) {
+      const cleanId = String(catwarId ?? "").replace(/\D+/g, "");
+      return cleanId ? `https://catwar.su/cat${cleanId}` : "";
+    }
+
     function roleClass(role) {
       const r = String(role || "player").toLowerCase();
       if (["creator", "guardian", "commander", "moderator"].includes(r)) return `role-${r}`;
@@ -92,21 +92,11 @@
 
       const list = Array.isArray(rows) ? rows : [];
       const searchInput = document.getElementById("player-search");
-      const roleSelect = document.getElementById("role-filter");
 
       const render = () => {
         const q = searchInput.value.trim().toLowerCase();
-        const roleFilter = roleSelect.value;
 
         const filtered = list.filter((p) => {
-          const r = String(p.role || "player").toLowerCase();
-          if (roleFilter !== "all") {
-            if (roleFilter === "player") {
-              if (["creator", "guardian", "commander", "moderator"].includes(r)) return false;
-            } else if (r !== roleFilter) {
-              return false;
-            }
-          }
           if (!q) return true;
           return (
             String(p.nickname || "").toLowerCase().includes(q) ||
@@ -123,9 +113,13 @@
         grid.innerHTML = filtered
           .map((p) => {
             const vk = normalizeVkHref(p.vk_url);
+            const cwHref = catwarProfileUrl(p.catwar_id);
             const avatarHtml = p.avatar_url
               ? `<img src="${esc(p.avatar_url)}" alt="${esc(p.nickname)}" loading="lazy" />`
               : `<span>2:3</span>`;
+            const cwChip = cwHref
+              ? `<a class="meta-chip" href="${esc(cwHref)}" target="_blank" rel="noopener noreferrer">#${esc(p.catwar_id || "—")}</a>`
+              : `<span class="meta-chip">#${esc(p.catwar_id || "—")}</span>`;
             const vkChip = vk
               ? `<a class="meta-chip" href="${esc(vk)}" target="_blank" rel="noopener noreferrer">ВК</a>`
               : "";
@@ -140,7 +134,7 @@
                     <span class="role-pill player-card-role">${esc(formatRoleLabel(p.role))}</span>
                   </div>
                   <div class="player-card-meta">
-                    <span class="meta-chip">#${esc(p.catwar_id || "—")}</span>
+                    ${cwChip}
                     <span class="meta-chip">${esc(p.pearls ?? 0)} жемчужин</span>
                     ${vkChip}
                   </div>
@@ -153,7 +147,6 @@
       };
 
       searchInput.addEventListener("input", render);
-      roleSelect.addEventListener("change", render);
       render();
     }
   </script>
