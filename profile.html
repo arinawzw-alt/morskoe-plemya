@@ -762,15 +762,28 @@
       const qStatus = String(profile.quote_status || "approved").toLowerCase();
       document.getElementById("p-quote-status").textContent = QUOTE_LABELS[qStatus] || qStatus.toUpperCase();
       if (profile.quote) document.getElementById("p-quote-approved").textContent = `«${profile.quote}»`;
-      const avatarToShow = profile.pending_avatar_url || profile.avatar_url;
-      if (avatarToShow) {
-        const img = document.getElementById("profile-avatar");
-        img.src = avatarToShow;
-        img.style.display = "block";
-        document.getElementById("avatar-placeholder").style.display = "none";
-        if (profile.pending_avatar_url) {
-          document.getElementById("avatar-file-name").textContent = "Аватарка загружена и ждёт проверки.";
-        }
+
+      const avatarImg = document.getElementById("profile-avatar");
+      const avatarPlaceholder = document.getElementById("avatar-placeholder");
+      const avatarFileBadge = document.getElementById("avatar-file-name");
+      const isPendingReview =
+        String(profile.profile_review_status || "").toLowerCase() === "pending" &&
+        Boolean(profile.pending_avatar_url);
+
+      if (profile.avatar_url) {
+        avatarImg.src = profile.avatar_url;
+        avatarImg.style.display = "block";
+        avatarPlaceholder.style.display = "none";
+      } else {
+        avatarImg.removeAttribute("src");
+        avatarImg.style.display = "none";
+        avatarPlaceholder.style.display = "";
+      }
+
+      if (avatarFileBadge) {
+        avatarFileBadge.textContent = isPendingReview
+          ? "Аватарка загружена и ждёт проверки."
+          : "Файл не выбран";
       }
 
       if (syncInputs) {
@@ -838,6 +851,8 @@
             },
           });
           profile.pending_avatar_url = uploadedUrl;
+          profile.profile_review_status = "pending";
+          setSession(profile);
           applyProfileToDom(profile, { syncInputs: false });
           statusEl.textContent = "Запрос на смену аватарки отправлен.";
         } catch (err) {
@@ -863,6 +878,8 @@
             body: { pending_nickname: nextNick, profile_review_status: "pending" },
           });
           profile.pending_nickname = nextNick;
+          profile.profile_review_status = "pending";
+          setSession(profile);
           statusEl.textContent = "Запрос на смену имени отправлен.";
         } catch (err) {
           statusEl.textContent = `Ошибка: ${err.message}`;
@@ -887,6 +904,9 @@
             body: { pending_quote: nextQuote, quote_status: "pending", profile_review_status: "pending" },
           });
           profile.pending_quote = nextQuote;
+          profile.quote_status = "pending";
+          profile.profile_review_status = "pending";
+          setSession(profile);
           document.getElementById("p-quote-status").textContent = QUOTE_LABELS.pending;
           statusEl.textContent = "Запрос на смену цитаты отправлен.";
         } catch (err) {
