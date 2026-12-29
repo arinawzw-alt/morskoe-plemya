@@ -122,8 +122,8 @@
             <label for="mod-status-filter">Фильтр статуса</label>
             <select id="mod-status-filter">
               <option value="all">Все статусы</option>
-              <option value="pending">В очереди (pending)</option>
-              <option value="active">Активные (active)</option>
+              <option value="pending">На проверке</option>
+              <option value="active">Активные</option>
               <option value="approved">Утверждённые</option>
               <option value="rejected">Отклонённые</option>
               <option value="voided">Аннулированные</option>
@@ -239,11 +239,24 @@
 
     const BOARD_KEYS = ["youth", "teams", "islands"];
     const BOARD_TITLES = { youth: "Остров Юности", teams: "Команды", islands: "Острова" };
+    const STATUS_LABELS = {
+      pending: "На проверке",
+      active: "Активно",
+      approved: "Утверждено",
+      rejected: "Отклонено",
+      voided: "Аннулировано",
+      verified: "Проверено",
+    };
 
     const staffUser = requireAuth({ staffOnly: true });
     if (staffUser) {
       renderChrome("mod.html");
       initMod(staffUser);
+    }
+
+    function formatStatus(status) {
+      const key = String(status || "").toLowerCase();
+      return STATUS_LABELS[key] || status || "—";
     }
 
     function showNotice(text, kind = "") {
@@ -544,7 +557,7 @@
           return `
             <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
               <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge badge-aqua">+${esc(r.claimed_pearls)} ◈</span> <span class="badge">${esc(r.status)}</span></div>
+                <div><strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge badge-aqua">+${esc(r.claimed_pearls)} ◈</span> <span class="badge">${esc(formatStatus(r.status))}</span></div>
                 <div class="muted" style="font-size:13px;">Сфера: ${esc(r.sphere)}${r.comment ? ` · ${esc(r.comment)}` : ""}</div>
                 ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">Проверил: ${esc(r.reviewed_by)}${r.void_reason ? ` · ${esc(r.void_reason)}` : ""}</div>` : ""}
               </div>
@@ -596,7 +609,7 @@
           return `
             <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
               <div class="queue-meta">
-                <div><strong>${esc(r.medal_key)}</strong> · <span class="badge">${esc(r.status)}</span> <span class="badge badge-aqua">${esc(r.points ?? r.qty)} очк.</span></div>
+                <div><strong>${esc(r.medal_key)}</strong> · <span class="badge">${esc(formatStatus(r.status))}</span> <span class="badge badge-aqua">${esc(r.points ?? r.qty)} очк.</span></div>
                 <div class="muted" style="font-size:13px;">Тип: ${esc(r.activity_type)}${r.location ? ` · Локация: ${esc(r.location)}` : ""} · ID: ${esc(idsText)}</div>
                 ${r.voided_by ? `<div class="muted mono" style="font-size:11px;">Аннулировал: ${esc(r.voided_by)} (${esc(r.void_reason || "")})</div>` : ""}
               </div>
@@ -658,7 +671,7 @@
           return `
             <article class="queue-item">
               <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Игрок")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(r.status)}</span> ${boardsBadge}</div>
+                <div><strong>${esc(r.nickname || "Игрок")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r.status))}</span> ${boardsBadge}</div>
                 <div class="muted" style="font-size:13px;">Стиль: ${esc(r.theme_title || "Базовая доска")}</div>
                 <div class="mono" style="font-size:12px;white-space:pre-wrap;">${esc(r.request_text || "")}</div>
                 ${thumbs ? `<div class="board-thumbs">${thumbs}</div>` : ""}
@@ -702,7 +715,7 @@
         listEl.innerHTML = items.map((r) => `
           <article class="queue-item">
             <div class="queue-meta">
-              <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(r.profile_review_status)}</span></div>
+              <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r.profile_review_status))}</span></div>
               ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
               ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
               ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новый портрет" /></div></div>` : ""}
