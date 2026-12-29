@@ -119,24 +119,6 @@
           <button type="button" class="tab-btn" data-profiles-view="log">Лог</button>
         </div>
 
-        <div class="grid-2" id="mod-filters" style="margin-bottom:14px;">
-          <div>
-            <label for="mod-search">Поиск по нику, ID или причине</label>
-            <input id="mod-search" placeholder="Например, Лавина, 17115171 или Лагерь" />
-          </div>
-          <div>
-            <label for="mod-status-filter">Фильтр статуса</label>
-            <select id="mod-status-filter">
-              <option value="all">Все статусы</option>
-              <option value="pending">На проверке</option>
-              <option value="active">Активные</option>
-              <option value="archive_30d">Архив за месяц</option>
-              <option value="rejected">Отклонённые</option>
-              <option value="voided">Аннулированные</option>
-            </select>
-          </div>
-        </div>
-
         <div class="notice-banner" id="mod-notice" style="display:none;"></div>
 
         <div class="board-editor-panel" id="board-editor-panel" style="display:none;">
@@ -253,8 +235,6 @@
       voided: "Аннулировано",
       verified: "Проверено",
     };
-    const ARCHIVE_DAYS = 30;
-    const ARCHIVE_STATUSES = new Set(["approved", "rejected", "voided", "done", "verified"]);
     const PROFILE_LOG_STORAGE_KEY = "morskoe_profile_review_logs_v1";
     const BOARD_LOG_STORAGE_KEY = "morskoe_board_review_logs_v1";
 
@@ -267,15 +247,6 @@
     function formatStatus(status) {
       const key = String(status || "").toLowerCase();
       return STATUS_LABELS[key] || status || "—";
-    }
-
-    function getArchiveCutoffIso() {
-      return new Date(Date.now() - ARCHIVE_DAYS * 24 * 60 * 60 * 1000).toISOString();
-    }
-
-    function buildCreatedAtFilter(filterValue) {
-      if (filterValue !== "archive_30d") return "";
-      return `&created_at=gte.${encodeURIComponent(getArchiveCutoffIso())}`;
     }
 
     function showNotice(text, kind = "") {
@@ -376,9 +347,6 @@
       let activeSuffix = "";
 
       const listEl = document.getElementById("mod-list");
-      const filtersEl = document.getElementById("mod-filters");
-      const searchEl = document.getElementById("mod-search");
-      const statusEl = document.getElementById("mod-status-filter");
       const editorPanel = document.getElementById("board-editor-panel");
       const subtabsEl = document.getElementById("boards-subtabs");
       const profilesSubtabsEl = document.getElementById("profiles-subtabs");
@@ -615,34 +583,11 @@
         }
       });
 
-      const matchesFilter = (status, haystack, createdAt = null) => {
-        const st = String(status || "").toLowerCase();
-        const f = statusEl.value;
-        if (f === "archive_30d") {
-          if (!ARCHIVE_STATUSES.has(st)) return false;
-          if (createdAt) {
-            const ts = Date.parse(createdAt);
-            if (!Number.isNaN(ts) && ts < Date.now() - ARCHIVE_DAYS * 24 * 60 * 60 * 1000) {
-              return false;
-            }
-          }
-        } else if (f !== "all" && st !== f) {
-          return false;
-        }
-        const q = searchEl.value.trim().toLowerCase();
-        if (!q) return true;
-        return String(haystack || "").toLowerCase().includes(q);
-      };
-
       const renderPearls = async () => {
-        const rows = await sbRest(
-          `pearl_submissions?order=created_at.desc&limit=200${buildCreatedAtFilter(statusEl.value)}`
-        ).catch(() => []);
-        const items = (Array.isArray(rows) ? rows : []).filter((r) =>
-          matchesFilter(r.status, `${r.nickname} ${r.catwar_id} ${r.sphere} ${r.comment}`, r.created_at)
-        );
+        const rows = await sbRest("pearl_submissions?order=created_at.desc&limit=200").catch(() => []);
+        const items = Array.isArray(rows) ? rows : [];
         if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">${statusEl.value === "archive_30d" ? "В архиве за последний месяц записей нет." : "Запросов на жемчуг нет."}</div>`;
+          listEl.innerHTML = `<div class="muted mono">Запросов на жемчуг нет.</div>`;
           return;
         }
         listEl.innerHTML = items.map((r) => {
@@ -690,14 +635,10 @@
       };
 
       const renderMedals = async () => {
-        const rows = await sbRest(
-          `medal_activity_logs?order=created_at.desc&limit=200${buildCreatedAtFilter(statusEl.value)}`
-        ).catch(() => []);
-        const items = (Array.isArray(rows) ? rows : []).filter((r) =>
-          matchesFilter(r.status, `${r.medal_key} ${r.location || ""} ${r.cat_ids_raw || ""} ${r.void_reason || ""}`, r.created_at)
-        );
+        const rows = await sbRest("medal_activity_logs?order=created_at.desc&limit=200").catch(() => []);
+        const items = Array.isArray(rows) ? rows : [];
         if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">${statusEl.value === "archive_30d" ? "В архиве за последний месяц записей нет." : "Записей по медалям нет."}</div>`;
+          listEl.innerHTML = `<div class="muted mono">Записей по медалям нет.</div>`;
           return;
         }
         listEl.innerHTML = items.map((r) => {
@@ -745,7 +686,6 @@
           }
         }
 
-        const q = searchEl.value.trim().toLowerCase();
         const items = boardRequestsCache
           .map((r) => {
             const localEntry = localStatusById.get(String(r.id));
@@ -758,9 +698,7 @@
             const st = String(r._effectiveStatus || "pending").toLowerCase();
             if (mode === "requests" && st !== "pending") return false;
             if (mode === "log" && st === "pending") return false;
-            if (!q) return true;
-            const hay = `${r.nickname || ""} ${r.catwar_id || ""} ${r.theme_title || ""} ${r.request_text || ""}`.toLowerCase();
-            return hay.includes(q);
+            return true;
           });
 
         if (!items.length) {
@@ -967,15 +905,6 @@
         const isProfiles = activeTab === "profiles";
         subtabsEl.style.display = isBoards ? "flex" : "none";
         profilesSubtabsEl.style.display = isProfiles ? "flex" : "none";
-        const hideFilters = isProfiles || (isBoards && boardsSubtab === "builder");
-        filtersEl.style.display = hideFilters ? "none" : "grid";
-        if (isBoards && boardsSubtab !== "builder") {
-          filtersEl.style.gridTemplateColumns = "1fr";
-          statusEl.closest("div").style.display = "none";
-        } else if (!isProfiles) {
-          filtersEl.style.gridTemplateColumns = "";
-          statusEl.closest("div").style.display = "";
-        }
         editorPanel.style.display = isBoards && boardsSubtab === "builder" ? "" : "none";
         listEl.style.display = isBoards && boardsSubtab === "builder" ? "none" : "grid";
 
@@ -1015,8 +944,6 @@
         btn.addEventListener("click", () => setProfilesView(btn.dataset.profilesView));
       });
 
-      searchEl.addEventListener("input", renderCurrent);
-      statusEl.addEventListener("change", renderCurrent);
       renderCurrent();
     }
   </script>
