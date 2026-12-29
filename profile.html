@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Профиль игрока</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="./css/theme.css?v=8" />
-  <script src="./js/status-boards.js?v=6"></script>
+  <link rel="stylesheet" href="./css/theme.css?v=9" />
+  <script src="./js/status-boards.js?v=7"></script>
   <style>
     .profile-hero-grid {
       display: grid;
@@ -484,9 +484,9 @@
   </div>
 
   <script type="module">
-    import { requireAuth, renderChrome } from "./js/guard.js";
-    import { sbRest, uploadAvatarFile, uploadBoardBlob, esc } from "./js/db.js";
-    import { setSession } from "./js/config.js";
+    import { requireAuth, renderChrome } from "./js/guard.js?v=9";
+    import { sbRest, uploadAvatarFile, uploadBoardBlob, esc } from "./js/db.js?v=9";
+    import { setSession } from "./js/config.js?v=9";
 
     const BOARD_KEYS = ["youth", "teams", "islands"];
     const BOARD_TITLES = {
@@ -732,7 +732,7 @@
       el.innerHTML = `<a href="${esc(clean)}" target="_blank" rel="noopener noreferrer">VK</a>`;
     }
 
-    function applyProfileToDom(profile, { syncInputs = true } = {}) {
+    function applyProfileToDom(profile, { syncInputs = true, selectedFileName = "" } = {}) {
       const role = String(profile.role || "моряк").toLowerCase();
       const nick = profile.nickname || "Профиль игрока";
       const cwUrl = catwarProfileUrl(profile.catwar_id);
@@ -766,9 +766,8 @@
       const avatarImg = document.getElementById("profile-avatar");
       const avatarPlaceholder = document.getElementById("avatar-placeholder");
       const avatarFileBadge = document.getElementById("avatar-file-name");
-      const isPendingReview =
-        String(profile.profile_review_status || "").toLowerCase() === "pending" &&
-        Boolean(profile.pending_avatar_url);
+      const reviewStatus = String(profile.profile_review_status || "").toLowerCase();
+      const isPendingAvatar = reviewStatus === "pending" && Boolean(profile.pending_avatar_url);
 
       if (profile.avatar_url) {
         avatarImg.src = profile.avatar_url;
@@ -781,9 +780,13 @@
       }
 
       if (avatarFileBadge) {
-        avatarFileBadge.textContent = isPendingReview
-          ? "Аватарка загружена и ждёт проверки."
-          : "Файл не выбран";
+        if (selectedFileName) {
+          avatarFileBadge.textContent = selectedFileName;
+        } else if (isPendingAvatar) {
+          avatarFileBadge.textContent = "Аватарка загружена и ждёт проверки.";
+        } else {
+          avatarFileBadge.textContent = "Файл не выбран";
+        }
       }
 
       if (syncInputs) {
@@ -815,7 +818,7 @@
 
       await loadIssuedBoards(profile);
       try {
-        const { renderProfileMedalIconsShelf } = await import("./js/medals-workflow.js");
+        const { renderProfileMedalIconsShelf } = await import("./js/medals-workflow.js?v=9");
         const shelfEl = document.getElementById("profile-medals-shelf");
         if (shelfEl) {
           const prevHtml = shelfEl.innerHTML;
@@ -828,7 +831,7 @@
       document.getElementById("choose-avatar-btn").addEventListener("click", () => avatarFileInput.click());
       avatarFileInput.addEventListener("change", () => {
         const file = avatarFileInput.files?.[0];
-        document.getElementById("avatar-file-name").textContent = file ? file.name : "Файл не выбран";
+        applyProfileToDom(profile, { syncInputs: false, selectedFileName: file ? file.name : "" });
       });
 
       document.getElementById("send-avatar-btn").addEventListener("click", async (e) => {
@@ -853,6 +856,7 @@
           profile.pending_avatar_url = uploadedUrl;
           profile.profile_review_status = "pending";
           setSession(profile);
+          avatarFileInput.value = "";
           applyProfileToDom(profile, { syncInputs: false });
           statusEl.textContent = "Запрос на смену аватарки отправлен.";
         } catch (err) {
