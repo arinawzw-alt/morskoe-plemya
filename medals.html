@@ -233,20 +233,52 @@
       border-color: transparent;
     }
 
-    .claim-box {
-      margin-bottom: 18px;
-      padding: 18px 20px;
-      border-radius: 22px;
-      background: var(--surface-soft, #f7f2f5);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
+    .claim-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(36, 26, 40, 0.36);
+      backdrop-filter: blur(4px);
     }
+    .claim-backdrop.is-open {
+      display: flex;
+    }
+    .claim-backdrop .claim-box {
+      position: relative;
+      width: min(720px, 100%);
+      max-height: min(88vh, 920px);
+      overflow: auto;
+      padding: 20px 22px;
+      border-radius: 24px;
+      background: var(--surface-soft, #f7f2f5);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
+      box-shadow: 0 24px 60px rgba(36, 26, 40, 0.22);
+    }
+    .claim-close {
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.22));
+      background: var(--surface, #fff);
+      color: inherit;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .claim-close:hover { border-color: var(--accent, #b5839d); }
+
     .claim-head {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .claim-identity {
       display: flex;
@@ -374,75 +406,78 @@
           <button type="button" class="tab-btn" data-filter="request">По запросу</button>
         </div>
 
-        <div class="claim-box" id="claim-box" style="display:none;">
-          <div class="claim-head">
-            <div class="claim-identity">
-              <div id="hero-art-wrap" class="medal-art art-fallback" style="margin-bottom:0;">Арт</div>
-              <div style="min-width:0;">
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                  <strong id="hero-title">Выберите медаль</strong>
-                  <span class="status-chip" id="hero-badge" style="margin-top:0;">—</span>
-                </div>
-                <div class="medal-meta" id="hero-meta"></div>
-                <p class="muted" id="hero-desc" style="margin:6px 0 0;font-size:13px;"></p>
-              </div>
-            </div>
-            <div class="hero-actions" id="hero-actions">
-              <button type="button" class="btn-mini is-primary" id="btn-open-claim">Отписать</button>
-              <button type="button" class="btn-mini" id="btn-toggle-logs">Мои отписи</button>
-              <a class="btn-mini" id="open-mod-link" href="./mod.html" style="display:none;">Открыть в модерке</a>
-            </div>
-          </div>
-
-          <form id="medal-claim-form" class="grid-2">
-            <div class="req-checklist" id="req-checklist" style="grid-column:1/-1;display:none;">
-              <div class="req-checklist-head">
-                <span>Требования медали (отметьте пункты и знак + / −)</span>
-                <button type="button" class="btn-mini" id="btn-clear-checklist">Сбросить</button>
-              </div>
-              <div id="req-checklist-items"></div>
-            </div>
-
-            <div id="clean-fields" style="display:none;grid-column:1/-1;" class="grid-2">
-              <div>
-                <label for="clean-location">Локация</label>
-                <input id="clean-location" placeholder="Например, Лагерь" />
-              </div>
-              <div>
-                <label for="clean-ids">ID / имена котов (через запятую)</label>
-                <input id="clean-ids" placeholder="12345, 67890, 12345" />
-              </div>
-            </div>
-            <div id="sub-fields" style="display:none;grid-column:1/-1;">
-              <label for="sub-kittens">ID / имена котят (уникальные)</label>
-              <input id="sub-kittens" placeholder="Например, 1001, 1002" />
-            </div>
-            <div id="req-fields" style="display:none;grid-column:1/-1;">
-              <label for="req-proof">Доказательство / описание выполнения</label>
-              <textarea id="req-proof" rows="3" placeholder="Ссылка на пост, скрин или описание"></textarea>
-            </div>
-            <div id="comment-field" style="grid-column:1/-1;">
-              <label for="claim-comment" id="claim-comment-label">Комментарий</label>
-              <textarea id="claim-comment" rows="3" placeholder="Уточнение для проверяющих (необязательно)"></textarea>
-            </div>
-            <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-              <button type="submit" class="btn btn-aqua" id="submit-medal-btn">Отправить</button>
-              <span class="muted mono" id="medal-claim-status"></span>
-            </div>
-          </form>
-
-          <div class="logs-box" id="medal-logs-box" style="display:none;">
-            <div class="mono muted" style="font-size:12px;">Последние записи по медали</div>
-            <div id="medal-logs-list"></div>
-          </div>
-        </div>
-
         <div class="medals-grid" id="medals-grid">
           <div class="muted mono">Загружаем каталог медалей…</div>
         </div>
       </section>
     </main>
     <footer id="site-footer"></footer>
+  </div>
+
+  <div class="claim-backdrop" id="claim-backdrop" aria-hidden="true">
+    <div class="claim-box" id="claim-box" role="dialog" aria-modal="true" aria-labelledby="hero-title">
+      <div class="claim-head">
+        <div class="claim-identity">
+          <div id="hero-art-wrap" class="medal-art art-fallback" style="margin-bottom:0;">Арт</div>
+          <div style="min-width:0;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <strong id="hero-title">Выберите медаль</strong>
+              <span class="status-chip" id="hero-badge" style="margin-top:0;">—</span>
+            </div>
+            <div class="medal-meta" id="hero-meta"></div>
+            <p class="muted" id="hero-desc" style="margin:6px 0 0;font-size:13px;"></p>
+          </div>
+        </div>
+        <div class="hero-actions" id="hero-actions">
+          <button type="button" class="btn-mini is-primary" id="btn-open-claim">Отписать</button>
+          <button type="button" class="btn-mini" id="btn-toggle-logs">Мои отписи</button>
+          <a class="btn-mini" id="open-mod-link" href="./mod.html" style="display:none;">Открыть в модерке</a>
+          <button type="button" class="claim-close" id="btn-close-claim" aria-label="Закрыть">×</button>
+        </div>
+      </div>
+
+      <form id="medal-claim-form" class="grid-2">
+        <div class="req-checklist" id="req-checklist" style="grid-column:1/-1;display:none;">
+          <div class="req-checklist-head">
+            <span>Требования медали (отметьте пункты и знак + / −)</span>
+            <button type="button" class="btn-mini" id="btn-clear-checklist">Сбросить</button>
+          </div>
+          <div id="req-checklist-items"></div>
+        </div>
+
+        <div id="clean-fields" style="display:none;grid-column:1/-1;" class="grid-2">
+          <div>
+            <label for="clean-location">Локация</label>
+            <input id="clean-location" placeholder="Например, Лагерь" />
+          </div>
+          <div>
+            <label for="clean-ids">ID / имена котов (через запятую)</label>
+            <input id="clean-ids" placeholder="12345, 67890, 12345" />
+          </div>
+        </div>
+        <div id="sub-fields" style="display:none;grid-column:1/-1;">
+          <label for="sub-kittens">ID / имена котят (уникальные)</label>
+          <input id="sub-kittens" placeholder="Например, 1001, 1002" />
+        </div>
+        <div id="req-fields" style="display:none;grid-column:1/-1;">
+          <label for="req-proof">Доказательство / описание выполнения</label>
+          <textarea id="req-proof" rows="3" placeholder="Ссылка на пост, скрин или описание"></textarea>
+        </div>
+        <div id="comment-field" style="grid-column:1/-1;">
+          <label for="claim-comment" id="claim-comment-label">Комментарий</label>
+          <textarea id="claim-comment" rows="3" placeholder="Уточнение для проверяющих (необязательно)"></textarea>
+        </div>
+        <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-aqua" id="submit-medal-btn">Отправить</button>
+          <span class="muted mono" id="medal-claim-status"></span>
+        </div>
+      </form>
+
+      <div class="logs-box" id="medal-logs-box" style="display:none;">
+        <div class="mono muted" style="font-size:12px;">Последние записи по медали</div>
+        <div id="medal-logs-list"></div>
+      </div>
+    </div>
   </div>
 
   <script type="module">
@@ -621,7 +656,8 @@
 
       const grid = document.getElementById("medals-grid");
       const countEl = document.getElementById("medals-count");
-      const claimBox = document.getElementById("claim-box");
+      const claimBackdrop = document.getElementById("claim-backdrop");
+      const closeClaimBtn = document.getElementById("btn-close-claim");
       const claimForm = document.getElementById("medal-claim-form");
       const openClaimBtn = document.getElementById("btn-open-claim");
       const toggleLogsBtn = document.getElementById("btn-toggle-logs");
@@ -843,7 +879,6 @@
         document.getElementById("hero-meta").textContent = metaParts.join(" • ");
         document.getElementById("hero-desc").textContent = m.description || "";
 
-        claimBox.style.display = "block";
         modLink.style.display = canMod ? "inline-flex" : "none";
         modLink.href = `./mod.html?medal=${encodeURIComponent(m.slug)}`;
 
@@ -865,10 +900,38 @@
         if (logsBox.style.display !== "none") loadMedalLogs(m.slug);
       };
 
+      const openClaimModal = (medal, { focusForm = false } = {}) => {
+        if (!medal) return;
+        selectMedal(medal);
+        claimBackdrop.classList.add("is-open");
+        claimBackdrop.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+
+        if (focusForm && medal.claim_type !== "staff") {
+          claimForm.style.display = "grid";
+          syncChecklistToCell({ forceFocus: true });
+        }
+      };
+
+      const closeClaimModal = () => {
+        claimBackdrop.classList.remove("is-open");
+        claimBackdrop.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+      };
+
+      closeClaimBtn.addEventListener("click", closeClaimModal);
+      claimBackdrop.addEventListener("click", (e) => {
+        if (e.target === claimBackdrop) closeClaimModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && claimBackdrop.classList.contains("is-open")) {
+          closeClaimModal();
+        }
+      });
+
       openClaimBtn.addEventListener("click", () => {
         if (!selected || selected.claim_type === "staff") return;
         claimForm.style.display = "grid";
-        claimBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
         syncChecklistToCell({ forceFocus: true });
       });
 
@@ -881,7 +944,7 @@
       const renderGrid = () => {
         if (!catalog.length) {
           countEl.textContent = "0 / 0";
-          claimBox.style.display = "none";
+          closeClaimModal();
           grid.innerHTML = `<div class="muted mono">${
             esc(catalogError || "Каталог пуст — проверьте таблицы и RLS в Supabase.")
           }</div>`;
@@ -922,7 +985,7 @@
         grid.querySelectorAll(".medal-card").forEach((card) => {
           card.addEventListener("click", () => {
             const m = catalog.find((x) => x.slug === card.dataset.slug);
-            if (m) selectMedal(m);
+            if (m) openClaimModal(m, { focusForm: false });
           });
         });
 
@@ -930,10 +993,7 @@
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
             const m = catalog.find((x) => x.slug === btn.dataset.slug);
-            if (m) {
-              selectMedal(m);
-              openClaimBtn.click();
-            }
+            if (m) openClaimModal(m, { focusForm: true });
           });
         });
 
@@ -1064,7 +1124,6 @@
 
       updateSummaryBanner();
       renderGrid();
-      if (selected) selectMedal(selected);
     }
   </script>
 </body>
