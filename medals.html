@@ -416,6 +416,55 @@
       margin-top: 6px;
     }
     .log-row.is-voided { opacity: 0.55; text-decoration: line-through; }
+  
+    .status-chip.is-self {
+      background: #dff3e8;
+      border-color: #8bc4a5;
+      color: #1c4e34;
+    }
+    .status-chip.is-staff {
+      background: #f8dfe7;
+      border-color: #d896ad;
+      color: #6b2740;
+    }
+    .btn-mini.is-self {
+      background: #4ca375;
+      color: #fff;
+      border-color: transparent;
+    }
+    .btn-mini.is-staff {
+      background: #c97b96;
+      color: #fff;
+      border-color: transparent;
+    }
+    .section-block {
+      margin-top: 20px;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .section-title.is-self {
+      background: #dff3e8;
+      color: #1c4e34;
+      border: 1px solid #8bc4a5;
+    }
+    .section-title.is-staff {
+      background: #f8dfe7;
+      color: #6b2740;
+      border: 1px solid #d896ad;
+    }
+    .section-title.is-request {
+      background: var(--surface-soft, #f4eef2);
+      color: var(--muted);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
+    }
+
   </style>
 </head>
 <body>
@@ -458,17 +507,13 @@
 
         <div class="tabs" id="category-tabs">
           <button type="button" class="tab-btn is-active" data-filter="all">Все</button>
-          <button type="button" class="tab-btn" data-filter="stepped">Степенные</button>
-          <button type="button" class="tab-btn" data-filter="command">Командные</button>
-          <button type="button" class="tab-btn" data-filter="island">Островные</button>
-          <button type="button" class="tab-btn" data-filter="resource">За добычу</button>
-          <button type="button" class="tab-btn" data-filter="requirements">За выполнение требований</button>
-          <button type="button" class="tab-btn" data-filter="non_stepped">Нестепенные</button>
+          <button type="button" class="tab-btn" data-filter="self">Самоотпись</button>
+          <button type="button" class="tab-btn" data-filter="staff">Ответственные</button>
           <button type="button" class="tab-btn" data-filter="request">По запросу</button>
         </div>
         <div class="muted mono" id="catalog-source-note" style="font-size:12px;margin-bottom:10px;display:none;"></div>
 
-        <div class="medals-grid" id="medals-grid">
+        <div id="medals-grid">
           <div class="muted mono">Загружаем каталог медалей…</div>
         </div>
       </section>
@@ -484,7 +529,7 @@
           <div style="min-width:0;">
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
               <strong id="hero-title">Выберите медаль</strong>
-              <span class="status-chip" id="hero-badge" style="margin-top:0;">—</span>
+              <span class="status-chip" id="hero-badge" style="margin-top:0;" class="status-chip">—</span>
             </div>
             <div class="medal-meta" id="hero-meta"></div>
             <p class="muted" id="hero-desc" style="margin:6px 0 0;font-size:13px;"></p>
@@ -698,11 +743,14 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
     }
 
     function getStatusChipText(medal, cur) {
-      const goal = Math.max(1, Number(medal?.goal || 1));
       if (medal?.claim_type === "staff") return "Ответственные";
-      if (cur >= goal) return "Завершено";
-      if (cur > 0) return "В процессе";
-      return CLAIM_LABELS[medal?.claim_type] || "Самоотпись";
+      if (medal?.claim_type === "self") return "Самоотпись";
+      return "По запросу";
+    }
+    function getStatusChipClass(medal) {
+      if (medal?.claim_type === "self") return "status-chip is-self";
+      if (medal?.claim_type === "staff") return "status-chip is-staff";
+      return "status-chip";
     }
 
     function normalizeIds(raw) {
@@ -779,20 +827,9 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
       };
 
       const matchesFilter = (m) => {
-        const cat = String(m.category || "").toLowerCase();
-        const type = String(m.claim_type || "self").toLowerCase();
-        const stepped = Boolean(m.is_stepped || parseThresholds(m));
-        switch (activeFilter) {
-          case "all": return true;
-          case "stepped": return stepped;
-          case "non_stepped": return !stepped;
-          case "command": return cat === "command";
-          case "island": return cat === "island";
-          case "resource": return cat === "resource";
-          case "requirements": return cat === "requirements";
-          case "request": return type === "request";
-          default: return true;
-        }
+        const type = String(m.claim_type || "request").toLowerCase();
+        if (activeFilter === "all") return true;
+        return type === activeFilter;
       };
 
       const getMedalRequirements = (medal) => {
@@ -1021,7 +1058,7 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
           if (nextArt) oldHeroArt.replaceWith(nextArt);
         }
         document.getElementById("hero-title").textContent = m.title;
-        document.getElementById("hero-badge").textContent = getStatusChipText(m, cur);
+        const hb = document.getElementById("hero-badge"); hb.textContent = getStatusChipText(m, cur); hb.className = getStatusChipClass(m);
 
         const metaParts = [];
         if (m.min_role) metaParts.push(`от «${m.min_role}»`);
@@ -1112,30 +1149,42 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
         const completedCount = catalog.filter((m) => Number(progressMap.get(m.slug) || 0) >= Math.max(1, Number(m.goal || 1))).length;
         countEl.textContent = `${completedCount} / ${catalog.length}`;
 
-        grid.innerHTML = list.map((m) => {
-          const type = m.claim_type || "self";
+        const renderCard = (m) => {
+          const type = m.claim_type || "request";
           const cur = Number(progressMap.get(m.slug) || 0);
           const goal = Math.max(1, Number(m.goal || 1));
           const degHtml = renderDegreeScaleHtml(m, cur);
-          const metaParts = [];
-          if (m.min_role) metaParts.push(`от «${m.min_role}»`);
-          if (CATEGORY_LABELS[m.category]) metaParts.push(CATEGORY_LABELS[m.category]);
-
           const actionBtnHtml = type === "staff"
-            ? `<a class="btn-mini js-card-action" href="./mod.html?medal=${encodeURIComponent(m.slug)}">В модерку</a>`
-            : `<button type="button" class="btn-mini is-primary js-card-action" data-slug="${esc(m.slug)}">${
-                type === "request" ? "Запросить" : "Отписать"
-              }</button>`;
+            ? `<a class="btn-mini is-staff js-card-action" href="./mod.html?medal=${encodeURIComponent(m.slug)}">Отписать</a>`
+            : type === "self"
+              ? `<button type="button" class="btn-mini is-self js-card-action" data-slug="${esc(m.slug)}">Отписать</button>`
+              : `<button type="button" class="btn-mini js-card-action" data-slug="${esc(m.slug)}">Запросить</button>`;
 
           return `
             <article class="medal-card" data-slug="${esc(m.slug)}">
               ${renderArtHtml(m, "medal-art")}
               <strong class="medal-title">${esc(m.title)}</strong>
-              <div class="medal-meta">${esc(metaParts.join(" • "))}</div>
               ${degHtml || `<div class="medal-progress-line mono">${esc(cur)} / ${esc(goal)}</div>`}
-              <span class="status-chip">${esc(getStatusChipText(m, cur))}</span>
+              <span class="${getStatusChipClass(m)}">${esc(getStatusChipText(m, cur))}</span>
               <div class="card-actions">${actionBtnHtml}</div>
             </article>
+          `;
+        };
+
+        const groups = [
+          { key: "self", title: "Самоотпись", cls: "is-self" },
+          { key: "staff", title: "Ответственные", cls: "is-staff" },
+          { key: "request", title: "По запросу", cls: "is-request" },
+        ].filter((g) => activeFilter === "all" || activeFilter === g.key);
+
+        grid.innerHTML = groups.map((g) => {
+          const items = list.filter((m) => (m.claim_type || "request") === g.key);
+          if (!items.length) return "";
+          return `
+            <div class="section-block">
+              <div class="section-title ${g.cls}">${esc(g.title)} (${items.length})</div>
+              <div class="medals-grid">${items.map(renderCard).join("")}</div>
+            </div>
           `;
         }).join("");
 
