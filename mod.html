@@ -110,7 +110,8 @@
 
         <div class="subtabs" id="boards-subtabs" style="display:none;">
           <button type="button" class="tab-btn is-active" data-subtab="builder">Создание досок</button>
-          <button type="button" class="tab-btn" data-subtab="history">Запросы и история</button>
+          <button type="button" class="tab-btn" data-subtab="requests">Запросы</button>
+          <button type="button" class="tab-btn" data-subtab="log">Лог</button>
         </div>
 
         <div class="subtabs" id="profiles-subtabs" style="display:none;">
@@ -247,7 +248,7 @@
     const STATUS_LABELS = {
       pending: "На проверке",
       active: "Активно",
-      approved: "Утверждено",
+      approved: "Выдано",
       rejected: "Отклонено",
       voided: "Аннулировано",
       verified: "Проверено",
@@ -255,6 +256,7 @@
     const ARCHIVE_DAYS = 30;
     const ARCHIVE_STATUSES = new Set(["approved", "rejected", "voided", "done", "verified"]);
     const PROFILE_LOG_STORAGE_KEY = "morskoe_profile_review_logs_v1";
+    const BOARD_LOG_STORAGE_KEY = "morskoe_board_review_logs_v1";
 
     const staffUser = requireAuth({ staffOnly: true });
     if (staffUser) {
@@ -316,9 +318,9 @@
       a.remove();
     }
 
-    function readLocalProfileLogs() {
+    function readLocalLogs(storageKey) {
       try {
-        const raw = localStorage.getItem(PROFILE_LOG_STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
       } catch {
@@ -326,28 +328,23 @@
       }
     }
 
-    function writeLocalProfileLog(entry) {
-      const list = readLocalProfileLogs();
+    function writeLocalLog(storageKey, entry) {
+      const list = readLocalLogs(storageKey);
       list.unshift(entry);
       try {
-        localStorage.setItem(PROFILE_LOG_STORAGE_KEY, JSON.stringify(list.slice(0, 200)));
+        localStorage.setItem(storageKey, JSON.stringify(list.slice(0, 200)));
       } catch {}
     }
 
     async function appendProfileReviewLog(entry) {
-      writeLocalProfileLog(entry);
+      writeLocalLog(PROFILE_LOG_STORAGE_KEY, entry);
       try {
-        await sbRest("profile_review_logs", {
-          method: "POST",
-          body: entry,
-        });
-      } catch {
-        // Локальный лог уже сохранён, не блокируем модерацию
-      }
+        await sbRest("profile_review_logs", { method: "POST", body: entry });
+      } catch {}
     }
 
     async function loadProfileReviewLogs() {
-      const localRows = readLocalProfileLogs();
+      const localRows = readLocalLogs(PROFILE_LOG_STORAGE_KEY);
       try {
         const remoteRows = await sbRest("profile_review_logs?order=created_at.desc&limit=200");
         if (!Array.isArray(remoteRows)) return localRows;
@@ -361,6 +358,10 @@
       } catch {
         return localRows;
       }
+    }
+
+    function appendBoardReviewLog(entry) {
+      writeLocalLog(BOARD_LOG_STORAGE_KEY, entry);
     }
 
     async function initMod(moderator) {
@@ -733,18 +734,40 @@
         }));
       };
 
-      const renderBoardsHistory = async () => {
-        const rows = await sbRest(
-          `status_board_requests?order=created_at.desc&limit=200${buildCreatedAtFilter(statusEl.value)}`
-        ).catch(() => []);
+      const renderBoardsList = async (mode) => {
+        const rows = await sbRest("status_board_requests?order=created_at.desc&limit=200").catch(() => []);
         boardRequestsCache = Array.isArray(rows) ? rows : [];
-        const items = boardRequestsCache.filter((r) =>
-          matchesFilter(r.status, `${r.nickname} ${r.catwar_id} ${r.theme_title} ${r.request_text}`, r.created_at)
-        );
+        const localLogs = readLocalLogs(BOARD_LOG_STORAGE_KEY);
+        const localStatusById = new Map();
+        for (const item of localLogs) {
+          if (item.request_id && !localStatusById.has(String(item.request_id))) {
+            localStatusById.set(String(item.request_id), item);
+          }
+        }
+
+        const q = searchEl.value.trim().toLowerCase();
+        const items = boardRequestsCache
+          .map((r) => {
+            const localEntry = localStatusById.get(String(r.id));
+            const effectiveStatus = r.status && r.status !== "pending"
+              ? r.status
+              : (localEntry?.status || r.status || "pending");
+            return { ...r, _effectiveStatus: effectiveStatus, _reviewedBy: localEntry?.reviewed_by || "", _reviewedAt: localEntry?.created_at || "" };
+          })
+          .filter((r) => {
+            const st = String(r._effectiveStatus || "pending").toLowerCase();
+            if (mode === "requests" && st !== "pending") return false;
+            if (mode === "log" && st === "pending") return false;
+            if (!q) return true;
+            const hay = `${r.nickname || ""} ${r.catwar_id || ""} ${r.theme_title || ""} ${r.request_text || ""}`.toLowerCase();
+            return hay.includes(q);
+          });
+
         if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">${statusEl.value === "archive_30d" ? "В архиве за последний месяц запросов нет." : "Запросов на доски статуса нет."}</div>`;
+          listEl.innerHTML = `<div class="muted mono">${mode === "log" ? "Лог запросов на доски пока пуст." : "Запросов на доски статуса нет."}</div>`;
           return;
         }
+
         listEl.innerHTML = items.map((r) => {
           const imgs = r.board_images || {};
           const reqBoards = Array.isArray(r.requested_boards) && r.requested_boards.length
@@ -765,18 +788,20 @@
               `;
             })
             .join("");
+          const dt = r._reviewedAt ? new Date(r._reviewedAt).toLocaleString("ru-RU") : "";
           return `
-            <article class="queue-item">
+            <article class="queue-item ${r._effectiveStatus === "rejected" || r._effectiveStatus === "voided" ? "is-voided" : ""}">
               <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Игрок")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r.status))}</span> ${boardsBadge}</div>
+                <div><strong>${esc(r.nickname || "Игрок")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r._effectiveStatus))}</span> ${boardsBadge}</div>
                 <div class="muted" style="font-size:13px;">Стиль: ${esc(r.theme_title || "Базовая доска")}</div>
                 <div class="mono" style="font-size:12px;white-space:pre-wrap;">${esc(r.request_text || "")}</div>
                 ${thumbs ? `<div class="board-thumbs">${thumbs}</div>` : ""}
+                ${mode === "log" && (r._reviewedBy || dt) ? `<div class="muted mono" style="font-size:11px;">${esc(r._reviewedBy || "")}${dt ? ` · ${esc(dt)}` : ""}</div>` : ""}
               </div>
               <div class="queue-actions">
                 <button type="button" class="btn btn-ghost btn-sm b-edit" data-id="${esc(r.id)}">В редактор</button>
-                ${r.status === "pending" ? `<button type="button" class="btn btn-aqua btn-sm b-done" data-id="${esc(r.id)}">Выдано</button>` : ""}
-                ${r.status === "pending" ? `<button type="button" class="btn btn-ghost btn-sm b-reject" data-id="${esc(r.id)}">Отклонить</button>` : ""}
+                ${mode === "requests" ? `<button type="button" class="btn btn-aqua btn-sm b-done" data-id="${esc(r.id)}">Выдано</button>` : ""}
+                ${mode === "requests" ? `<button type="button" class="btn btn-ghost btn-sm b-reject" data-id="${esc(r.id)}">Отклонить</button>` : ""}
               </div>
             </article>
           `;
@@ -787,13 +812,31 @@
           if (found) loadRequestIntoEditor(found);
         }));
         listEl.querySelectorAll(".b-done").forEach((b) => b.addEventListener("click", async () => {
-          await sbRest(`status_board_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { status: "approved" } });
-          showNotice("Запрос на доски отмечен выполненным.", "is-ok");
+          const found = boardRequestsCache.find((item) => String(item.id) === String(b.dataset.id));
+          await sbRest(`status_board_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { status: "approved" } }).catch(() => {});
+          appendBoardReviewLog({
+            request_id: b.dataset.id,
+            catwar_id: found?.catwar_id || null,
+            nickname: found?.nickname || "Игрок",
+            status: "approved",
+            reviewed_by: reviewerLabel,
+            created_at: new Date().toISOString(),
+          });
+          showNotice("Запрос на доски отмечен выданным и записан в лог.", "is-ok");
           renderCurrent();
         }));
         listEl.querySelectorAll(".b-reject").forEach((b) => b.addEventListener("click", async () => {
-          await sbRest(`status_board_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { status: "rejected" } });
-          showNotice("Запрос на доски отклонён.", "is-warn");
+          const found = boardRequestsCache.find((item) => String(item.id) === String(b.dataset.id));
+          await sbRest(`status_board_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { status: "rejected" } }).catch(() => {});
+          appendBoardReviewLog({
+            request_id: b.dataset.id,
+            catwar_id: found?.catwar_id || null,
+            nickname: found?.nickname || "Игрок",
+            status: "rejected",
+            reviewed_by: reviewerLabel,
+            created_at: new Date().toISOString(),
+          });
+          showNotice("Запрос на доски отклонён и записан в лог.", "is-warn");
           renderCurrent();
         }));
       };
@@ -924,7 +967,14 @@
         const isProfiles = activeTab === "profiles";
         subtabsEl.style.display = isBoards ? "flex" : "none";
         profilesSubtabsEl.style.display = isProfiles ? "flex" : "none";
-        filtersEl.style.display = isProfiles ? "none" : "grid";
+        filtersEl.style.display = isProfiles || (isBoards && boardsSubtab !== "builder") ? (isBoards && boardsSubtab !== "builder" ? "grid" : "none") : "grid";
+        if (isBoards && boardsSubtab !== "builder") {
+          filtersEl.style.gridTemplateColumns = "1fr";
+          statusEl.closest("div").style.display = "none";
+        } else if (!isProfiles) {
+          filtersEl.style.gridTemplateColumns = "";
+          statusEl.closest("div").style.display = "";
+        }
         editorPanel.style.display = isBoards && boardsSubtab === "builder" ? "" : "none";
         listEl.style.display = isBoards && boardsSubtab === "builder" ? "none" : "grid";
 
@@ -941,7 +991,7 @@
             return refreshEditorPreview();
           }
           listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-          return renderBoardsHistory();
+          return renderBoardsList(boardsSubtab);
         }
         listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
         return renderProfiles();
