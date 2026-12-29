@@ -9,6 +9,34 @@
   <style>
     .medal-top { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
     .claim-box { margin-top:16px; padding:16px; border-radius:20px; background:var(--surface-soft); border:1px solid var(--border); }
+    .medal-art {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px;
+      flex: 0 0 auto;
+    }
+    .hero-art {
+      width: 92px;
+      height: 92px;
+      object-fit: contain;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px;
+      flex: 0 0 auto;
+    }
+    .medal-card-head { display:flex; gap:12px; align-items:flex-start; }
+    .art-fallback {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:12px;
+      color:var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -30,7 +58,7 @@
         </div>
 
         <div class="hero-medal" id="hero-medal">
-          <div class="art-slot" style="height:92px;">Арт</div>
+          <div id="hero-art-wrap" class="hero-art art-fallback">Арт</div>
           <div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
               <strong id="hero-title">Выберите медаль</strong>
@@ -63,6 +91,10 @@
               <label for="req-proof">Доказательство / описание выполнения</label>
               <textarea id="req-proof" rows="2" placeholder="Ссылка на пост, скрин или описание"></textarea>
             </div>
+            <div id="comment-field" style="grid-column:1/-1;">
+              <label for="claim-comment" id="claim-comment-label">Комментарий</label>
+              <textarea id="claim-comment" rows="2" placeholder="Уточнение для проверяющих (необязательно)"></textarea>
+            </div>
             <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
               <button type="submit" class="btn btn-aqua" id="submit-medal-btn">Отправить</button>
               <span class="muted mono" id="medal-claim-status"></span>
@@ -94,6 +126,33 @@
       request: ["По запросу", "badge-claim-manual"],
     };
 
+    const MEDALS_ASSETS_BASE = "./medals";
+
+    function getMedalIconUrl(medal) {
+      if (medal?.icon_url) return String(medal.icon_url);
+      const rawIds = String(medal?.medal_ids || medal?.ids || medal?.icon_id || "").trim();
+      const firstId = rawIds.split(/[,;\s]+/).map((s) => s.trim()).find(Boolean);
+      if (!firstId) return "";
+      return `${MEDALS_ASSETS_BASE}/${encodeURIComponent(firstId)}.png`;
+    }
+
+    function renderArtHtml(medal, cls) {
+      const url = getMedalIconUrl(medal);
+      const alt = esc(medal?.title || "Медаль");
+      if (!url) {
+        return `<div class="${cls} art-fallback">Арт</div>`;
+      }
+      return `
+        <img
+          class="${cls}"
+          src="${esc(url)}"
+          alt="${alt}"
+          loading="lazy"
+          onerror="this.outerHTML='<div class=\\'${cls} art-fallback\\'>Арт</div>';"
+        />
+      `;
+    }
+
     function normalizeIds(raw) {
       const parts = String(raw || "")
         .split(/[,;\n/\\]+/)
@@ -119,10 +178,10 @@
 
       if (!catalog.length) {
         catalog = [
-          { slug: "clean_location", title: "Чистка локаций", claim_type: "self", special_mode: "clean_location", goal: 50, description: "Оптимистичный зачёт по списку ID котов с возможностью отката в модерке." },
-          { slug: "submarine", title: "Подводная лодка", claim_type: "self", special_mode: "submarine", goal: 20, description: "Учёт уникальных котят без повторного зачёта дублей." },
-          { slug: "island_honor", title: "Честь острова", claim_type: "staff", special_mode: "", goal: 1, description: "Выдача ответственными через модерку." },
-          { slug: "event_request", title: "Хроникёр моря", claim_type: "request", special_mode: "", goal: 1, description: "Заявка с доказательством выполнения." },
+          { slug: "clean_location", medal_ids: "1477", title: "Чистка локаций", claim_type: "self", special_mode: "clean_location", goal: 50, description: "Оптимистичный зачёт по списку ID котов с возможностью отката в модерке." },
+          { slug: "submarine", medal_ids: "3256", title: "Подводная лодка", claim_type: "self", special_mode: "submarine", goal: 20, description: "Учёт уникальных котят без повторного зачёта дублей." },
+          { slug: "island_honor", medal_ids: "1011", title: "Честь острова", claim_type: "staff", special_mode: "", goal: 1, description: "Выдача ответственными через модерку." },
+          { slug: "event_request", medal_ids: "3257", title: "Хроникёр моря", claim_type: "request", special_mode: "", goal: 1, description: "Заявка с доказательством выполнения." },
         ];
       }
 
@@ -135,6 +194,9 @@
       const cleanFields = document.getElementById("clean-fields");
       const subFields = document.getElementById("sub-fields");
       const reqFields = document.getElementById("req-fields");
+      const commentField = document.getElementById("comment-field");
+      const commentLabel = document.getElementById("claim-comment-label");
+      const commentInput = document.getElementById("claim-comment");
       const statusEl = document.getElementById("medal-claim-status");
 
       const selectMedal = (m) => {
@@ -144,6 +206,9 @@
         const goal = Math.max(1, Number(m.goal || 1));
         const cur = Number(progressMap.get(m.slug) || 0);
         const pct = Math.min(100, Math.round((cur / goal) * 100));
+
+        const heroArtWrap = document.getElementById("hero-art-wrap");
+        heroArtWrap.outerHTML = renderArtHtml(m, "hero-art").replace('class="hero-art"', 'id="hero-art-wrap" class="hero-art"');
 
         document.getElementById("hero-title").textContent = m.title;
         const badge = document.getElementById("hero-badge");
@@ -158,6 +223,11 @@
         cleanFields.style.display = m.special_mode === "clean_location" ? "grid" : "none";
         subFields.style.display = m.special_mode === "submarine" ? "block" : "none";
         reqFields.style.display = type === "request" ? "block" : "none";
+
+        commentField.style.display = type === "staff" ? "none" : "block";
+        commentLabel.textContent = type === "request" ? "Комментарий к запросу" : "Комментарий к отписи";
+        commentInput.value = "";
+
         document.getElementById("submit-medal-btn").disabled = type === "staff";
         statusEl.textContent = type === "staff" ? "Выдаётся только ответственными в модерке." : "";
       };
@@ -171,11 +241,16 @@
           const cur = Number(progressMap.get(m.slug) || 0);
           return `
             <article class="medal-card" data-slug="${esc(m.slug)}">
-              <div class="medal-top">
-                <strong>${esc(m.title)}</strong>
-                <span class="badge ${cls}">${esc(lbl)}</span>
+              <div class="medal-card-head">
+                ${renderArtHtml(m, "medal-art")}
+                <div style="flex:1;min-width:0;">
+                  <div class="medal-top">
+                    <strong>${esc(m.title)}</strong>
+                    <span class="badge ${cls}">${esc(lbl)}</span>
+                  </div>
+                  <div class="mono muted" style="font-size:12px;margin-top:8px;">Прогресс: ${esc(cur)} / ${esc(m.goal || 1)}</div>
+                </div>
               </div>
-              <div class="mono muted" style="font-size:12px;margin-top:8px;">Прогресс: ${esc(cur)} / ${esc(m.goal || 1)}</div>
             </article>
           `;
         }).join("");
@@ -201,6 +276,7 @@
         e.preventDefault();
         if (!selected || selected.claim_type === "staff") return;
         statusEl.textContent = "Сохраняем…";
+        const comment = commentInput.value.trim() || null;
 
         try {
           if (selected.special_mode === "clean_location") {
@@ -222,6 +298,7 @@
                 cat_ids_clean: cleanIds,
                 qty: cleanIds.length,
                 points: cleanIds.length,
+                comment,
                 status: "active",
                 review_state: "unreviewed",
               },
@@ -244,6 +321,7 @@
                 cat_ids_clean: keys,
                 qty: keys.length,
                 points: 0,
+                comment,
                 status: "active",
                 review_state: "unreviewed",
               },
@@ -286,6 +364,7 @@
                 cat_ids_raw: proof,
                 qty: 1,
                 points: selected.claim_type === "self" ? 1 : 0,
+                comment,
                 status: "active",
                 review_state: "unreviewed",
               },
