@@ -21,10 +21,20 @@
     }
     .queue-meta { display: grid; gap: 4px; min-width: 0; flex: 1 1 320px; }
     .queue-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .board-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .board-thumbs img { width: 120px; height: auto; border-radius: 10px; border: 1px solid var(--border); }
+    .board-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .board-thumb-card {
+      display: grid;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      justify-items: center;
+    }
+    .board-thumb-card img { width: 140px; height: auto; border-radius: 8px; display: block; }
     .is-voided { opacity: 0.65; }
 
+    .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .board-editor-panel {
       padding: 16px;
       border-radius: 20px;
@@ -73,8 +83,9 @@
     .boards-stack { display: grid; gap: 10px; }
     .board-card { padding: 10px 12px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); }
     .board-card.is-off { opacity: 0.55; }
-    .board-card-head { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
+    .board-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
     .board-preview-wrap img, .board-preview-wrap canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 10px; }
+    .shop-styles-row { display: flex; flex-wrap: wrap; gap: 8px; }
   </style>
 </head>
 <body>
@@ -93,6 +104,11 @@
           <button type="button" class="tab-btn" data-tab="medals">Медали</button>
           <button type="button" class="tab-btn" data-tab="boards">Доски статуса</button>
           <button type="button" class="tab-btn" data-tab="profiles">Профили</button>
+        </div>
+
+        <div class="subtabs" id="boards-subtabs" style="display:none;">
+          <button type="button" class="tab-btn is-active" data-subtab="builder">Создание досок</button>
+          <button type="button" class="tab-btn" data-subtab="history">Запросы и история</button>
         </div>
 
         <div class="grid-2" style="margin-bottom:14px;">
@@ -118,12 +134,14 @@
         <div class="board-editor-panel" id="board-editor-panel" style="display:none;">
           <div class="section-head" style="margin-bottom:0;padding-bottom:8px;">
             <div>
-              <h3 style="margin:0;">Редактор досок</h3>
-              <div class="status-note" id="be-target-label">Выберите запрос ниже или соберите доски вручную</div>
+              <h3 style="margin:0;">Создание досок</h3>
+              <div class="status-note" id="be-target-label">Базовая доска, стили и украшения из магазина</div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-ghost btn-sm" id="be-clear-btn">Сбросить выбор</button>
-            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="be-clear-btn">Сбросить выбор</button>
+          </div>
+
+          <div class="shop-styles-row" id="be-styles-row">
+            <button type="button" class="btn btn-aqua btn-sm be-style-btn" data-title="Базовая доска" data-suffix="">Базовая доска</button>
           </div>
 
           <div class="grid-2">
@@ -132,8 +150,8 @@
               <input id="be-cwid" placeholder="Например, 17115171" />
             </div>
             <div>
-              <label for="be-theme">Стиль / суффикс доски</label>
-              <input id="be-theme" placeholder="Базовая доска или суффикс" />
+              <label for="be-theme">Выбранный стиль / суффикс</label>
+              <input id="be-theme" value="Базовая доска" />
             </div>
           </div>
 
@@ -166,15 +184,33 @@
 
           <div class="boards-stack">
             <div class="board-card" id="be-card-youth">
-              <div class="board-card-head"><span>Остров Юности</span><span class="status-note" id="be-size-youth"></span></div>
+              <div class="board-card-head">
+                <span>Остров Юности</span>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <span class="status-note" id="be-size-youth"></span>
+                  <button type="button" class="btn btn-ghost btn-sm be-download-btn" data-board="youth">Скачать PNG</button>
+                </div>
+              </div>
               <div class="board-preview-wrap" id="be-wrap-youth"></div>
             </div>
             <div class="board-card is-off" id="be-card-teams">
-              <div class="board-card-head"><span>Команды</span><span class="status-note" id="be-size-teams">Не выбрана</span></div>
+              <div class="board-card-head">
+                <span>Команды</span>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <span class="status-note" id="be-size-teams">Не выбрана</span>
+                  <button type="button" class="btn btn-ghost btn-sm be-download-btn" data-board="teams">Скачать PNG</button>
+                </div>
+              </div>
               <div class="board-preview-wrap" id="be-wrap-teams"></div>
             </div>
             <div class="board-card is-off" id="be-card-islands">
-              <div class="board-card-head"><span>Острова</span><span class="status-note" id="be-size-islands">Не выбрана</span></div>
+              <div class="board-card-head">
+                <span>Острова</span>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <span class="status-note" id="be-size-islands">Не выбрана</span>
+                  <button type="button" class="btn btn-ghost btn-sm be-download-btn" data-board="islands">Скачать PNG</button>
+                </div>
+              </div>
               <div class="board-preview-wrap" id="be-wrap-islands"></div>
             </div>
           </div>
@@ -220,18 +256,42 @@
       try { return canvas.toDataURL("image/png"); } catch { return null; }
     }
 
+    function triggerDownload(url, filename) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
     async function initMod(moderator) {
       document.getElementById("mod-role-label").textContent = formatRoleLabel(moderator.role).toUpperCase();
       const reviewerLabel = `${moderator.nickname || "Персонал"} (#${moderator.catwar_id || ""})`;
 
       let activeTab = "pearls";
+      let boardsSubtab = "builder";
       let boardRequestsCache = [];
       let editingRequest = null;
+      let activeSuffix = "";
 
       const listEl = document.getElementById("mod-list");
       const searchEl = document.getElementById("mod-search");
       const statusEl = document.getElementById("mod-status-filter");
       const editorPanel = document.getElementById("board-editor-panel");
+      const subtabsEl = document.getElementById("boards-subtabs");
+
+      const loadShopStyles = async () => {
+        const items = await sbRest(
+          "shop_items?is_archived=eq.false&category=in.(board,board_style,board_decor,decor,frame)&order=sort_order.asc,title.asc"
+        ).catch(() => []);
+        const row = document.getElementById("be-styles-row");
+        const extra = (Array.isArray(items) ? items : []).map((it) => {
+          const suf = it.theme_suffix || it.suffix || "";
+          return `<button type="button" class="btn btn-ghost btn-sm be-style-btn" data-title="${esc(it.title)}" data-suffix="${esc(suf)}">${esc(it.title)}</button>`;
+        }).join("");
+        row.innerHTML = `<button type="button" class="btn btn-aqua btn-sm be-style-btn" data-title="Базовая доска" data-suffix="">Базовая доска</button>${extra}`;
+      };
 
       const buildEditorControls = (sel = {}) => {
         const cfg = window.StatusBoards?.config;
@@ -300,8 +360,7 @@
           return;
         }
         const sel = readEditorSelection(enabled);
-        const suffix = editingRequest?.theme_suffix || "";
-        const built = await window.StatusBoards.renderAllBoards(sel, { themeSuffix: suffix, includeBlob: false });
+        const built = await window.StatusBoards.renderAllBoards(sel, { themeSuffix: activeSuffix, includeBlob: false });
         for (const k of enabled) {
           const wrap = document.getElementById(`be-wrap-${k}`);
           const meta = document.getElementById(`be-size-${k}`);
@@ -318,8 +377,17 @@
         statusBe.textContent = "Превью обновлено.";
       };
 
+      const setBoardsSubtab = (subtab) => {
+        boardsSubtab = subtab;
+        document.querySelectorAll("#boards-subtabs .tab-btn").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.subtab === subtab);
+        });
+        renderCurrent();
+      };
+
       const loadRequestIntoEditor = async (req) => {
         editingRequest = req || null;
+        activeSuffix = req?.theme_suffix || "";
         document.getElementById("be-save-request-btn").disabled = !req;
         const sel = req?.selection || {};
         const enabled = Array.isArray(req?.requested_boards) && req.requested_boards.length
@@ -335,12 +403,27 @@
         document.getElementById("be-text").value = req?.request_text || "";
         document.getElementById("be-target-label").textContent = req
           ? `Запрос #${req.id} · ${req.nickname || "Игрок"} (#${req.catwar_id || "—"})`
-          : "Ручной режим (сохранение в запрос отключено)";
+          : "Базовая доска, стили и украшения из магазина";
+        setBoardsSubtab("builder");
         await refreshEditorPreview();
-        editorPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
       };
 
       buildEditorControls({});
+      loadShopStyles();
+
+      document.getElementById("be-styles-row").addEventListener("click", (e) => {
+        const btn = e.target.closest(".be-style-btn");
+        if (!btn) return;
+        document.querySelectorAll(".be-style-btn").forEach((b) => {
+          b.classList.remove("btn-aqua");
+          b.classList.add("btn-ghost");
+        });
+        btn.classList.remove("btn-ghost");
+        btn.classList.add("btn-aqua");
+        activeSuffix = btn.dataset.suffix || "";
+        document.getElementById("be-theme").value = btn.dataset.title || "Базовая доска";
+        refreshEditorPreview();
+      });
 
       editorPanel.addEventListener("change", refreshEditorPreview);
       document.getElementById("be-clear-btn").addEventListener("click", () => loadRequestIntoEditor(null));
@@ -352,6 +435,17 @@
         } catch {
           statusBe.textContent = "Не удалось скопировать.";
         }
+      });
+
+      editorPanel.querySelectorAll(".be-download-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.board;
+          const canvas = document.querySelector(`#be-wrap-${k} canvas`);
+          if (!canvas) return;
+          const cwid = document.getElementById("be-cwid").value.trim() || "board";
+          const dataUrl = canvasToDataUrl(canvas);
+          if (dataUrl) triggerDownload(dataUrl, `${cwid}_${k}.png`);
+        });
       });
 
       document.getElementById("be-save-request-btn").addEventListener("click", async () => {
@@ -370,7 +464,7 @@
           const boardImages = { ...(editingRequest.board_images || {}) };
           if (window.StatusBoards?.renderAllBoards) {
             const built = await window.StatusBoards.renderAllBoards(selection, {
-              themeSuffix: editingRequest.theme_suffix || "",
+              themeSuffix: activeSuffix,
               includeBlob: true,
             });
             for (const k of enabled) {
@@ -386,6 +480,7 @@
           }
           const payload = {
             theme_title: document.getElementById("be-theme").value.trim() || "Базовая доска",
+            theme_suffix: activeSuffix,
             selection,
             request_text: document.getElementById("be-text").value,
             board_images: boardImages,
@@ -403,7 +498,6 @@
           }
           statusBe.textContent = "Изменения сохранены в запросе.";
           showNotice("Доски запроса обновлены.", "is-ok");
-          await renderCurrent();
         } catch (err) {
           statusBe.textContent = `Ошибка: ${err.message}`;
         } finally {
@@ -516,8 +610,8 @@
         }));
       };
 
-      const renderBoards = async () => {
-        const rows = await sbRest("status_board_requests?order=created_at.desc&limit=50").catch(() => []);
+      const renderBoardsHistory = async () => {
+        const rows = await sbRest("status_board_requests?order=created_at.desc&limit=80").catch(() => []);
         boardRequestsCache = Array.isArray(rows) ? rows : [];
         const items = boardRequestsCache.filter((r) =>
           matchesFilter(r.status, `${r.nickname} ${r.catwar_id} ${r.theme_title} ${r.request_text}`)
@@ -535,7 +629,16 @@
             ? reqBoards.map((k) => `<span class="badge badge-aqua">${esc(BOARD_TITLES[k] || k)}</span>`).join(" ")
             : "";
           const thumbs = BOARD_KEYS
-            .map((k) => imgs[k] ? `<img src="${esc(imgs[k])}" alt="${esc(BOARD_TITLES[k] || k)}" />` : "")
+            .map((k) => {
+              if (!imgs[k]) return "";
+              const fname = `${r.catwar_id || "player"}_${k}.png`;
+              return `
+                <div class="board-thumb-card">
+                  <img src="${esc(imgs[k])}" alt="${esc(BOARD_TITLES[k] || k)}" />
+                  <a class="btn btn-ghost btn-sm" href="${esc(imgs[k])}" download="${esc(fname)}" target="_blank" rel="noopener">Скачать</a>
+                </div>
+              `;
+            })
             .join("");
           return `
             <article class="queue-item">
@@ -587,7 +690,7 @@
               <div><strong>${esc(r.nickname)}</strong> <span class="muted mono">#${esc(r.catwar_id)}</span> · <span class="badge">${esc(r.profile_review_status)}</span></div>
               ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
               ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
-              ${r.pending_avatar_url ? `<div class="board-thumbs"><img src="${esc(r.pending_avatar_url)}" alt="Новый портрет" /></div>` : ""}
+              ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новый портрет" /></div></div>` : ""}
             </div>
             <div class="queue-actions">
               <button type="button" class="btn btn-aqua btn-sm pr-approve" data-id="${esc(r.id)}" data-nick="${esc(r.pending_nickname || r.nickname)}" data-quote="${esc(r.pending_quote || r.quote || "")}" data-avatar="${esc(r.pending_avatar_url || r.avatar_url || "")}">Одобрить</button>
@@ -623,15 +726,27 @@
       };
 
       const renderCurrent = async () => {
-        editorPanel.style.display = activeTab === "boards" ? "" : "none";
-        listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-        if (activeTab === "pearls") return renderPearls();
-        if (activeTab === "medals") return renderMedals();
-        if (activeTab === "boards") {
-          await renderBoards();
-          if (!editingRequest) await refreshEditorPreview();
-          return;
+        const isBoards = activeTab === "boards";
+        subtabsEl.style.display = isBoards ? "flex" : "none";
+        editorPanel.style.display = isBoards && boardsSubtab === "builder" ? "" : "none";
+        listEl.style.display = isBoards && boardsSubtab === "builder" ? "none" : "grid";
+
+        if (activeTab === "pearls") {
+          listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
+          return renderPearls();
         }
+        if (activeTab === "medals") {
+          listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
+          return renderMedals();
+        }
+        if (isBoards) {
+          if (boardsSubtab === "builder") {
+            return refreshEditorPreview();
+          }
+          listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
+          return renderBoardsHistory();
+        }
+        listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
         return renderProfiles();
       };
 
@@ -642,6 +757,10 @@
           activeTab = btn.dataset.tab;
           renderCurrent();
         });
+      });
+
+      document.querySelectorAll("#boards-subtabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setBoardsSubtab(btn.dataset.subtab));
       });
 
       searchEl.addEventListener("input", renderCurrent);
