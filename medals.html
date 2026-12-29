@@ -171,7 +171,7 @@
       height: 100%;
       transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
     }
-    .medal-card:hover { transform: translateY(-2px); }
+    .medal-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent, #b5839d) 45%, var(--border)); box-shadow: 0 10px 24px rgba(58, 38, 62, 0.08); }
     .medal-card.is-selected {
       border-color: var(--accent, #b5839d);
       box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #b5839d) 35%, transparent);
@@ -522,31 +522,51 @@
       border-color: transparent;
     }
     .section-block {
-      margin-top: 20px;
+      margin-top: 26px;
     }
     .section-title {
-      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      padding: 8px 14px;
-      border-radius: 12px;
-      margin-bottom: 12px;
+      padding: 10px 16px;
+      border-radius: 16px;
+      margin-bottom: 14px;
     }
     .section-title.is-self {
-      background: var(--surface-soft, #f4eef2);
+      background: linear-gradient(90deg, rgba(185, 147, 214, 0.14), rgba(247, 242, 245, 0.9));
       color: var(--text, #2f2430);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
+      border: 1px solid rgba(135, 108, 152, 0.22);
     }
     .section-title.is-staff {
-      background: #f8dfe7;
+      background: linear-gradient(90deg, rgba(227, 155, 178, 0.24), rgba(252, 241, 245, 0.95));
       color: #6b2740;
-      border: 1px solid #d896ad;
+      border: 1px solid rgba(201, 123, 150, 0.36);
     }
     .section-title.is-request {
-      background: var(--surface-soft, #f4eef2);
+      background: var(--surface-soft, #f7f2f5);
+      color: var(--text, #2f2430);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.18));
+    }
+    .sub-block {
+      margin-top: 16px;
+      padding: 14px 16px 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.1));
+    }
+    .sub-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
       color: var(--muted);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border, rgba(90, 75, 95, 0.18));
     }
 
   </style>
@@ -884,28 +904,7 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
         for (const r of progRows || []) {
           progressMap.set(String(r.medal_key), Number(r.total_points || 0));
         }
-        const fixMap = new Map(Object.entries({
-          nadziratelyu: { claim_type: "self", category_raw: "Самоотпись" },
-          za_nastavlenie: { claim_type: "request", category_raw: "По запросу" },
-          starshim_voinam_za_pomoshch_v_organizatsii_raboty_plemeni: {
-            title: "Старшим воинам за помощь в организации работы племени",
-            claim_type: "request",
-            category_raw: "По запросу",
-          },
-          zashchitniku_plemeni: { claim_type: "self", category_raw: "Самоотпись" },
-          aktivistu_kotyachikh_otryadov: {
-            category: "squad_work",
-            category_raw: "Работа в отрядах",
-            claim_type: "staff",
-          },
-        }));
-        for (const m of catalog) {
-          const fx = fixMap.get(String(m.slug || ""));
-          if (fx) Object.assign(m, fx);
-          if (m.category === "squad") {
-            m.category = "squad_work";
-            m.category_raw = "Работа в отрядах";
-          }
+        
         }
       } catch (err) {
         catalogError = err?.message || String(err);
@@ -1389,9 +1388,9 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
           const subHtml = subOrder.map((key) => {
             const entry = subMap.get(key);
             return `
-              <div class="sub-block" style="margin-top:14px;">
-                <div class="sub-title mono muted" style="font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;margin:0 0 10px 4px;">
-                  ${esc(entry.title)} (${entry.items.length})
+              <div class="sub-block">
+                <div class="sub-title mono">
+                  ${esc(entry.title)} · ${entry.items.length}
                 </div>
                 <div class="medals-grid">${entry.items.map(renderCard).join("")}</div>
               </div>
