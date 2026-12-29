@@ -29,6 +29,10 @@
       padding: 6px;
       flex: 0 0 auto;
     }
+    .medal-card.is-selected {
+      outline: 2px solid var(--accent, currentColor);
+      outline-offset: 2px;
+    }
     .medal-card-head { display:flex; gap:12px; align-items:flex-start; }
     .art-fallback {
       display:flex;
@@ -48,7 +52,6 @@
       border:1px solid var(--border);
     }
     .summary-banner-body { flex:1; min-width:0; }
-    .summary-meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px; }
     .degree-scale {
       display:grid;
       grid-template-columns:repeat(3, 1fr);
@@ -67,6 +70,31 @@
       border-color:var(--accent, currentColor);
       font-weight:600;
     }
+    .medal-meta {
+      display:flex;
+      flex-wrap:wrap;
+      gap:6px;
+      margin-top:6px;
+      font-size:11px;
+      color:var(--muted);
+    }
+    .medal-meta-row {
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+      margin-top:4px;
+      font-size:12px;
+    }
+    .mod-link {
+      font-size:12px;
+      text-decoration:none;
+      padding:6px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:var(--surface);
+      color:inherit;
+    }
     @media (max-width: 640px) {
       .summary-banner { flex-direction:column; align-items:flex-start; }
     }
@@ -83,7 +111,6 @@
           <span class="badge badge-aqua" id="medals-count">0</span>
         </div>
 
-        <!-- Шапка со сводной медалью за активное участие в жизни племени -->
         <div class="summary-banner" id="active-participation-banner">
           <img
             class="hero-art"
@@ -112,26 +139,30 @@
         <div class="tabs" id="category-tabs">
           <button type="button" class="tab-btn is-active" data-cat="all">Все</button>
           <button type="button" class="tab-btn" data-cat="self">Самоотписи</button>
-          <button type="button" class="tab-btn" data-cat="staff">Выдачи ответственных</button>
           <button type="button" class="tab-btn" data-cat="request">По запросу</button>
+          <button type="button" class="tab-btn" data-cat="staff">Выдачи ответственных</button>
         </div>
 
         <div class="hero-medal" id="hero-medal">
           <div id="hero-art-wrap" class="hero-art art-fallback">Арт</div>
-          <div>
+          <div style="flex:1;min-width:0;">
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
               <strong id="hero-title">Выберите медаль</strong>
               <span class="badge" id="hero-badge">—</span>
+              <span class="muted mono" id="hero-role" style="font-size:12px;"></span>
             </div>
             <p class="muted" id="hero-desc" style="margin:6px 0;">Нажмите на карточку медали, чтобы открыть форму отписи или заявки.</p>
             <div id="hero-degrees" class="degree-scale" style="display:none;"></div>
             <div class="scale-track" style="margin-top:8px;"><div class="scale-fill" id="hero-bar" style="width:0%;"></div></div>
-            <div class="mono muted" id="hero-progress" style="font-size:12px;">0 / 0</div>
+            <div class="mono muted" id="hero-progress" style="font-size:12px;margin-top:4px;">0 / 0</div>
           </div>
         </div>
 
         <div class="claim-box" id="claim-box" style="display:none;">
-          <h3 id="claim-title" style="margin:0 0 10px;">Отпись по медали</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <h3 id="claim-title" style="margin:0;">Отпись по медали</h3>
+            <a class="mod-link" id="open-mod-link" href="./mod.html" style="display:none;">Открыть в модерке</a>
+          </div>
           <form id="medal-claim-form" class="grid-2">
             <div id="clean-fields" style="display:none;grid-column:1/-1;" class="grid-2">
               <div>
@@ -182,13 +213,32 @@
 
     const CLAIM_META = {
       self: ["Самоотпись", "badge-claim-self"],
-      staff: ["Ответственные", "badge-claim-staff"],
+      staff: ["Ответственные / модерка", "badge-claim-staff"],
       request: ["По запросу", "badge-claim-manual"],
+    };
+
+    const CATEGORY_LABELS = {
+      resource: "За добычу",
+      requirements: "Требования",
+      squad: "Отряды Юности",
+      merit: "Заслуги",
+      command: "Командные",
+      island: "Островные",
     };
 
     const MEDALS_ASSETS_BASE = "./medals";
     const SUMMARY_SLUG = "active_participation";
     const SUMMARY_GOAL = 20;
+
+    const FALLBACK_CATALOG = [
+      { slug: "animal_hunter", medal_ids: "1477", title: "Истребителю животных", category: "resource", claim_type: "self", special_mode: null, is_stepped: true, thresholds: { III: 100, II: 250, I: 400 }, goal: 400, min_role: "Ученик", description: "Безопасная или умерщвлённая добыча, перенесённая в кучу с дичью." },
+      { slug: "cleaner", medal_ids: "1012", title: "Чистильщику", category: "requirements", claim_type: "self", special_mode: "clean_location", is_stepped: true, thresholds: { III: 150, II: 300, I: 450 }, goal: 450, min_role: "Котёнок", description: "Оффнутые в палатках; оптимистичный зачёт с откатом в модерке." },
+      { slug: "best_fighter", medal_ids: "1011", title: "Лучшему бойцу", category: "requirements", claim_type: "staff", special_mode: null, is_stepped: true, thresholds: { III: 3, II: 6, I: 9 }, goal: 9, min_role: "Ученик", description: "Выдаётся ответственными через модерку по результатам турниров." },
+      { slug: "depth_explorer", medal_ids: "1014", title: "Исследователю глубин", category: "requirements", claim_type: "self", special_mode: null, is_stepped: true, thresholds: { III: 20, II: 40, I: 70 }, goal: 70, min_role: "Ученик", description: "Обход Дальних Вод и заходы в утином походе." },
+      { slug: "submarine", medal_ids: "3256", title: "Подводная лодка", category: "requirements", claim_type: "self", special_mode: "submarine", is_stepped: false, goal: 50, min_role: "Молодой воин", description: "Учёт уникальных котят без повторного зачёта дублей." },
+      { slug: "youth_squad_activist", medal_ids: "3257", title: "Активисту котячьих отрядов", category: "squad", claim_type: "staff", special_mode: null, is_stepped: false, goal: 100, min_role: "Котёнок", description: "Выдаётся командирами/главами островов в модерке." },
+      { slug: "contest_dev", medal_ids: "3258", title: "За разработку соревнований", category: "merit", claim_type: "request", special_mode: null, is_stepped: false, goal: 1, min_role: "Молодой воин", description: "Заявка с описанием или ссылкой на одобрение главы острова Юности." },
+    ];
 
     function getMedalIconUrl(medal) {
       if (medal?.icon_url) return String(medal.icon_url);
@@ -198,25 +248,29 @@
       return `${MEDALS_ASSETS_BASE}/${encodeURIComponent(firstId)}.png`;
     }
 
-    function renderArtHtml(medal, cls) {
+    function renderArtHtml(medal, cls, idAttr = "") {
       const url = getMedalIconUrl(medal);
       const alt = esc(medal?.title || "Медаль");
+      const idPart = idAttr ? ` id="${esc(idAttr)}"` : "";
       if (!url) {
-        return `<div class="${cls} art-fallback">Арт</div>`;
+        return `<div${idPart} class="${cls} art-fallback">Арт</div>`;
       }
       return `
-        <img
+        <img${idPart}
           class="${cls}"
           src="${esc(url)}"
           alt="${alt}"
           loading="lazy"
-          onerror="this.outerHTML='<div class=\\'${cls} art-fallback\\'>Арт</div>';"
+          onerror="this.outerHTML='<div${idPart} class=\\'${cls} art-fallback\\'>Арт</div>';"
         />
       `;
     }
 
     function getDegreeThresholds(medal) {
-      const t = medal?.thresholds || medal?.degrees || null;
+      let t = medal?.thresholds || medal?.degrees || null;
+      if (typeof t === "string") {
+        try { t = JSON.parse(t); } catch { t = null; }
+      }
       if (t && (t.III || t.II || t.I)) {
         return [
           { label: "III ст.", value: Number(t.III || 0) },
@@ -256,6 +310,11 @@
       return [...new Set(parts)];
     }
 
+    function isStaffUser(profile) {
+      const role = String(profile?.role || profile?.access_role || "").toLowerCase();
+      return ["creator", "создатель", "admin", "moderator", "модер", "commander", "head"].some((k) => role.includes(k));
+    }
+
     async function initMedals(profile) {
       let catalog = [];
       let progressMap = new Map();
@@ -271,17 +330,11 @@
         }
       } catch {}
 
-      if (!catalog.length) {
-        catalog = [
-          { slug: "clean_location", medal_ids: "1477", title: "Чистка локаций", claim_type: "self", special_mode: "clean_location", goal: 50, description: "Оптимистичный зачёт по списку ID котов с возможностью отката в модерке." },
-          { slug: "submarine", medal_ids: "3256", title: "Подводная лодка", claim_type: "self", special_mode: "submarine", goal: 20, description: "Учёт уникальных котят без повторного зачёта дублей." },
-          { slug: "island_honor", medal_ids: "1011", title: "Честь острова", claim_type: "staff", special_mode: "", goal: 1, description: "Выдача ответственными через модерку." },
-          { slug: "event_request", medal_ids: "3257", title: "Хроникёр моря", claim_type: "request", special_mode: "", goal: 1, description: "Заявка с доказательством выполнения." },
-        ];
-      }
+      if (!catalog.length) catalog = FALLBACK_CATALOG;
 
       let activeCat = "all";
       let selected = catalog[0];
+      const canMod = isStaffUser(profile);
 
       const grid = document.getElementById("medals-grid");
       const countEl = document.getElementById("medals-count");
@@ -293,9 +346,10 @@
       const commentLabel = document.getElementById("claim-comment-label");
       const commentInput = document.getElementById("claim-comment");
       const statusEl = document.getElementById("medal-claim-status");
+      const modLink = document.getElementById("open-mod-link");
 
       const updateSummaryBanner = () => {
-        const summaryMedal = catalog.find((m) => m.slug === SUMMARY_SLUG || m.medal_ids === "3256");
+        const summaryMedal = catalog.find((m) => m.slug === SUMMARY_SLUG || String(m.medal_ids || "") === "3256");
         const goal = Math.max(1, Number(summaryMedal?.goal || SUMMARY_GOAL));
         const cur = Number(progressMap.get(summaryMedal?.slug || SUMMARY_SLUG) || 0);
         const pct = Math.min(100, Math.round((cur / goal) * 100));
@@ -303,8 +357,16 @@
         document.getElementById("summary-medal-status").textContent = `${cur} / ${goal} баллов (${pct}%)`;
       };
 
+      const syncSelectedCard = () => {
+        grid.querySelectorAll(".medal-card").forEach((card) => {
+          card.classList.toggle("is-selected", selected && card.dataset.slug === selected.slug);
+        });
+      };
+
       const selectMedal = (m) => {
         selected = m;
+        syncSelectedCard();
+
         const type = m.claim_type || "self";
         const [lbl, cls] = CLAIM_META[type] || ["Самоотпись", "badge-claim-self"];
         const goal = Math.max(1, Number(m.goal || 1));
@@ -312,12 +374,16 @@
         const pct = Math.min(100, Math.round((cur / goal) * 100));
 
         const heroArtWrap = document.getElementById("hero-art-wrap");
-        heroArtWrap.outerHTML = renderArtHtml(m, "hero-art").replace('class="hero-art"', 'id="hero-art-wrap" class="hero-art"');
+        heroArtWrap.outerHTML = renderArtHtml(m, "hero-art", "hero-art-wrap");
 
         document.getElementById("hero-title").textContent = m.title;
         const badge = document.getElementById("hero-badge");
         badge.textContent = lbl;
         badge.className = `badge ${cls}`;
+        const roleParts = [];
+        if (m.min_role) roleParts.push(`от «${m.min_role}»`);
+        if (m.category && CATEGORY_LABELS[m.category]) roleParts.push(CATEGORY_LABELS[m.category]);
+        document.getElementById("hero-role").textContent = roleParts.join(" • ");
         document.getElementById("hero-desc").textContent = m.description || "";
 
         const heroDegrees = document.getElementById("hero-degrees");
@@ -334,16 +400,22 @@
 
         claimBox.style.display = "block";
         document.getElementById("claim-title").textContent = `${lbl}: ${m.title}`;
-        cleanFields.style.display = m.special_mode === "clean_location" ? "grid" : "none";
-        subFields.style.display = m.special_mode === "submarine" ? "block" : "none";
-        reqFields.style.display = type === "request" ? "block" : "none";
+        modLink.style.display = canMod ? "inline-flex" : "none";
+        modLink.href = `./mod.html?medal=${encodeURIComponent(m.slug)}`;
 
-        commentField.style.display = type === "staff" ? "none" : "block";
+        const isStaffOnly = type === "staff";
+        cleanFields.style.display = !isStaffOnly && m.special_mode === "clean_location" ? "grid" : "none";
+        subFields.style.display = !isStaffOnly && m.special_mode === "submarine" ? "block" : "none";
+        reqFields.style.display = !isStaffOnly && type === "request" ? "block" : "none";
+
+        commentField.style.display = isStaffOnly ? "none" : "block";
         commentLabel.textContent = type === "request" ? "Комментарий к запросу" : "Комментарий к отписи";
         commentInput.value = "";
 
-        document.getElementById("submit-medal-btn").disabled = type === "staff";
-        statusEl.textContent = type === "staff" ? "Выдаётся только ответственными в модерке." : "";
+        document.getElementById("submit-medal-btn").disabled = isStaffOnly;
+        statusEl.textContent = isStaffOnly
+          ? "Выдача и отпись командиров / глав островов перенесены в модерку."
+          : "";
       };
 
       const renderGrid = () => {
@@ -354,6 +426,7 @@
           const [lbl, cls] = CLAIM_META[type] || ["Самоотпись", "badge-claim-self"];
           const cur = Number(progressMap.get(m.slug) || 0);
           const degHtml = renderDegreeScaleHtml(m, cur);
+          const catLbl = CATEGORY_LABELS[m.category] || "";
           return `
             <article class="medal-card" data-slug="${esc(m.slug)}">
               <div class="medal-card-head">
@@ -362,6 +435,10 @@
                   <div class="medal-top">
                     <strong>${esc(m.title)}</strong>
                     <span class="badge ${cls}">${esc(lbl)}</span>
+                  </div>
+                  <div class="medal-meta">
+                    ${m.min_role ? `<span>от «${esc(m.min_role)}»</span>` : ""}
+                    ${catLbl ? `<span>• ${esc(catLbl)}</span>` : ""}
                   </div>
                   <div class="mono muted" style="font-size:12px;margin-top:8px;">Прогресс: ${esc(cur)} / ${esc(m.goal || 1)}</div>
                   ${degHtml}
@@ -377,6 +454,7 @@
             if (m) selectMedal(m);
           });
         });
+        syncSelectedCard();
       };
 
       document.querySelectorAll("#category-tabs .tab-btn").forEach((btn) => {
@@ -476,7 +554,7 @@
               body: {
                 profile_id: profile.id,
                 medal_key: selected.slug,
-                activity_type: "self_report",
+                activity_type: selected.claim_type === "request" ? "request" : "self_report",
                 cat_ids_raw: proof,
                 qty: 1,
                 points: selected.claim_type === "self" ? 1 : 0,
