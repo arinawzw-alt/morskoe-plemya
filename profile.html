@@ -8,9 +8,77 @@
   <link rel="stylesheet" href="./css/theme.css?v=8" />
   <script src="./js/status-boards.js?v=6"></script>
   <style>
-    .board-slot { display: none; }
-    .board-slot.has-content { display: block; }
-    .board-slot img, .board-slot canvas { display: block; max-width: 100%; height: auto; border-radius: 16px; }
+    .boards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .board-frame {
+      position: relative;
+      min-height: 148px;
+      padding: 14px 16px 16px;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+        var(--surface-strong);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .board-frame.is-filled:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--ink) 8%, transparent);
+    }
+    .board-frame-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    .board-frame-tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
+    }
+    .board-frame-tag.is-ready {
+      background: color-mix(in srgb, var(--accent) 16%, var(--surface-soft));
+      border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+      color: var(--ink);
+    }
+    .board-frame-body {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 96px;
+    }
+    .board-frame-body img {
+      display: block;
+      max-width: 100%;
+      max-height: 124px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--ink) 14%, transparent));
+    }
+    .board-frame-empty {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      opacity: 0.75;
+      line-height: 1.35;
+    }
     .board-toggle-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
     .board-toggle-pill {
       display: inline-flex !important;
@@ -76,6 +144,9 @@
     }
     .title-link { color: inherit; text-decoration: none; }
     .title-link:hover { text-decoration: underline; }
+    @media (max-width: 820px) {
+      .boards-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 640px) { .profile-row { flex-wrap: wrap; } }
   </style>
 </head>
@@ -161,10 +232,34 @@
           <h2>Доски статуса</h2>
           <a class="btn btn-ghost btn-sm" href="./shop.html">Магазин →</a>
         </div>
-        <div class="grid-3" id="profile-boards-stack">
-          <div class="art-slot board-slot has-content" id="board-youth-wrap" style="min-height:110px;">Превью: Остров Юности<br/>Место под доску</div>
-          <div class="art-slot board-slot has-content" id="board-teams-wrap" style="min-height:110px;">Превью: Команды<br/>Место под доску</div>
-          <div class="art-slot board-slot has-content" id="board-islands-wrap" style="min-height:110px;">Превью: Острова<br/>Место под доску</div>
+        <div class="boards-grid" id="profile-boards-stack">
+          <div class="board-frame" id="board-youth-wrap">
+            <div class="board-frame-head">
+              <span>Остров Юности</span>
+              <span class="board-frame-tag" id="board-youth-tag">Не выдана</span>
+            </div>
+            <div class="board-frame-body">
+              <div class="board-frame-empty">Доска появится после выдачи</div>
+            </div>
+          </div>
+          <div class="board-frame" id="board-teams-wrap">
+            <div class="board-frame-head">
+              <span>Команды</span>
+              <span class="board-frame-tag" id="board-teams-tag">Не выдана</span>
+            </div>
+            <div class="board-frame-body">
+              <div class="board-frame-empty">Доска появится после выдачи</div>
+            </div>
+          </div>
+          <div class="board-frame" id="board-islands-wrap">
+            <div class="board-frame-head">
+              <span>Острова</span>
+              <span class="board-frame-tag" id="board-islands-tag">Не выдана</span>
+            </div>
+            <div class="board-frame-body">
+              <div class="board-frame-empty">Доска появится после выдачи</div>
+            </div>
+          </div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap;">
           <button type="button" class="btn btn-aqua" id="open-status-modal-btn">Запросить доски статуса</button>
@@ -496,12 +591,16 @@
 
       for (const k of BOARD_KEYS) {
         const wrap = document.getElementById(`board-${k}-wrap`);
-        if (!wrap) continue;
+        const tag = document.getElementById(`board-${k}-tag`);
+        const body = wrap?.querySelector(".board-frame-body");
         const url = latestByBoard[k];
-        if (!url) continue;
-        wrap.classList.add("has-content");
-        wrap.style.borderStyle = "solid";
-        wrap.innerHTML = `<img src="${esc(url)}" alt="${esc(BOARD_TITLES[k] || k)}" />`;
+        if (!wrap || !body || !url) continue;
+        wrap.classList.add("is-filled");
+        if (tag) {
+          tag.textContent = "Выдана";
+          tag.classList.add("is-ready");
+        }
+        body.innerHTML = `<img src="${esc(url)}" alt="${esc(BOARD_TITLES[k] || k)}" />`;
       }
     }
 
