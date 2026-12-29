@@ -113,7 +113,12 @@
           <button type="button" class="tab-btn" data-subtab="history">Запросы и история</button>
         </div>
 
-        <div class="grid-2" style="margin-bottom:14px;">
+        <div class="subtabs" id="profiles-subtabs" style="display:none;">
+          <button type="button" class="tab-btn is-active" data-profiles-view="queue">Заявки</button>
+          <button type="button" class="tab-btn" data-profiles-view="log">Лог</button>
+        </div>
+
+        <div class="grid-2" id="mod-filters" style="margin-bottom:14px;">
           <div>
             <label for="mod-search">Поиск по нику, ID или причине</label>
             <input id="mod-search" placeholder="Например, Лавина, 17115171 или Лагерь" />
@@ -249,6 +254,7 @@
     };
     const ARCHIVE_DAYS = 30;
     const ARCHIVE_STATUSES = new Set(["approved", "rejected", "voided", "done", "verified"]);
+    const PROFILE_LOG_STORAGE_KEY = "morskoe_profile_review_logs_v1";
 
     const staffUser = requireAuth({ staffOnly: true });
     if (staffUser) {
@@ -275,6 +281,12 @@
       el.style.display = "block";
       el.className = `notice-banner ${kind}`;
       el.textContent = text;
+    }
+
+    function hideNotice() {
+      const el = document.getElementById("mod-notice");
+      el.style.display = "none";
+      el.textContent = "";
     }
 
     function catwarProfileUrl(catwarId) {
@@ -304,21 +316,71 @@
       a.remove();
     }
 
+    function readLocalProfileLogs() {
+      try {
+        const raw = localStorage.getItem(PROFILE_LOG_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeLocalProfileLog(entry) {
+      const list = readLocalProfileLogs();
+      list.unshift(entry);
+      try {
+        localStorage.setItem(PROFILE_LOG_STORAGE_KEY, JSON.stringify(list.slice(0, 200)));
+      } catch {}
+    }
+
+    async function appendProfileReviewLog(entry) {
+      writeLocalProfileLog(entry);
+      try {
+        await sbRest("profile_review_logs", {
+          method: "POST",
+          body: entry,
+        });
+      } catch {
+        // Локальный лог уже сохранён, не блокируем модерацию
+      }
+    }
+
+    async function loadProfileReviewLogs() {
+      const localRows = readLocalProfileLogs();
+      try {
+        const remoteRows = await sbRest("profile_review_logs?order=created_at.desc&limit=200");
+        if (!Array.isArray(remoteRows)) return localRows;
+        const seen = new Set(remoteRows.map((r) => `${r.profile_id}_${r.created_at}_${r.decision}`));
+        const merged = [...remoteRows];
+        for (const item of localRows) {
+          const key = `${item.profile_id}_${item.created_at}_${item.decision}`;
+          if (!seen.has(key)) merged.push(item);
+        }
+        return merged.sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
+      } catch {
+        return localRows;
+      }
+    }
+
     async function initMod(moderator) {
       document.getElementById("mod-role-label").textContent = formatRoleLabel(moderator.role).toUpperCase();
       const reviewerLabel = `${moderator.nickname || "Персонал"} (#${moderator.catwar_id || ""})`;
 
       let activeTab = "pearls";
       let boardsSubtab = "builder";
+      let profilesView = "queue";
       let boardRequestsCache = [];
       let editingRequest = null;
       let activeSuffix = "";
 
       const listEl = document.getElementById("mod-list");
+      const filtersEl = document.getElementById("mod-filters");
       const searchEl = document.getElementById("mod-search");
       const statusEl = document.getElementById("mod-status-filter");
       const editorPanel = document.getElementById("board-editor-panel");
       const subtabsEl = document.getElementById("boards-subtabs");
+      const profilesSubtabsEl = document.getElementById("profiles-subtabs");
 
       const loadShopStyles = async () => {
         const items = await sbRest(
@@ -420,6 +482,14 @@
         boardsSubtab = subtab;
         document.querySelectorAll("#boards-subtabs .tab-btn").forEach((b) => {
           b.classList.toggle("is-active", b.dataset.subtab === subtab);
+        });
+        renderCurrent();
+      };
+
+      const setProfilesView = (view) => {
+        profilesView = view;
+        document.querySelectorAll("#profiles-subtabs .tab-btn").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.profilesView === view);
         });
         renderCurrent();
       };
@@ -728,14 +798,44 @@
         }));
       };
 
-      const renderProfiles = async () => {
-        const cutoffMs = Date.now() - ARCHIVE_DAYS * 24 * 60 * 60 * 1000;
-        const filterVal = statusEl.value;
-        let rows = [];
+      const renderProfilesLog = async () => {
+        const logs = await loadProfileReviewLogs();
+        if (!logs.length) {
+          listEl.innerHTML = `<div class="muted mono">Лог смен профиля пока пуст.</div>`;
+          return;
+        }
 
+        listEl.innerHTML = logs.map((r) => {
+          const dt = r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : "";
+          const badgeClass = r.decision === "approved" ? "badge-aqua" : "";
+          const decisionText = r.decision === "approved" ? "Одобрено" : "Отклонено";
+          return `
+            <article class="queue-item ${r.decision === "rejected" ? "is-voided" : ""}">
+              <div class="queue-meta">
+                <div>
+                  <strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)}
+                  · <span class="badge ${badgeClass}">${esc(decisionText)}</span>
+                  ${dt ? `<span class="muted mono" style="font-size:11px;">${esc(dt)}</span>` : ""}
+                </div>
+                ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
+                ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
+                ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Аватарка из заявки" /></div></div>` : ""}
+                ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">Модератор: ${esc(r.reviewed_by)}</div>` : ""}
+              </div>
+            </article>
+          `;
+        }).join("");
+      };
+
+      const renderProfiles = async () => {
+        if (profilesView === "log") {
+          return renderProfilesLog();
+        }
+
+        let rows = [];
         try {
           const res = await sbRest(
-            "profiles?select=id,catwar_id,nickname,pending_nickname,quote,pending_quote,avatar_url,pending_avatar_url,profile_review_status,updated_at&order=nickname.asc&limit=300"
+            "profiles?profile_review_status=eq.pending&select=id,catwar_id,nickname,pending_nickname,quote,pending_quote,avatar_url,pending_avatar_url,profile_review_status&limit=200"
           );
           rows = Array.isArray(res) ? res : [];
         } catch (err) {
@@ -744,49 +844,25 @@
           return;
         }
 
-        const items = rows.filter((r) => {
-          const st = String(r.profile_review_status || "none").toLowerCase();
-          const hasPending = Boolean(r.pending_nickname || r.pending_quote || r.pending_avatar_url);
-          const updatedTs = r.updated_at ? Date.parse(r.updated_at) : NaN;
-          const within30d = Number.isNaN(updatedTs) ? true : updatedTs >= cutoffMs;
-
-          if (filterVal === "archive_30d") {
-            if (!["approved", "rejected"].includes(st) || !within30d) return false;
-            return matchesFilter(st, `${r.nickname} ${r.pending_nickname} ${r.catwar_id}`, r.updated_at);
-          }
-
-          if (filterVal === "all") {
-            if (st === "pending" || hasPending || st === "rejected") {
-              return matchesFilter(st, `${r.nickname} ${r.pending_nickname} ${r.catwar_id}`);
-            }
-            return false;
-          }
-
-          return matchesFilter(st, `${r.nickname} ${r.pending_nickname} ${r.catwar_id}`);
-        });
-
-        if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">${filterVal === "archive_30d" ? "В архиве за последний месяц заявок на смену профиля нет." : "Запросов на изменение профилей нет."}</div>`;
+        if (!rows.length) {
+          listEl.innerHTML = `<div class="muted mono">Заявок на смену профиля нет.</div>`;
           return;
         }
 
-        listEl.innerHTML = items.map((r) => {
-          const dateLabel = r.updated_at ? new Date(r.updated_at).toLocaleDateString("ru-RU") : "";
-          return `
-            <article class="queue-item">
-              <div class="queue-meta">
-                <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r.profile_review_status || "pending"))}</span>${dateLabel ? ` <span class="muted mono" style="font-size:11px;">${esc(dateLabel)}</span>` : ""}</div>
-                ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
-                ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
-                ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новая аватарка" /></div></div>` : ""}
-              </div>
-              <div class="queue-actions">
-                <button type="button" class="btn btn-aqua btn-sm pr-approve" data-id="${esc(r.id)}" data-nick="${esc(r.pending_nickname || r.nickname)}" data-quote="${esc(r.pending_quote || r.quote || "")}" data-avatar="${esc(r.pending_avatar_url || r.avatar_url || "")}">Одобрить</button>
-                <button type="button" class="btn btn-ghost btn-sm pr-reject" data-id="${esc(r.id)}">Отклонить</button>
-              </div>
-            </article>
-          `;
-        }).join("");
+        listEl.innerHTML = rows.map((r) => `
+          <article class="queue-item">
+            <div class="queue-meta">
+              <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)}</div>
+              ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
+              ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
+              ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новая аватарка" /></div></div>` : ""}
+            </div>
+            <div class="queue-actions">
+              <button type="button" class="btn btn-aqua btn-sm pr-approve" data-id="${esc(r.id)}" data-catwar="${esc(r.catwar_id || "")}" data-orig-nick="${esc(r.nickname || "")}" data-nick="${esc(r.pending_nickname || r.nickname)}" data-quote="${esc(r.pending_quote || r.quote || "")}" data-pending-nick="${esc(r.pending_nickname || "")}" data-pending-quote="${esc(r.pending_quote || "")}" data-avatar="${esc(r.pending_avatar_url || r.avatar_url || "")}" data-pending-avatar="${esc(r.pending_avatar_url || "")}">Одобрить</button>
+              <button type="button" class="btn btn-ghost btn-sm pr-reject" data-id="${esc(r.id)}" data-catwar="${esc(r.catwar_id || "")}" data-orig-nick="${esc(r.nickname || "")}" data-pending-nick="${esc(r.pending_nickname || "")}" data-pending-quote="${esc(r.pending_quote || "")}" data-pending-avatar="${esc(r.pending_avatar_url || "")}">Отклонить</button>
+            </div>
+          </article>
+        `).join("");
 
         listEl.querySelectorAll(".pr-approve").forEach((b) => b.addEventListener("click", async () => {
           await sbRest(`profiles?id=eq.${encodeURIComponent(b.dataset.id)}`, {
@@ -801,23 +877,54 @@
               profile_review_status: "approved",
             },
           });
-          showNotice("Изменения профиля применены.", "is-ok");
+          await appendProfileReviewLog({
+            profile_id: b.dataset.id,
+            catwar_id: b.dataset.catwar || null,
+            nickname: b.dataset.origNick || b.dataset.nick,
+            decision: "approved",
+            reviewed_by: reviewerLabel,
+            pending_nickname: b.dataset.pendingNick || null,
+            pending_quote: b.dataset.pendingQuote || null,
+            pending_avatar_url: b.dataset.pendingAvatar || null,
+            created_at: new Date().toISOString(),
+          });
+          showNotice("Изменения профиля применены и записаны в лог.", "is-ok");
           renderCurrent();
         }));
 
         listEl.querySelectorAll(".pr-reject").forEach((b) => b.addEventListener("click", async () => {
           await sbRest(`profiles?id=eq.${encodeURIComponent(b.dataset.id)}`, {
             method: "PATCH",
-            body: { profile_review_status: "rejected" },
+            body: {
+              pending_nickname: null,
+              pending_quote: null,
+              pending_avatar_url: null,
+              profile_review_status: "rejected",
+            },
           });
-          showNotice("Запрос на изменение профиля отклонён.", "is-warn");
+          await appendProfileReviewLog({
+            profile_id: b.dataset.id,
+            catwar_id: b.dataset.catwar || null,
+            nickname: b.dataset.origNick || "Участник",
+            decision: "rejected",
+            reviewed_by: reviewerLabel,
+            pending_nickname: b.dataset.pendingNick || null,
+            pending_quote: b.dataset.pendingQuote || null,
+            pending_avatar_url: b.dataset.pendingAvatar || null,
+            created_at: new Date().toISOString(),
+          });
+          showNotice("Заявка отклонена и записана в лог.", "is-warn");
           renderCurrent();
         }));
       };
 
       const renderCurrent = async () => {
+        hideNotice();
         const isBoards = activeTab === "boards";
+        const isProfiles = activeTab === "profiles";
         subtabsEl.style.display = isBoards ? "flex" : "none";
+        profilesSubtabsEl.style.display = isProfiles ? "flex" : "none";
+        filtersEl.style.display = isProfiles ? "none" : "grid";
         editorPanel.style.display = isBoards && boardsSubtab === "builder" ? "" : "none";
         listEl.style.display = isBoards && boardsSubtab === "builder" ? "none" : "grid";
 
@@ -851,6 +958,10 @@
 
       document.querySelectorAll("#boards-subtabs .tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => setBoardsSubtab(btn.dataset.subtab));
+      });
+
+      document.querySelectorAll("#profiles-subtabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setProfilesView(btn.dataset.profilesView));
       });
 
       searchEl.addEventListener("input", renderCurrent);
