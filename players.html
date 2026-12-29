@@ -114,12 +114,13 @@
           .map((p) => {
             const vk = normalizeVkHref(p.vk_url);
             const cwHref = catwarProfileUrl(p.catwar_id);
+            const idText = p.catwar_id || "—";
             const avatarHtml = p.avatar_url
               ? `<img src="${esc(p.avatar_url)}" alt="${esc(p.nickname)}" loading="lazy" />`
               : `<span>2:3</span>`;
             const cwChip = cwHref
-              ? `<a class="meta-chip" href="${esc(cwHref)}" target="_blank" rel="noopener noreferrer">#${esc(p.catwar_id || "—")}</a>`
-              : `<span class="meta-chip">#${esc(p.catwar_id || "—")}</span>`;
+              ? `<a class="meta-chip" href="${esc(cwHref)}" target="_blank" rel="noopener noreferrer">${esc(idText)}</a>`
+              : `<span class="meta-chip">${esc(idText)}</span>`;
             const vkChip = vk
               ? `<a class="meta-chip" href="${esc(vk)}" target="_blank" rel="noopener noreferrer">VK</a>`
               : "";
