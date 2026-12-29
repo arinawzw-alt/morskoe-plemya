@@ -447,6 +447,9 @@
             <p class="summary-sub">
               Набрать 20 баллов по сумме медалей (активность, ресурсы, выполнение требований, заслуги).
             </p>
+            <div class="muted" style="font-size:12px;margin-bottom:8px;">
+              Требования: командная/островная активность (III–I ст. — 1/2/3 б.), добыча ресурсов (III–I ст. — 1/2/3 б.), нестепенная за выполнение требований — 1 б., степенная за выполнение требований (III–I ст. — 1/2/3 б.), за заслуги перед племенем — 3 б.
+            </div>
             <div class="scale-track">
               <div class="scale-fill" id="summary-medal-bar" style="width:0%;"></div>
             </div>
@@ -503,7 +506,7 @@
           </div>
           <div id="req-checklist-items"></div>
           <div class="req-summary-line" id="req-checklist-summary">
-            <span>Итого по чеклисту:</span>
+            <span>К начислению:</span>
             <span class="mono" id="req-total-points">0 б.</span>
           </div>
         </div>
@@ -1082,7 +1085,11 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
           return;
         }
 
-        const list = catalog.filter(matchesFilter);
+        const list = catalog.filter((m) => {
+          const isSummary = m.slug === SUMMARY_SLUG || m.slug === "za_aktivnoe_uchastie_v_zhizni_plemeni" || String(m.medal_ids || "").trim() === "3256";
+          if (isSummary) return false;
+          return matchesFilter(m);
+        });
         const completedCount = catalog.filter((m) => Number(progressMap.get(m.slug) || 0) >= Math.max(1, Number(m.goal || 1))).length;
         countEl.textContent = `${completedCount} / ${catalog.length}`;
 
