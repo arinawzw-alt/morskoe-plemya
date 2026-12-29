@@ -85,34 +85,46 @@ export async function submitMedalRequest({ profile, medal, proof, comment = "", 
 
 export async function renderProfileMedalIconsShelf(container, profileId) {
   if (!container || !profileId) return;
-  const [progRows, catRows] = await Promise.all([
+
+  const [progRows, reqRows, catRows] = await Promise.all([
     sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&awarded=eq.true&select=medal_code`).catch(() => []),
-    sbRest("medals_catalog?select=slug,title,category,medal_ids,icon_id").catch(() => []),
+    sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
+    sbRest("medals_catalog?select=slug,title,icon_url,medal_ids,icon_id").catch(() => []),
   ]);
-  const awarded = Array.isArray(progRows) ? progRows : [];
-  if (!awarded.length) return;
+
+  const slugs = new Set();
+  for (const r of Array.isArray(progRows) ? progRows : []) {
+    if (r?.medal_code) slugs.add(String(r.medal_code));
+  }
+  for (const r of Array.isArray(reqRows) ? reqRows : []) {
+    if (r?.medal_slug) slugs.add(String(r.medal_slug));
+  }
+  if (!slugs.size) return;
 
   const catMap = new Map((Array.isArray(catRows) ? catRows : []).map((m) => [String(m.slug), m]));
-  const grouped = new Map();
+  const icons = [];
 
-  for (const row of awarded) {
-    const m = catMap.get(String(row.medal_code));
-    if (!m) continue;
-    const sec = String(m.category || "requirements");
-    if (!grouped.has(sec)) grouped.set(sec, []);
-    grouped.get(sec).push(m);
+  for (const slug of slugs) {
+    const m = catMap.get(slug);
+    const url = m?.icon_url
+      ? String(m.icon_url)
+      : (() => {
+          const firstId = String(m?.medal_ids || m?.icon_id || "").split(/[,;\s]+/).find(Boolean) || "";
+          return firstId ? `./medals/${encodeURIComponent(firstId)}.png` : "";
+        })();
+    if (!url) continue;
+    const label = esc(m?.title || slug);
+    icons.push(
+      `<img src="${esc(url)}" alt="${label}" title="${label}" loading="lazy" style="width:64px;height:64px;object-fit:contain;display:block;" onerror="this.remove();" />`
+    );
   }
 
-  if (!grouped.size) return;
+  if (!icons.length) return;
 
-  container.className = "medal-sections";
-  container.innerHTML = [...grouped.entries()].map(([sec, items]) => {
-    const title = MEDAL_SECTION_TITLES[sec] || sec;
-    const icons = items.map((m) => {
-      const id = String(m.icon_id || m.medal_ids || "").split(/[,;\s]+/).find(Boolean) || "";
-      if (!id) return "";
-      return `<img class="medal-icon-only" src="./medals/${encodeURIComponent(id)}.png" alt="${esc(m.title || m.slug)}" title="${esc(m.title || m.slug)}" loading="lazy" />`;
-    }).join("");
-    return `<div><div class="medal-section-title">${esc(title)}</div><div class="medal-icons-row">${icons}</div></div>`;
-  }).join("");
+  container.className = "";
+  container.style.display = "flex";
+  container.style.flexWrap = "wrap";
+  container.style.gap = "12px";
+  container.style.alignItems = "center";
+  container.innerHTML = icons.join("");
 }
