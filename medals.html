@@ -7,80 +7,31 @@
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./css/theme.css" />
   <style>
-    .catalog-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
+    .catalog-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 14px; }
     .catalog-head h1 { margin: 0; }
 
     .summary-hero {
-      display: grid;
-      grid-template-columns: 96px minmax(0, 1fr);
-      gap: 18px;
-      align-items: center;
-      padding: 18px 20px;
-      margin-bottom: 16px;
-      border-radius: 24px;
-      background: var(--surface-soft, #f7f2f5);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
+      display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 18px; align-items: center;
+      padding: 18px 20px; margin-bottom: 16px; border-radius: 24px;
+      background: var(--surface-soft, #f7f2f5); border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
     }
-    .summary-hero img,
-    .summary-hero .art-fallback {
-      width: 96px;
-      height: 96px;
-      border-radius: 50%;
-      object-fit: contain;
-      background: var(--surface, #fff);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
-      padding: 6px;
+    .summary-hero img, .summary-hero .art-fallback {
+      width: 96px; height: 96px; border-radius: 50%; object-fit: contain;
+      background: var(--surface, #fff); border: 1px solid var(--border, rgba(90, 75, 95, 0.14)); padding: 6px;
     }
-    .summary-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px 12px;
-      align-items: center;
-    }
-    .summary-sub {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 4px 0 10px;
-    }
+    .summary-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; align-items: center; }
+    .summary-sub { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
 
     .scale-track {
-      width: 100%;
-      height: 8px;
-      border-radius: 999px;
-      background: rgba(120, 96, 118, 0.14);
-      border: 1px solid rgba(120, 96, 118, 0.18);
-      overflow: hidden;
+      width: 100%; height: 8px; border-radius: 999px; overflow: hidden;
+      background: rgba(120, 96, 118, 0.14); border: 1px solid rgba(120, 96, 118, 0.18);
     }
-    .scale-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #b993d6, #e39bb2);
-      transition: width 0.25s ease;
-    }
+    .scale-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #b993d6, #e39bb2); transition: width 0.25s ease; }
 
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 
-    .medals-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-      margin-top: 16px;
-    }
-    @media (max-width: 1080px) {
-      .medals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
+    .medals-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+    @media (max-width: 1080px) { .medals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 640px) {
       .medals-grid { grid-template-columns: 1fr; }
       .summary-hero { grid-template-columns: 1fr; justify-items: center; text-align: center; }
@@ -88,16 +39,9 @@
     }
 
     .medal-card {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      padding: 18px 16px 16px;
-      border-radius: 22px;
-      background: var(--surface, #fff);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
-      cursor: pointer;
-      min-width: 0;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 18px 16px 16px; border-radius: 22px; cursor: pointer; min-width: 0;
+      background: var(--surface, #fff); border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
       transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
     }
     .medal-card:hover { transform: translateY(-2px); }
@@ -107,260 +51,77 @@
     }
 
     .medal-art {
-      width: 78px;
-      height: 78px;
-      border-radius: 50%;
-      object-fit: contain;
-      background: var(--surface-soft, #faf6f8);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.12));
-      padding: 5px;
-      margin-bottom: 12px;
-      flex: 0 0 auto;
+      width: 78px; height: 78px; border-radius: 50%; object-fit: contain; padding: 5px; margin-bottom: 12px; flex: 0 0 auto;
+      background: var(--surface-soft, #faf6f8); border: 1px solid var(--border, rgba(90, 75, 95, 0.12));
     }
-    .art-fallback {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .art-fallback { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); }
+    .medal-title { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+    .medal-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
-    .medal-title {
-      font-size: 15px;
-      line-height: 1.25;
-      overflow-wrap: anywhere;
-    }
-    .medal-meta {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 4px;
-    }
+    .degree-scale { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .degree-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+    .degree-roman { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .degree-bar { width: 100%; height: 5px; border-radius: 999px; background: rgba(120, 96, 118, 0.14); overflow: hidden; }
+    .degree-bar > span { display: block; height: 100%; background: #c88da6; border-radius: 999px; }
+    .degree-val { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .degree-col.is-done .degree-roman, .degree-col.is-done .degree-val { color: var(--text, #2f2430); font-weight: 600; }
+    .medal-stage-note { margin-top: 8px; font-size: 11px; color: var(--muted); }
+    .medal-progress-line { margin-top: 12px; font-size: 12px; color: var(--muted); }
 
-    .degree-scale {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .degree-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      min-width: 0;
-    }
-    .degree-roman {
-      font-size: 11px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .degree-bar {
-      width: 100%;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(120, 96, 118, 0.14);
-      overflow: hidden;
-    }
-    .degree-bar > span {
-      display: block;
-      height: 100%;
-      background: #c88da6;
-      border-radius: 999px;
-    }
-    .degree-val {
-      font-size: 11px;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    .degree-col.is-done .degree-roman,
-    .degree-col.is-done .degree-val {
-      color: var(--text, #2f2430);
-      font-weight: 600;
-    }
-    .medal-stage-note {
-      margin-top: 8px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .medal-progress-line {
-      margin-top: 12px;
-      font-size: 12px;
-      color: var(--muted);
-    }
     .status-chip {
-      margin-top: 8px;
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      background: var(--surface-soft, #f4eef2);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
-      max-width: 100%;
-      white-space: nowrap;
+      margin-top: 8px; display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 11px;
+      background: var(--surface-soft, #f4eef2); border: 1px solid var(--border, rgba(90, 75, 95, 0.14)); max-width: 100%; white-space: nowrap;
     }
 
-    .hero-actions,
-    .card-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .card-actions {
-      margin-top: 12px;
-      width: 100%;
-      justify-content: center;
-    }
+    .hero-actions, .card-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .card-actions { margin-top: 12px; width: 100%; justify-content: center; }
 
     .btn-mini {
-      padding: 6px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      line-height: 1.2;
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.2));
-      background: var(--surface-soft, #f7f2f5);
-      color: inherit;
-      cursor: pointer;
-      text-decoration: none;
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; line-height: 1.2; cursor: pointer; text-decoration: none;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.2)); background: var(--surface-soft, #f7f2f5); color: inherit;
     }
     .btn-mini:hover { border-color: var(--accent, #b5839d); }
-    .btn-mini.is-primary {
-      background: var(--accent, #b5839d);
-      color: #fff;
-      border-color: transparent;
-    }
+    .btn-mini.is-primary { background: var(--accent, #b5839d); color: #fff; border-color: transparent; }
 
     .claim-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 900;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgba(36, 26, 40, 0.36);
-      backdrop-filter: blur(4px);
+      position: fixed; inset: 0; z-index: 900; display: none; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(36, 26, 40, 0.36); backdrop-filter: blur(4px);
     }
-    .claim-backdrop.is-open {
-      display: flex;
-    }
+    .claim-backdrop.is-open { display: flex; }
     .claim-backdrop .claim-box {
-      position: relative;
-      width: min(720px, 100%);
-      max-height: min(88vh, 920px);
-      overflow: auto;
-      padding: 20px 22px;
-      border-radius: 24px;
-      background: var(--surface-soft, #f7f2f5);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
+      position: relative; width: min(720px, 100%); max-height: min(88vh, 920px); overflow: auto;
+      padding: 20px 22px; border-radius: 24px;
+      background: var(--surface-soft, #f7f2f5); border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
       box-shadow: 0 24px 60px rgba(36, 26, 40, 0.22);
     }
     .claim-close {
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.22));
-      background: var(--surface, #fff);
-      color: inherit;
-      width: 32px;
-      height: 32px;
-      border-radius: 999px;
-      font-size: 18px;
-      line-height: 1;
-      cursor: pointer;
-      flex: 0 0 auto;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.22)); background: var(--surface, #fff); color: inherit;
+      width: 32px; height: 32px; border-radius: 999px; font-size: 18px; line-height: 1; cursor: pointer; flex: 0 0 auto;
     }
     .claim-close:hover { border-color: var(--accent, #b5839d); }
-
-    .claim-head {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-    .claim-identity {
-      display: flex;
-      gap: 14px;
-      align-items: center;
-      min-width: 0;
-    }
+    .claim-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .claim-identity { display: flex; gap: 14px; align-items: center; min-width: 0; }
 
     .req-checklist {
-      margin-bottom: 12px;
-      padding: 12px 14px;
-      border-radius: 16px;
-      background: var(--surface, #fff);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
+      margin-bottom: 12px; padding: 12px 14px; border-radius: 16px;
+      background: var(--surface, #fff); border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
     }
-    .req-checklist-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .req-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 6px 0;
-      border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.14));
-      font-size: 13px;
-    }
+    .req-checklist-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+    .req-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.14)); font-size: 13px; }
     .req-item:first-of-type { border-top: 0; padding-top: 0; }
-    .req-item-left {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      flex: 1 1 auto;
-      min-width: 0;
-      cursor: pointer;
-      text-align: left;
-    }
-    .req-item-left span {
-      overflow-wrap: anywhere;
-    }
-    .req-sign-group {
-      display: inline-flex;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.22));
-      flex: 0 0 auto;
-    }
-    .req-sign-btn {
-      border: 0;
-      background: var(--surface-soft, #f7f2f5);
-      color: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 3px 9px;
-      cursor: pointer;
-    }
+    .req-item-left { display: flex; align-items: flex-start; gap: 10px; flex: 1 1 auto; min-width: 0; width: auto; cursor: pointer; text-align: left; }
+    .req-item-left input[type="checkbox"] { flex: 0 0 16px; width: 16px; height: 16px; margin: 2px 0 0; }
+    .req-item-left span { overflow-wrap: anywhere; }
+    .req-sign-group { display: inline-flex; border-radius: 999px; overflow: hidden; border: 1px solid var(--border, rgba(90, 75, 95, 0.22)); flex: 0 0 auto; }
+    .req-sign-btn { border: 0; background: var(--surface-soft, #f7f2f5); color: inherit; font-size: 12px; font-weight: 700; padding: 3px 9px; cursor: pointer; }
     .req-sign-btn.is-active[data-sign="+"] { background: #cbe8d8; color: #1d4731; }
     .req-sign-btn.is-active[data-sign="-"] { background: #f3d2dc; color: #652438; }
 
-    .logs-box {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.22));
-    }
+    .logs-box { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.22)); }
     .log-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 12px;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: 12px;
-      background: var(--surface, #fff);
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
-      font-size: 12px;
-      margin-top: 6px;
+      display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
+      padding: 8px 10px; border-radius: 12px; background: var(--surface, #fff);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.14)); font-size: 12px; margin-top: 6px;
     }
     .log-row.is-voided { opacity: 0.55; text-decoration: line-through; }
   </style>
@@ -383,6 +144,7 @@
             loading="lazy"
             onerror="this.style.display='none';const fb=this.nextElementSibling;if(fb)fb.style.display='flex';"
           />
+          <span class="art-fallback" style="display:none;">3256</span>
           <div style="min-width:0;">
             <div class="summary-top">
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -391,12 +153,8 @@
               </div>
               <span class="mono muted" id="summary-medal-status" style="font-size:12px;">0 / 20 баллов</span>
             </div>
-            <p class="summary-sub">
-              Набрать 20 баллов по сумме медалей (активность, ресурсы, выполнение требований, заслуги).
-            </p>
-            <div class="scale-track">
-              <div class="scale-fill" id="summary-medal-bar" style="width:0%;"></div>
-            </div>
+            <p class="summary-sub">Набрать 20 баллов по сумме медалей (активность, ресурсы, выполнение требований, заслуги).</p>
+            <div class="scale-track"><div class="scale-fill" id="summary-medal-bar" style="width:0%;"></div></div>
           </div>
         </div>
 
@@ -411,10 +169,7 @@
           <button type="button" class="tab-btn" data-filter="request">По запросу</button>
         </div>
         <div class="muted mono" id="catalog-source-note" style="font-size:12px;margin-bottom:10px;display:none;"></div>
-
-        <div class="medals-grid" id="medals-grid">
-          <div class="muted mono">Загружаем каталог медалей…</div>
-        </div>
+        <div class="medals-grid" id="medals-grid"><div class="muted mono">Загружаем каталог медалей…</div></div>
       </section>
     </main>
     <footer id="site-footer"></footer>
@@ -452,14 +207,8 @@
         </div>
 
         <div id="clean-fields" style="display:none;grid-column:1/-1;" class="grid-2">
-          <div>
-            <label for="clean-location">Локация</label>
-            <input id="clean-location" placeholder="Например, Лагерь" />
-          </div>
-          <div>
-            <label for="clean-ids">ID / имена котов (через запятую)</label>
-            <input id="clean-ids" placeholder="12345, 67890, 12345" />
-          </div>
+          <div><label for="clean-location">Локация</label><input id="clean-location" placeholder="Например, Лагерь" /></div>
+          <div><label for="clean-ids">ID / имена котов (через запятую)</label><input id="clean-ids" placeholder="12345, 67890, 12345" /></div>
         </div>
         <div id="sub-fields" style="display:none;grid-column:1/-1;">
           <label for="sub-kittens">ID / имена котят (уникальные)</label>
@@ -491,85 +240,41 @@
     import { sbRest, esc } from "./js/db.js";
 
     const user = requireAuth();
-    if (user) {
-      renderChrome("medals.html");
-      initMedals(user);
-    }
+    if (user) { renderChrome("medals.html"); initMedals(user); }
 
     const MEDALS_ASSETS_BASE = "./medals";
     const SUMMARY_SLUG = "active_participation";
     const SUMMARY_GOAL = 20;
+    const CATEGORY_LABELS = { command: "Командная", island: "Островная", resource: "Добыча ресурсов", requirements: "Требования", squad: "Отряды Юности", merit: "Заслуги" };
+    const CLAIM_LABELS = { self: "Самоотпись", request: "По запросу", staff: "В модерке" };
+    const MARKER_START = "<!--req-->", MARKER_END = "<!--/req-->";
 
-    const CATEGORY_LABELS = {
-      command: "Командная",
-      island: "Островная",
-      resource: "Добыча ресурсов",
-      requirements: "Требования",
-      squad: "Отряды Юности",
-      merit: "Заслуги",
-    };
-
-    const CLAIM_LABELS = {
-      self: "Самоотпись",
-      request: "По запросу",
-      staff: "В модерке",
-    };
-
-    // Полный локальный каталог (58 медалей) подставляется, если Supabase недоступен
+    // Запасной каталог (основной источник — public.medals_catalog в Supabase; полный массив из 58 медалей — в прикреплённом medals-v2.html)
     const FULL_CATALOG = [
-      { slug: "za_aktivnoe_uchastie_v_zhizni_plemeni", title: "За активное участие в жизни племени", category: "summary", claim_type: "staff", special_mode: "", is_stepped: false, thresholds: null, goal: 20, min_role: "Молодой воин", medal_ids: "3256", icon_id: "3256", description: "Набрать 20 баллов по сумме медалей (активность, ресурсы, выполнение требований, за заслуги)", scoring_items: [], sort_order: 1 },
-      { slug: "aktivistu_komandy_issledovateley", title: "Активисту команды исследователей", category: "command", claim_type: "self", special_mode: "", is_stepped: true, thresholds: { I: 180, II: 120, III: 60 }, goal: 180, min_role: "Ученик", medal_ids: "3259, 3258, 3257", icon_id: "3259", description: "I ст. — 180, II ст. — 120, III ст. — 60 баллов", scoring_items: ["Сбор комка — 0,5", "Сбор гнезда — 1", "Караул (30 минут) — 1,5", "Утиный поход (2 захода) — 2–3", "Участие в паутиннике — 2", "Сбор паутинника — 1", "Урок — 3", "Обход — 3", "Рейд за кроликами — 5", "Новая карта — 5", "Участие в нейтральном патруле — 2", "Сбор нейтрального патруля — 1"], sort_order: 2 }
-      // Остальные 56 позиций уже зашиты в скачанном файле medals-fixed.html[cite: 9]
+      { slug: "aktivistu_komandy_issledovateley", title: "Активисту команды исследователей", category: "command", claim_type: "self", is_stepped: true, thresholds: { I: 180, II: 120, III: 60 }, goal: 180, min_role: "Ученик", medal_ids: "3259, 3258, 3257", description: "I ст. — 180, II ст. — 120, III ст. — 60 баллов", scoring_items: ["Сбор комка — 0,5", "Сбор гнезда — 1", "Караул (30 минут) — 1,5", "Утиный поход (2 захода) — 2–3", "Участие в паутиннике — 2", "Сбор паутинника — 1", "Урок — 3", "Обход — 3", "Рейд за кроликами — 5", "Новая карта — 5", "Участие в нейтральном патруле — 2", "Сбор нейтрального патруля — 1"], sort_order: 2 }
     ];
 
-    const MARKER_START = "<!--req-->";
-    const MARKER_END = "<!--/req-->";
-
-    function stripChecklistMarkers(text) {
-      return String(text || "")
-        .replace(new RegExp(`${MARKER_START}\\s*\\n?|\\n?\\s*${MARKER_END}`, "g"), "")
-        .trim();
-    }
+    const stripChecklistMarkers = (t) => String(t || "").replace(new RegExp(`${MARKER_START}\\s*\\n?|\\n?\\s*${MARKER_END}`, "g"), "").trim();
+    const normalizeIds = (raw) => [...new Set(String(raw || "").split(/[,;\n/\\]+/).map((s) => s.trim().toLowerCase()).filter(Boolean))];
+    const isStaffUser = (p) => ["creator", "создатель", "admin", "moderator", "модер", "commander", "head"].some((k) => String(p?.role || p?.access_role || "").toLowerCase().includes(k));
 
     function getMedalIconUrl(medal) {
       if (medal?.icon_url) return String(medal.icon_url);
-      const rawIds = String(medal?.medal_ids || medal?.ids || medal?.icon_id || "").trim();
-      const firstId = rawIds.split(/[,;\s]+/).map((s) => s.trim()).find(Boolean);
+      const firstId = String(medal?.medal_ids || medal?.ids || medal?.icon_id || "").trim().split(/[,;\s]+/).map((s) => s.trim()).find(Boolean);
       return firstId ? `${MEDALS_ASSETS_BASE}/${encodeURIComponent(firstId)}.png` : "";
     }
 
     function renderArtHtml(medal, cls, idAttr = "") {
       const url = getMedalIconUrl(medal);
-      const alt = esc(medal?.title || "Медаль");
       const idPart = idAttr ? ` id="${esc(idAttr)}"` : "";
       if (!url) return `<div${idPart} class="${cls} art-fallback">Арт</div>`;
-      return `
-        <span${idPart} class="art-wrap" style="display:inline-flex;position:relative;flex:0 0 auto;">
-          <img
-            class="${cls}"
-            src="${esc(url)}"
-            alt="${alt}"
-            loading="lazy"
-            style="margin-bottom:0;"
-            onerror="this.style.display='none';const fb=this.nextElementSibling;if(fb)fb.style.display='flex';"
-          />
-          <span class="${cls} art-fallback" style="display:none;margin-bottom:0;">Арт</span>
-        </span>
-      `;
+      return `<span${idPart} class="art-wrap" style="display:inline-flex;position:relative;flex:0 0 auto;"><img class="${cls}" src="${esc(url)}" alt="${esc(medal?.title || "Медаль")}" loading="lazy" style="margin-bottom:0;" onerror="this.style.display='none';const fb=this.nextElementSibling;if(fb)fb.style.display='flex';" /><span class="${cls} art-fallback" style="display:none;margin-bottom:0;">Арт</span></span>`;
     }
 
     function parseThresholds(medal) {
       let t = medal?.thresholds || medal?.degrees || null;
-      if (typeof t === "string") {
-        try { t = JSON.parse(t); } catch { t = null; }
-      }
-      if (t && (t.III || t.II || t.I)) {
-        return [
-          { roman: "III", value: Number(t.III || 0) },
-          { roman: "II", value: Number(t.II || 0) },
-          { roman: "I", value: Number(t.I || 0) },
-        ];
-      }
+      if (typeof t === "string") { try { t = JSON.parse(t); } catch { t = null; } }
+      if (t && (t.III || t.II || t.I)) return [{ roman: "III", value: Number(t.III || 0) }, { roman: "II", value: Number(t.II || 0) }, { roman: "I", value: Number(t.I || 0) }];
       return null;
     }
 
@@ -577,27 +282,8 @@
       const steps = parseThresholds(medal);
       if (!steps) return "";
       const nextStep = steps.find((s) => cur < s.value) || steps[steps.length - 1];
-      const allDone = cur >= steps[steps.length - 1].value && steps[steps.length - 1].value > 0;
-      const note = allDone
-        ? `I ст. достигнута (${cur} / ${nextStep.value})`
-        : `${cur} / ${nextStep.value} (${nextStep.roman} ст.)`;
-
-      return `
-        <div class="degree-scale">
-          ${steps.map((s) => {
-            const done = s.value > 0 && cur >= s.value;
-            const pct = s.value > 0 ? Math.min(100, Math.round((cur / s.value) * 100)) : 0;
-            return `
-              <div class="degree-col ${done ? "is-done" : ""}">
-                <span class="degree-roman">${esc(s.roman)}</span>
-                <div class="degree-bar"><span style="width:${pct}%;"></span></div>
-                <span class="degree-val">${esc(s.value)} б.</span>
-              </div>
-            `;
-          }).join("")}
-        </div>
-        <div class="medal-stage-note mono">${esc(note)}</div>
-      `;
+      const note = cur >= nextStep.value && nextStep.value > 0 ? `I ст. достигнута (${cur} / ${nextStep.value})` : `${cur} / ${nextStep.value} (${nextStep.roman} ст.)`;
+      return `<div class="degree-scale">${steps.map((s) => `<div class="degree-col ${s.value > 0 && cur >= s.value ? "is-done" : ""}"><span class="degree-roman">${esc(s.roman)}</span><div class="degree-bar"><span style="width:${s.value > 0 ? Math.min(100, Math.round((cur / s.value) * 100)) : 0}%;"></span></div><span class="degree-val">${esc(s.value)} б.</span></div>`).join("")}</div><div class="medal-stage-note mono">${esc(note)}</div>`;
     }
 
     function getStatusChipText(medal, cur) {
@@ -608,142 +294,67 @@
       return CLAIM_LABELS[medal?.claim_type] || "Самоотпись";
     }
 
-    function normalizeIds(raw) {
-      return [...new Set(
-        String(raw || "")
-          .split(/[,;\n/\\]+/)
-          .map((s) => s.trim().toLowerCase())
-          .filter(Boolean)
-      )];
-    }
-
-    function isStaffUser(profile) {
-      const role = String(profile?.role || profile?.access_role || "").toLowerCase();
-      return ["creator", "создатель", "admin", "moderator", "модер", "commander", "head"].some((k) => role.includes(k));
-    }
-
     async function initMedals(profile) {
-      let catalog = [];
-      let progressMap = new Map();
-      let catalogError = "";
-
+      let catalog = [], progressMap = new Map(), catalogError = "";
       try {
         const [medalsRows, progRows] = await Promise.all([
           sbRest("medals_catalog?order=sort_order.asc,title.asc"),
           sbRest(`profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`).catch(() => []),
         ]);
         catalog = Array.isArray(medalsRows) ? medalsRows : [];
-        for (const r of progRows || []) {
-          progressMap.set(String(r.medal_key), Number(r.total_points || 0));
-        }
-      } catch (err) {
-        catalogError = err?.message || String(err);
-      }
+        for (const r of progRows || []) progressMap.set(String(r.medal_key), Number(r.total_points || 0));
+      } catch (err) { catalogError = err?.message || String(err); }
       if (!catalog.length) catalog = FULL_CATALOG.slice();
 
-      let activeFilter = "all";
-      let selected = catalog[0] || null;
+      let activeFilter = "all", selected = catalog[0] || null;
       const canMod = isStaffUser(profile);
-
-      const grid = document.getElementById("medals-grid");
-      const countEl = document.getElementById("medals-count");
-      const claimBackdrop = document.getElementById("claim-backdrop");
-      const closeClaimBtn = document.getElementById("btn-close-claim");
-      const claimForm = document.getElementById("medal-claim-form");
-      const openClaimBtn = document.getElementById("btn-open-claim");
-      const toggleLogsBtn = document.getElementById("btn-toggle-logs");
-      const logsBox = document.getElementById("medal-logs-box");
-      const logsList = document.getElementById("medal-logs-list");
-      const modLink = document.getElementById("open-mod-link");
-      const checklistBox = document.getElementById("req-checklist");
-      const checklistItemsEl = document.getElementById("req-checklist-items");
-      const clearChecklistBtn = document.getElementById("btn-clear-checklist");
-      const cleanFields = document.getElementById("clean-fields");
-      const subFields = document.getElementById("sub-fields");
-      const reqFields = document.getElementById("req-fields");
-      const commentField = document.getElementById("comment-field");
-      const commentLabel = document.getElementById("claim-comment-label");
-      const commentInput = document.getElementById("claim-comment");
+      const grid = document.getElementById("medals-grid"), countEl = document.getElementById("medals-count");
+      const claimBackdrop = document.getElementById("claim-backdrop"), closeClaimBtn = document.getElementById("btn-close-claim");
+      const claimForm = document.getElementById("medal-claim-form"), openClaimBtn = document.getElementById("btn-open-claim");
+      const toggleLogsBtn = document.getElementById("btn-toggle-logs"), logsBox = document.getElementById("medal-logs-box");
+      const logsList = document.getElementById("medal-logs-list"), modLink = document.getElementById("open-mod-link");
+      const checklistBox = document.getElementById("req-checklist"), checklistItemsEl = document.getElementById("req-checklist-items");
+      const clearChecklistBtn = document.getElementById("btn-clear-checklist"), commentInput = document.getElementById("claim-comment");
       const statusEl = document.getElementById("medal-claim-status");
 
       const updateSummaryBanner = () => {
         const summaryMedal = catalog.find((m) => m.slug === SUMMARY_SLUG || String(m.medal_ids || "") === "3256");
         const goal = Math.max(1, Number(summaryMedal?.goal || SUMMARY_GOAL));
         const cur = Number(progressMap.get(summaryMedal?.slug || SUMMARY_SLUG) || 0);
-        const pct = Math.min(100, Math.round((cur / goal) * 100));
-        document.getElementById("summary-medal-bar").style.width = `${pct}%`;
+        document.getElementById("summary-medal-bar").style.width = `${Math.min(100, Math.round((cur / goal) * 100))}%`;
         document.getElementById("summary-medal-status").textContent = `${cur} / ${goal} баллов`;
       };
 
       const matchesFilter = (m) => {
-        const cat = String(m.category || "").toLowerCase();
-        const type = String(m.claim_type || "self").toLowerCase();
-        const stepped = Boolean(m.is_stepped || parseThresholds(m));
-        switch (activeFilter) {
-          case "stepped": return stepped;
-          case "non_stepped": return !stepped;
-          case "command": return cat === "command";
-          case "island": return cat === "island";
-          case "resource": return cat === "resource";
-          case "requirements": return cat === "requirements";
-          case "request": return type === "request";
-          default: return true;
-        }
+        const cat = String(m.category || "").toLowerCase(), type = String(m.claim_type || "self").toLowerCase(), stepped = Boolean(m.is_stepped || parseThresholds(m));
+        if (activeFilter === "stepped") return stepped;
+        if (activeFilter === "non_stepped") return !stepped;
+        if (activeFilter === "request") return type === "request";
+        return activeFilter === "all" ? true : cat === activeFilter;
       };
 
       const getMedalRequirements = (medal) => {
-        if (Array.isArray(medal?.scoring_items) && medal.scoring_items.length) {
-          return medal.scoring_items.map((s) => String(s).trim()).filter(Boolean);
-        }
-        if (Array.isArray(medal?.checklist) && medal.checklist.length) {
-          return medal.checklist.map((s) => String(s).trim()).filter(Boolean);
-        }
+        if (Array.isArray(medal?.scoring_items) && medal.scoring_items.length) return medal.scoring_items.map((s) => String(s).trim()).filter(Boolean);
         const desc = String(medal?.description || "").trim();
-        return desc ? desc.split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean).slice(0, 5) : ["Выполнение условий медали"];
+        return desc ? [desc] : ["Выполнение условий медали"];
       };
 
-      const buildChecklistLines = () => {
-        const lines = [];
-        checklistItemsEl.querySelectorAll(".req-item").forEach((row) => {
-          const cb = row.querySelector('input[type="checkbox"]');
-          if (!cb?.checked) return;
-          const sign = row.dataset.sign === "-" ? "-" : "+";
-          lines.push(`${sign} ${row.dataset.req || ""}`);
-        });
-        return lines;
-      };
+      const buildChecklistLines = () => [...checklistItemsEl.querySelectorAll(".req-item")]
+        .filter((row) => row.querySelector('input[type="checkbox"]')?.checked)
+        .map((row) => `${row.dataset.sign === "-" ? "-" : "+"} ${row.dataset.req || ""}`);
 
       const renderChecklistForMedal = (medal) => {
         const items = getMedalRequirements(medal);
-        if (!medal || medal.claim_type === "staff" || !items.length) {
-          checklistBox.style.display = "none";
-          checklistItemsEl.innerHTML = "";
-          return;
-        }
+        if (!medal || medal.claim_type === "staff" || !items.length) { checklistBox.style.display = "none"; checklistItemsEl.innerHTML = ""; return; }
         checklistBox.style.display = "block";
-        checklistItemsEl.innerHTML = items.map((req, idx) => `
-          <div class="req-item" data-sign="+" data-req="${esc(req)}">
-            <label class="req-item-left">
-              <input type="checkbox" data-idx="${idx}" />
-              <span>${esc(req)}</span>
-            </label>
-            <div class="req-sign-group" role="group" aria-label="Знак требования">
-              <button type="button" class="req-sign-btn is-active" data-sign="+">+</button>
-              <button type="button" class="req-sign-btn" data-sign="-">−</button>
-            </div>
-          </div>
-        `).join("");
-
-        checklistItemsEl.querySelectorAll(".req-sign-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const row = btn.closest(".req-item");
-            if (!row) return;
-            row.dataset.sign = btn.dataset.sign;
-            row.querySelectorAll(".req-sign-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-            const cb = row.querySelector('input[type="checkbox"]');
-            if (cb && !cb.checked) cb.checked = true;
-          });
-        });
+        checklistItemsEl.innerHTML = items.map((req, idx) => `<div class="req-item" data-sign="+" data-req="${esc(req)}"><label class="req-item-left"><input type="checkbox" data-idx="${idx}" /><span>${esc(req)}</span></label><div class="req-sign-group"><button type="button" class="req-sign-btn is-active" data-sign="+">+</button><button type="button" class="req-sign-btn" data-sign="-">−</button></div></div>`).join("");
+        checklistItemsEl.querySelectorAll(".req-sign-btn").forEach((btn) => btn.addEventListener("click", () => {
+          const row = btn.closest(".req-item");
+          row.dataset.sign = btn.dataset.sign;
+          row.querySelectorAll(".req-sign-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+          const cb = row.querySelector('input[type="checkbox"]');
+          if (cb && !cb.checked) cb.checked = true;
+        }));
       };
 
       clearChecklistBtn.addEventListener("click", () => {
@@ -754,142 +365,101 @@
         });
       });
 
+      const loadMedalLogs = async (medalSlug) => {
+        logsList.innerHTML = `<div class="muted mono">Загружаем…</div>`;
+        try {
+          const rows = await sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profile.id)}&medal_key=eq.${encodeURIComponent(medalSlug)}&order=created_at.desc&limit=10`);
+          logsList.innerHTML = !rows?.length ? `<div class="muted" style="margin-top:6px;">Записей пока нет.</div>` : rows.map((r) => `<div class="log-row ${r.status === "voided" ? "is-voided" : ""}"><div><span class="mono">+${esc(Number(r.points || 0))} б.</span><span class="muted">${esc(r.created_at ? new Date(r.created_at).toLocaleDateString("ru-RU") : "")}${r.comment ? ` • ${esc(r.comment)}` : ""}</span></div>${r.status === "voided" ? `<span class="muted mono">отменено</span>` : `<button type="button" class="btn-mini js-void-log" data-id="${esc(r.id)}">Откатить</button>`}</div>`).join("");
+        } catch { logsList.innerHTML = `<div class="muted" style="margin-top:6px;">Не удалось загрузить историю.</div>`; }
+      };
+
       const selectMedal = (m) => {
         if (!m) return;
         selected = m;
-        const type = m.claim_type || "self";
-        const isStaffOnly = type === "staff";
-        const cur = Number(progressMap.get(m.slug) || 0);
-        const goal = Math.max(1, Number(m.goal || 1));
-
+        const type = m.claim_type || "self", isStaffOnly = type === "staff", cur = Number(progressMap.get(m.slug) || 0), goal = Math.max(1, Number(m.goal || 1));
         const oldHeroArt = document.getElementById("hero-art-wrap");
-        if (oldHeroArt) {
-          const tmp = document.createElement("div");
-          tmp.innerHTML = renderArtHtml(m, "medal-art", "hero-art-wrap").trim();
-          const nextArt = tmp.firstElementChild;
-          if (nextArt) oldHeroArt.replaceWith(nextArt);
-        }
+        if (oldHeroArt) { const tmp = document.createElement("div"); tmp.innerHTML = renderArtHtml(m, "medal-art", "hero-art-wrap").trim(); oldHeroArt.replaceWith(tmp.firstElementChild); }
         document.getElementById("hero-title").textContent = m.title;
         document.getElementById("hero-badge").textContent = getStatusChipText(m, cur);
         document.getElementById("hero-meta").textContent = [m.min_role ? `от «${m.min_role}»` : "", CATEGORY_LABELS[m.category] || "", `${cur} / ${goal}`].filter(Boolean).join(" • ");
         document.getElementById("hero-desc").textContent = m.description || "";
-
         modLink.style.display = canMod ? "inline-flex" : "none";
         modLink.href = `./mod.html?medal=${encodeURIComponent(m.slug)}`;
         openClaimBtn.style.display = isStaffOnly ? "none" : "inline-flex";
         openClaimBtn.textContent = type === "request" ? "Подать заявку" : "Отписать";
         claimForm.style.display = isStaffOnly ? "none" : "grid";
-        cleanFields.style.display = !isStaffOnly && m.special_mode === "clean_location" ? "grid" : "none";
-        subFields.style.display = !isStaffOnly && m.special_mode === "submarine" ? "block" : "none";
-        reqFields.style.display = !isStaffOnly && type === "request" ? "block" : "none";
-        commentField.style.display = isStaffOnly ? "none" : "block";
-        commentLabel.textContent = type === "request" ? "Комментарий к запросу" : "Комментарий к отписи";
+        document.getElementById("clean-fields").style.display = !isStaffOnly && m.special_mode === "clean_location" ? "grid" : "none";
+        document.getElementById("sub-fields").style.display = !isStaffOnly && m.special_mode === "submarine" ? "block" : "none";
+        document.getElementById("req-fields").style.display = !isStaffOnly && type === "request" ? "block" : "none";
+        document.getElementById("comment-field").style.display = isStaffOnly ? "none" : "block";
+        document.getElementById("claim-comment-label").textContent = type === "request" ? "Комментарий к запросу" : "Комментарий к отписи";
         commentInput.value = "";
         document.getElementById("req-proof").value = "";
         statusEl.textContent = isStaffOnly ? "Выдача перенесена в модерку." : "";
         renderChecklistForMedal(m);
+        if (logsBox.style.display !== "none") loadMedalLogs(m.slug);
       };
 
-      const openClaimModal = (medal) => {
-        if (!medal) return;
-        selectMedal(medal);
-        claimBackdrop.classList.add("is-open");
-        claimBackdrop.setAttribute("aria-hidden", "false");
-        document.body.style.overflow = "hidden";
-      };
-
-      const closeClaimModal = () => {
-        claimBackdrop.classList.remove("is-open");
-        claimBackdrop.setAttribute("aria-hidden", "true");
-        document.body.style.overflow = "";
-      };
-
+      const openClaimModal = (medal) => { if (!medal) return; selectMedal(medal); claimBackdrop.classList.add("is-open"); document.body.style.overflow = "hidden"; };
+      const closeClaimModal = () => { claimBackdrop.classList.remove("is-open"); document.body.style.overflow = ""; };
       closeClaimBtn.addEventListener("click", closeClaimModal);
       claimBackdrop.addEventListener("click", (e) => { if (e.target === claimBackdrop) closeClaimModal(); });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeClaimModal(); });
-      toggleLogsBtn.addEventListener("click", () => { logsBox.style.display = logsBox.style.display === "none" ? "block" : "none"; });
+      toggleLogsBtn.addEventListener("click", async () => { const next = logsBox.style.display === "none"; logsBox.style.display = next ? "block" : "none"; if (next && selected) await loadMedalLogs(selected.slug); });
 
       const renderGrid = () => {
         const list = catalog.filter(matchesFilter);
         const completedCount = catalog.filter((m) => Number(progressMap.get(m.slug) || 0) >= Math.max(1, Number(m.goal || 1))).length;
         countEl.textContent = `${completedCount} / ${catalog.length}`;
-
         grid.innerHTML = list.map((m) => {
-          const type = m.claim_type || "self";
-          const cur = Number(progressMap.get(m.slug) || 0);
-          const goal = Math.max(1, Number(m.goal || 1));
-          const degHtml = renderDegreeScaleHtml(m, cur);
-          const metaParts = [m.min_role ? `от «${m.min_role}»` : "", CATEGORY_LABELS[m.category] || ""].filter(Boolean);
-          const actionBtnHtml = type === "staff"
-            ? `<a class="btn-mini js-card-action" href="./mod.html?medal=${encodeURIComponent(m.slug)}">В модерку</a>`
-            : `<button type="button" class="btn-mini is-primary js-card-action" data-slug="${esc(m.slug)}">${type === "request" ? "Запросить" : "Отписать"}</button>`;
-          return `
-            <article class="medal-card" data-slug="${esc(m.slug)}">
-              ${renderArtHtml(m, "medal-art")}
-              <strong class="medal-title">${esc(m.title)}</strong>
-              <div class="medal-meta">${esc(metaParts.join(" • "))}</div>
-              ${degHtml || `<div class="medal-progress-line mono">${esc(cur)} / ${esc(goal)}</div>`}
-              <span class="status-chip">${esc(getStatusChipText(m, cur))}</span>
-              <div class="card-actions">${actionBtnHtml}</div>
-            </article>
-          `;
+          const type = m.claim_type || "self", cur = Number(progressMap.get(m.slug) || 0), goal = Math.max(1, Number(m.goal || 1));
+          const actionBtnHtml = type === "staff" ? `<a class="btn-mini js-card-action" href="./mod.html?medal=${encodeURIComponent(m.slug)}">В модерку</a>` : `<button type="button" class="btn-mini is-primary js-card-action" data-slug="${esc(m.slug)}">${type === "request" ? "Запросить" : "Отписать"}</button>`;
+          return `<article class="medal-card" data-slug="${esc(m.slug)}">${renderArtHtml(m, "medal-art")}<strong class="medal-title">${esc(m.title)}</strong><div class="medal-meta">${esc([m.min_role ? `от «${m.min_role}»` : "", CATEGORY_LABELS[m.category] || ""].filter(Boolean).join(" • "))}</div>${renderDegreeScaleHtml(m, cur) || `<div class="medal-progress-line mono">${esc(cur)} / ${esc(goal)}</div>`}<span class="status-chip">${esc(getStatusChipText(m, cur))}</span><div class="card-actions">${actionBtnHtml}</div></article>`;
         }).join("");
-
-        grid.querySelectorAll(".medal-card").forEach((card) => {
-          card.addEventListener("click", () => {
-            const m = catalog.find((x) => x.slug === card.dataset.slug);
-            if (m) openClaimModal(m);
-          });
-        });
+        grid.querySelectorAll(".medal-card").forEach((card) => card.addEventListener("click", () => openClaimModal(catalog.find((x) => x.slug === card.dataset.slug))));
       };
 
-      document.querySelectorAll("#category-tabs .tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll("#category-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
-          btn.classList.add("is-active");
-          activeFilter = btn.dataset.filter;
-          renderGrid();
-        });
-      });
+      document.querySelectorAll("#category-tabs .tab-btn").forEach((btn) => btn.addEventListener("click", () => {
+        document.querySelectorAll("#category-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active"); activeFilter = btn.dataset.filter; renderGrid();
+      }));
 
       claimForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!selected || selected.claim_type === "staff") return;
         statusEl.textContent = "Сохраняем…";
-        const checklistLines = buildChecklistLines();
-        const checklistText = checklistLines.length ? checklistLines.join(" | ") : "";
-        const rawComment = stripChecklistMarkers(commentInput.value);
-        const comment = [rawComment, checklistText].filter(Boolean).join(" • ") || null;
+        const checklistText = buildChecklistLines().join(" | ");
+        const comment = [stripChecklistMarkers(commentInput.value), checklistText].filter(Boolean).join(" • ") || null;
         try {
-          const proof = [stripChecklistMarkers(document.getElementById("req-proof").value), checklistText].filter(Boolean).join(" • ");
-          await sbRest("medal_activity_logs", {
-            method: "POST",
-            body: {
-              profile_id: profile.id,
-              medal_key: selected.slug,
-              activity_type: selected.claim_type === "request" ? "request" : "self_report",
-              cat_ids_raw: proof || comment || "",
-              qty: 1,
-              points: selected.claim_type === "self" ? 1 : 0,
-              comment,
-              status: "active",
-              review_state: "unreviewed",
-            },
-          });
+          if (selected.special_mode === "clean_location") {
+            const location = document.getElementById("clean-location").value.trim(), rawIds = document.getElementById("clean-ids").value.trim(), cleanIds = normalizeIds(rawIds);
+            if (!location || !cleanIds.length) { statusEl.textContent = "Укажите локацию и хотя бы один ID/имя."; return; }
+            await sbRest("medal_activity_logs", { method: "POST", body: { profile_id: profile.id, medal_key: selected.slug, activity_type: "clean_location", location, cat_ids_raw: rawIds, cat_ids_clean: cleanIds, qty: cleanIds.length, points: cleanIds.length, comment, status: "active", review_state: "unreviewed" } });
+          } else if (selected.special_mode === "submarine") {
+            const rawKittens = document.getElementById("sub-kittens").value.trim(), keys = normalizeIds(rawKittens);
+            if (!keys.length) { statusEl.textContent = "Укажите хотя бы одного котёнка."; return; }
+            const inserted = await sbRest("medal_activity_logs", { method: "POST", prefer: "return=representation", body: { profile_id: profile.id, medal_key: selected.slug, activity_type: "submarine", cat_ids_raw: rawKittens, cat_ids_clean: keys, qty: keys.length, points: 0, comment, status: "active", review_state: "unreviewed" } });
+            const logId = inserted?.[0]?.id || null;
+            let added = 0;
+            for (const k of keys) { try { await sbRest("medal_unique_items", { method: "POST", body: { profile_id: profile.id, medal_slug: selected.slug, item_key: k, source_log_id: logId, is_voided: false } }); added += 1; } catch {} }
+            if (logId && added !== keys.length) await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(logId)}`, { method: "PATCH", body: { points: added, qty: Math.max(1, added) } }).catch(() => {});
+          } else {
+            const proof = [stripChecklistMarkers(document.getElementById("req-proof").value), checklistText].filter(Boolean).join(" • ");
+            if (!proof) { statusEl.textContent = "Добавьте описание или ссылку."; return; }
+            await sbRest("medal_activity_logs", { method: "POST", body: { profile_id: profile.id, medal_key: selected.slug, activity_type: selected.claim_type === "request" ? "request" : "self_report", cat_ids_raw: proof, qty: 1, points: selected.claim_type === "self" ? 1 : 0, comment, status: "active", review_state: "unreviewed" } });
+          }
+          const progRows = await sbRest(`profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`).catch(() => []);
+          progressMap = new Map((progRows || []).map((r) => [String(r.medal_key), Number(r.total_points || 0)]));
+          updateSummaryBanner(); renderGrid(); selectMedal(selected);
+          if (logsBox.style.display !== "none") await loadMedalLogs(selected.slug);
           statusEl.textContent = "Записано.";
-        } catch (err) {
-          statusEl.textContent = err.message;
-        }
+        } catch (err) { statusEl.textContent = err.message; }
       });
 
-      if (catalogError) {
-        const srcNote = document.getElementById("catalog-source-note");
-        srcNote.style.display = "block";
-        srcNote.textContent = `Supabase недоступен (${catalogError}) — показан локальный каталог.`;
-      }
-      updateSummaryBanner();
-      renderGrid();
+      if (catalogError) { const note = document.getElementById("catalog-source-note"); note.style.display = "block"; note.textContent = `Supabase недоступен (${catalogError}) — показан локальный каталог.`; }
+      updateSummaryBanner(); renderGrid();
     }
   </script>
 </body>
 </html>
+```[cite: 8]
