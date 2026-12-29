@@ -350,6 +350,52 @@
     }
     .req-sign-btn.is-active[data-sign="+"] { background: #cbe8d8; color: #1d4731; }
     .req-sign-btn.is-active[data-sign="-"] { background: #f3d2dc; color: #652438; }
+    .req-counter-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .req-cnt-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.24));
+      background: var(--surface-soft, #f7f2f5);
+      color: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .req-cnt-btn:hover { border-color: var(--accent, #b5839d); }
+    .req-cnt-val {
+      min-width: 26px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .req-pts-badge {
+      min-width: 58px;
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .req-summary-line {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.16));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
 
     .logs-box {
       margin-top: 14px;
@@ -452,10 +498,14 @@
       <form id="medal-claim-form" class="grid-2">
         <div class="req-checklist" id="req-checklist" style="grid-column:1/-1;display:none;">
           <div class="req-checklist-head">
-            <span>Требования медали (отметьте пункты и знак + / −)</span>
+            <span>Требования медали (отметьте пункты, задайте + / − и количество)</span>
             <button type="button" class="btn-mini" id="btn-clear-checklist">Сбросить</button>
           </div>
           <div id="req-checklist-items"></div>
+          <div class="req-summary-line" id="req-checklist-summary">
+            <span>Итого по чеклисту:</span>
+            <span class="mono" id="req-total-points">0 б.</span>
+          </div>
         </div>
 
         <div id="clean-fields" style="display:none;grid-column:1/-1;" class="grid-2">
@@ -748,18 +798,43 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
         return selected.claim_type === "request" ? document.getElementById("req-proof") : commentInput;
       };
 
-      const buildChecklistLines = () => {
+      const parseUnitPoints = (reqText) => {
+        const m = String(reqText || "").match(/—\s*([0-9]+(?:[.,][0-9]+)?)/);
+        if (!m) return 1;
+        return Number(m[1].replace(",", ".")) || 1;
+      };
+
+      const computeChecklistSummary = () => {
+        let totalPoints = 0;
+        let totalQty = 0;
         const lines = [];
         checklistItemsEl.querySelectorAll(".req-item").forEach((row) => {
           const cb = row.querySelector('input[type="checkbox"]');
-          if (!cb?.checked) return;
-          const sign = row.dataset.sign === "-" ? "-" : "+";
-          lines.push(`${sign} ${row.dataset.req || ""}`);
+          const cnt = Number(row.dataset.count || 0);
+          const unit = Number(row.dataset.unit || 1);
+          const ptsEl = row.querySelector(".js-row-pts");
+          const rowPts = cb?.checked ? cnt * unit : 0;
+          if (ptsEl) {
+            const signStr = rowPts > 0 ? "+" : rowPts < 0 ? "−" : "";
+            ptsEl.textContent = `${signStr}${Number(rowPts.toFixed(2))} б.`;
+          }
+          if (!cb?.checked || cnt === 0) return;
+          totalQty += Math.abs(cnt);
+          totalPoints += rowPts;
+          lines.push(`${row.dataset.req || ""} ×${cnt} (${rowPts > 0 ? "+" : ""}${Number(rowPts.toFixed(2))} б.)`);
         });
-        return lines;
+        const totalEl = document.getElementById("req-total-points");
+        if (totalEl) {
+          const rounded = Number(totalPoints.toFixed(2));
+          totalEl.textContent = `${rounded > 0 ? "+" : ""}${rounded} б.`;
+        }
+        return { totalPoints: Number(totalPoints.toFixed(2)), totalQty, lines };
       };
 
+      const buildChecklistLines = () => computeChecklistSummary().lines;
+
       const syncChecklistToCell = ({ forceFocus = false } = {}) => {
+        computeChecklistSummary();
         const target = getTargetClaimTextarea();
         if (forceFocus && target) target.focus();
       };
@@ -769,43 +844,79 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
         if (!medal || medal.claim_type === "staff" || !items.length) {
           checklistBox.style.display = "none";
           checklistItemsEl.innerHTML = "";
+          computeChecklistSummary();
           return;
         }
         checklistBox.style.display = "block";
-        checklistItemsEl.innerHTML = items.map((req, idx) => `
-          <div class="req-item" data-sign="+" data-req="${esc(req)}">
-            <label class="req-item-left">
-              <input type="checkbox" data-idx="${idx}" />
-              <span>${esc(req)}</span>
-            </label>
-            <div class="req-sign-group" role="group" aria-label="Знак требования">
-              <button type="button" class="req-sign-btn is-active" data-sign="+">+</button>
-              <button type="button" class="req-sign-btn" data-sign="-">−</button>
+        checklistItemsEl.innerHTML = items.map((req, idx) => {
+          const unit = parseUnitPoints(req);
+          return `
+            <div class="req-item" data-count="0" data-unit="${unit}" data-req="${esc(req)}">
+              <label class="req-item-left">
+                <input type="checkbox" data-idx="${idx}" />
+                <span>${esc(req)}</span>
+              </label>
+              <div class="req-counter-group" role="group" aria-label="Счётчик выполнения">
+                <button type="button" class="req-cnt-btn js-cnt-minus" aria-label="Уменьшить">−</button>
+                <span class="req-cnt-val mono js-row-cnt">0</span>
+                <button type="button" class="req-cnt-btn js-cnt-plus" aria-label="Увеличить">+</button>
+                <span class="req-pts-badge mono js-row-pts">0 б.</span>
+              </div>
             </div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
 
         checklistItemsEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
-          cb.addEventListener("change", () => syncChecklistToCell());
-        });
-        checklistItemsEl.querySelectorAll(".req-sign-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const row = btn.closest(".req-item");
+          cb.addEventListener("change", () => {
+            const row = cb.closest(".req-item");
             if (!row) return;
-            row.dataset.sign = btn.dataset.sign;
-            row.querySelectorAll(".req-sign-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-            const cb = row.querySelector('input[type="checkbox"]');
-            if (cb && !cb.checked) cb.checked = true;
+            const cntEl = row.querySelector(".js-row-cnt");
+            let cnt = Number(row.dataset.count || 0);
+            if (cb.checked && cnt === 0) cnt = 1;
+            if (!cb.checked) cnt = 0;
+            row.dataset.count = String(cnt);
+            if (cntEl) cntEl.textContent = String(cnt);
             syncChecklistToCell();
           });
         });
+
+        checklistItemsEl.querySelectorAll(".js-cnt-plus").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const row = btn.closest(".req-item");
+            if (!row) return;
+            const next = Number(row.dataset.count || 0) + 1;
+            row.dataset.count = String(next);
+            const cntEl = row.querySelector(".js-row-cnt");
+            if (cntEl) cntEl.textContent = String(next);
+            const cb = row.querySelector('input[type="checkbox"]');
+            if (cb) cb.checked = next !== 0;
+            syncChecklistToCell();
+          });
+        });
+
+        checklistItemsEl.querySelectorAll(".js-cnt-minus").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const row = btn.closest(".req-item");
+            if (!row) return;
+            const next = Number(row.dataset.count || 0) - 1;
+            row.dataset.count = String(next);
+            const cntEl = row.querySelector(".js-row-cnt");
+            if (cntEl) cntEl.textContent = String(next);
+            const cb = row.querySelector('input[type="checkbox"]');
+            if (cb) cb.checked = next !== 0;
+            syncChecklistToCell();
+          });
+        });
+
+        computeChecklistSummary();
       };
 
       clearChecklistBtn.addEventListener("click", () => {
         checklistItemsEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.checked = false; });
         checklistItemsEl.querySelectorAll(".req-item").forEach((row) => {
-          row.dataset.sign = "+";
-          row.querySelectorAll(".req-sign-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.sign === "+"));
+          row.dataset.count = "0";
+          const cntEl = row.querySelector(".js-row-cnt");
+          if (cntEl) cntEl.textContent = "0";
         });
         syncChecklistToCell();
       });
@@ -1115,6 +1226,11 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
               statusEl.textContent = "Добавьте описание или ссылку.";
               return;
             }
+            const summary = computeChecklistSummary();
+            const computedQty = summary.totalQty > 0 ? summary.totalQty : 1;
+            const computedPoints = selected.claim_type === "self"
+              ? (summary.lines.length > 0 ? summary.totalPoints : 1)
+              : 0;
             await sbRest("medal_activity_logs", {
               method: "POST",
               body: {
@@ -1122,8 +1238,8 @@ const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title":
                 medal_key: selected.slug,
                 activity_type: selected.claim_type === "request" ? "request" : "self_report",
                 cat_ids_raw: proof,
-                qty: 1,
-                points: selected.claim_type === "self" ? 1 : 0,
+                qty: computedQty,
+                points: computedPoints,
                 comment,
                 status: "active",
                 review_state: "unreviewed",
