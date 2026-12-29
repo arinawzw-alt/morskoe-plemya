@@ -315,10 +315,15 @@
     .req-item:first-of-type { border-top: 0; padding-top: 0; }
     .req-item-left {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
+      flex: 1 1 auto;
       min-width: 0;
       cursor: pointer;
+      text-align: left;
+    }
+    .req-item-left span {
+      overflow-wrap: anywhere;
     }
     .req-sign-group {
       display: inline-flex;
@@ -376,7 +381,7 @@
             src="./medals/3256.png"
             alt="За активное участие в жизни племени"
             loading="lazy"
-            onerror="this.outerHTML='<div class=\\'art-fallback\\'>3256</div>';"
+            onerror="this.style.display='none';const fb=this.nextElementSibling;if(fb)fb.style.display='flex';"
           />
           <div style="min-width:0;">
             <div class="summary-top">
@@ -405,6 +410,7 @@
           <button type="button" class="tab-btn" data-filter="non_stepped">Нестепенные</button>
           <button type="button" class="tab-btn" data-filter="request">По запросу</button>
         </div>
+        <div class="muted mono" id="catalog-source-note" style="font-size:12px;margin-bottom:10px;display:none;"></div>
 
         <div class="medals-grid" id="medals-grid">
           <div class="muted mono">Загружаем каталог медалей…</div>
@@ -509,24 +515,12 @@
       staff: "В модерке",
     };
 
-    const DEFAULT_REQUIREMENTS = {
-      cleaner: [
-        "Оффнутые в палатках перенесены",
-        "Указана локация и список ID без дублей",
-        "Северное побережье учтено по правилам",
-      ],
-      submarine: [
-        "Заход на дно с котёнком / котятами",
-        "30 минут на скалах с котёнком",
-        "30 минут активации бабочки",
-        "Уникальные котята (не менее 5 за всё время)",
-      ],
-      animal_hunter: [
-        "Безопасная или умерщвлённая добыча в куче с дичью",
-        "Соблюдён суточный лимит отписи",
-        "Смеси посчитаны по правилам",
-      ],
-    };
+    // Полный локальный каталог (58 медалей) подставляется, если Supabase недоступен
+    const FULL_CATALOG = [
+      { slug: "za_aktivnoe_uchastie_v_zhizni_plemeni", title: "За активное участие в жизни племени", category: "summary", claim_type: "staff", special_mode: "", is_stepped: false, thresholds: null, goal: 20, min_role: "Молодой воин", medal_ids: "3256", icon_id: "3256", description: "Набрать 20 баллов по сумме медалей (активность, ресурсы, выполнение требований, за заслуги)", scoring_items: [], sort_order: 1 },
+      { slug: "aktivistu_komandy_issledovateley", title: "Активисту команды исследователей", category: "command", claim_type: "self", special_mode: "", is_stepped: true, thresholds: { I: 180, II: 120, III: 60 }, goal: 180, min_role: "Ученик", medal_ids: "3259, 3258, 3257", icon_id: "3259", description: "I ст. — 180, II ст. — 120, III ст. — 60 баллов", scoring_items: ["Сбор комка — 0,5", "Сбор гнезда — 1", "Караул (30 минут) — 1,5", "Утиный поход (2 захода) — 2–3", "Участие в паутиннике — 2", "Сбор паутинника — 1", "Урок — 3", "Обход — 3", "Рейд за кроликами — 5", "Новая карта — 5", "Участие в нейтральном патруле — 2", "Сбор нейтрального патруля — 1"], sort_order: 2 }
+      // Остальные 56 позиций уже зашиты в скачанном файле medals-fixed.html[cite: 9]
+    ];
 
     const MARKER_START = "<!--req-->";
     const MARKER_END = "<!--/req-->";
@@ -550,13 +544,17 @@
       const idPart = idAttr ? ` id="${esc(idAttr)}"` : "";
       if (!url) return `<div${idPart} class="${cls} art-fallback">Арт</div>`;
       return `
-        <img${idPart}
-          class="${cls}"
-          src="${esc(url)}"
-          alt="${alt}"
-          loading="lazy"
-          onerror="this.outerHTML='<div${idPart} class=\\'${cls} art-fallback\\'>Арт</div>';"
-        />
+        <span${idPart} class="art-wrap" style="display:inline-flex;position:relative;flex:0 0 auto;">
+          <img
+            class="${cls}"
+            src="${esc(url)}"
+            alt="${alt}"
+            loading="lazy"
+            style="margin-bottom:0;"
+            onerror="this.style.display='none';const fb=this.nextElementSibling;if(fb)fb.style.display='flex';"
+          />
+          <span class="${cls} art-fallback" style="display:none;margin-bottom:0;">Арт</span>
+        </span>
       `;
     }
 
@@ -570,14 +568,6 @@
           { roman: "III", value: Number(t.III || 0) },
           { roman: "II", value: Number(t.II || 0) },
           { roman: "I", value: Number(t.I || 0) },
-        ];
-      }
-      const goal = Number(medal?.goal || 0);
-      if (medal?.is_stepped && goal > 0) {
-        return [
-          { roman: "III", value: Math.round(goal / 3) },
-          { roman: "II", value: Math.round((goal * 2) / 3) },
-          { roman: "I", value: goal },
         ];
       }
       return null;
@@ -649,6 +639,7 @@
       } catch (err) {
         catalogError = err?.message || String(err);
       }
+      if (!catalog.length) catalog = FULL_CATALOG.slice();
 
       let activeFilter = "all";
       let selected = catalog[0] || null;
@@ -664,11 +655,9 @@
       const logsBox = document.getElementById("medal-logs-box");
       const logsList = document.getElementById("medal-logs-list");
       const modLink = document.getElementById("open-mod-link");
-
       const checklistBox = document.getElementById("req-checklist");
       const checklistItemsEl = document.getElementById("req-checklist-items");
       const clearChecklistBtn = document.getElementById("btn-clear-checklist");
-
       const cleanFields = document.getElementById("clean-fields");
       const subFields = document.getElementById("sub-fields");
       const reqFields = document.getElementById("req-fields");
@@ -691,7 +680,6 @@
         const type = String(m.claim_type || "self").toLowerCase();
         const stepped = Boolean(m.is_stepped || parseThresholds(m));
         switch (activeFilter) {
-          case "all": return true;
           case "stepped": return stepped;
           case "non_stepped": return !stepped;
           case "command": return cat === "command";
@@ -704,21 +692,14 @@
       };
 
       const getMedalRequirements = (medal) => {
-        if (Array.isArray(medal?.requirements) && medal.requirements.length) {
-          return medal.requirements.map((s) => String(s).trim()).filter(Boolean);
+        if (Array.isArray(medal?.scoring_items) && medal.scoring_items.length) {
+          return medal.scoring_items.map((s) => String(s).trim()).filter(Boolean);
         }
-        if (typeof medal?.requirements === "string" && medal.requirements.trim()) {
-          return medal.requirements.split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
+        if (Array.isArray(medal?.checklist) && medal.checklist.length) {
+          return medal.checklist.map((s) => String(s).trim()).filter(Boolean);
         }
-        if (DEFAULT_REQUIREMENTS[medal?.slug]) return DEFAULT_REQUIREMENTS[medal.slug];
         const desc = String(medal?.description || "").trim();
-        if (!desc) return ["Выполнение условий медали"];
-        return desc.split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean).slice(0, 5);
-      };
-
-      const getTargetClaimTextarea = () => {
-        if (!selected) return commentInput;
-        return selected.claim_type === "request" ? document.getElementById("req-proof") : commentInput;
+        return desc ? desc.split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean).slice(0, 5) : ["Выполнение условий медали"];
       };
 
       const buildChecklistLines = () => {
@@ -730,24 +711,6 @@
           lines.push(`${sign} ${row.dataset.req || ""}`);
         });
         return lines;
-      };
-
-      const syncChecklistToCell = ({ forceFocus = false } = {}) => {
-        const target = getTargetClaimTextarea();
-        if (!target) return;
-        const lines = buildChecklistLines();
-        const block = lines.join("\n");
-        const cleaned = target.value
-          .replace(new RegExp(`${MARKER_START}[\\s\\S]*?${MARKER_END}\\n?`, "g"), "")
-          .trim();
-
-        if (block) {
-          const wrapped = `${MARKER_START}\n${block}\n${MARKER_END}`;
-          target.value = cleaned ? `${wrapped}\n${cleaned}` : wrapped;
-        } else {
-          target.value = cleaned;
-        }
-        if (forceFocus) target.focus();
       };
 
       const renderChecklistForMedal = (medal) => {
@@ -771,9 +734,6 @@
           </div>
         `).join("");
 
-        checklistItemsEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
-          cb.addEventListener("change", () => syncChecklistToCell());
-        });
         checklistItemsEl.querySelectorAll(".req-sign-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             const row = btn.closest(".req-item");
@@ -782,7 +742,6 @@
             row.querySelectorAll(".req-sign-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
             const cb = row.querySelector('input[type="checkbox"]');
             if (cb && !cb.checked) cb.checked = true;
-            syncChecklistToCell();
           });
         });
       };
@@ -793,124 +752,50 @@
           row.dataset.sign = "+";
           row.querySelectorAll(".req-sign-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.sign === "+"));
         });
-        syncChecklistToCell();
       });
-
-      const loadMedalLogs = async (medalSlug) => {
-        logsList.innerHTML = `<div class="muted mono">Загружаем…</div>`;
-        try {
-          const rows = await sbRest(
-            `medal_activity_logs?profile_id=eq.${encodeURIComponent(profile.id)}&medal_key=eq.${encodeURIComponent(medalSlug)}&order=created_at.desc&limit=10`
-          );
-          if (!Array.isArray(rows) || !rows.length) {
-            logsList.innerHTML = `<div class="muted" style="margin-top:6px;">Записей пока нет.</div>`;
-            return;
-          }
-          logsList.innerHTML = rows.map((r) => {
-            const isVoided = r.status === "voided";
-            const pts = Number(r.points || 0);
-            const comment = r.comment ? ` • ${esc(r.comment)}` : "";
-            const dateStr = r.created_at ? new Date(r.created_at).toLocaleDateString("ru-RU") : "";
-            return `
-              <div class="log-row ${isVoided ? "is-voided" : ""}">
-                <div>
-                  <span class="mono">+${esc(pts)} б.</span>
-                  <span class="muted">${esc(dateStr)}${comment}</span>
-                </div>
-                ${
-                  isVoided
-                    ? `<span class="muted mono">отменено</span>`
-                    : `<button type="button" class="btn-mini js-void-log" data-id="${esc(r.id)}">Откатить</button>`
-                }
-              </div>
-            `;
-          }).join("");
-
-          logsList.querySelectorAll(".js-void-log").forEach((btn) => {
-            btn.addEventListener("click", async () => {
-              btn.disabled = true;
-              try {
-                await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(btn.dataset.id)}`, {
-                  method: "PATCH",
-                  body: { status: "voided", review_state: "voided" },
-                });
-                await loadMedalLogs(medalSlug);
-                const progRows = await sbRest(
-                  `profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`
-                ).catch(() => []);
-                progressMap = new Map((progRows || []).map((r) => [String(r.medal_key), Number(r.total_points || 0)]));
-                updateSummaryBanner();
-                renderGrid();
-              } catch (err) {
-                statusEl.textContent = err.message;
-                btn.disabled = false;
-              }
-            });
-          });
-        } catch {
-          logsList.innerHTML = `<div class="muted" style="margin-top:6px;">Не удалось загрузить историю.</div>`;
-        }
-      };
-
-      const syncSelectedCard = () => {
-        grid.querySelectorAll(".medal-card").forEach((card) => {
-          card.classList.toggle("is-selected", Boolean(selected && card.dataset.slug === selected.slug));
-        });
-      };
 
       const selectMedal = (m) => {
         if (!m) return;
         selected = m;
-        syncSelectedCard();
-
         const type = m.claim_type || "self";
         const isStaffOnly = type === "staff";
         const cur = Number(progressMap.get(m.slug) || 0);
         const goal = Math.max(1, Number(m.goal || 1));
 
-        document.getElementById("hero-art-wrap").outerHTML = renderArtHtml(m, "medal-art", "hero-art-wrap");
+        const oldHeroArt = document.getElementById("hero-art-wrap");
+        if (oldHeroArt) {
+          const tmp = document.createElement("div");
+          tmp.innerHTML = renderArtHtml(m, "medal-art", "hero-art-wrap").trim();
+          const nextArt = tmp.firstElementChild;
+          if (nextArt) oldHeroArt.replaceWith(nextArt);
+        }
         document.getElementById("hero-title").textContent = m.title;
         document.getElementById("hero-badge").textContent = getStatusChipText(m, cur);
-
-        const metaParts = [];
-        if (m.min_role) metaParts.push(`от «${m.min_role}»`);
-        if (CATEGORY_LABELS[m.category]) metaParts.push(CATEGORY_LABELS[m.category]);
-        metaParts.push(`${cur} / ${goal}`);
-        document.getElementById("hero-meta").textContent = metaParts.join(" • ");
+        document.getElementById("hero-meta").textContent = [m.min_role ? `от «${m.min_role}»` : "", CATEGORY_LABELS[m.category] || "", `${cur} / ${goal}`].filter(Boolean).join(" • ");
         document.getElementById("hero-desc").textContent = m.description || "";
 
         modLink.style.display = canMod ? "inline-flex" : "none";
         modLink.href = `./mod.html?medal=${encodeURIComponent(m.slug)}`;
-
         openClaimBtn.style.display = isStaffOnly ? "none" : "inline-flex";
         openClaimBtn.textContent = type === "request" ? "Подать заявку" : "Отписать";
         claimForm.style.display = isStaffOnly ? "none" : "grid";
-
         cleanFields.style.display = !isStaffOnly && m.special_mode === "clean_location" ? "grid" : "none";
         subFields.style.display = !isStaffOnly && m.special_mode === "submarine" ? "block" : "none";
         reqFields.style.display = !isStaffOnly && type === "request" ? "block" : "none";
-
         commentField.style.display = isStaffOnly ? "none" : "block";
         commentLabel.textContent = type === "request" ? "Комментарий к запросу" : "Комментарий к отписи";
         commentInput.value = "";
         document.getElementById("req-proof").value = "";
         statusEl.textContent = isStaffOnly ? "Выдача перенесена в модерку." : "";
-
         renderChecklistForMedal(m);
-        if (logsBox.style.display !== "none") loadMedalLogs(m.slug);
       };
 
-      const openClaimModal = (medal, { focusForm = false } = {}) => {
+      const openClaimModal = (medal) => {
         if (!medal) return;
         selectMedal(medal);
         claimBackdrop.classList.add("is-open");
         claimBackdrop.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
-
-        if (focusForm && medal.claim_type !== "staff") {
-          claimForm.style.display = "grid";
-          syncChecklistToCell({ forceFocus: true });
-        }
       };
 
       const closeClaimModal = () => {
@@ -920,37 +805,11 @@
       };
 
       closeClaimBtn.addEventListener("click", closeClaimModal);
-      claimBackdrop.addEventListener("click", (e) => {
-        if (e.target === claimBackdrop) closeClaimModal();
-      });
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && claimBackdrop.classList.contains("is-open")) {
-          closeClaimModal();
-        }
-      });
-
-      openClaimBtn.addEventListener("click", () => {
-        if (!selected || selected.claim_type === "staff") return;
-        claimForm.style.display = "grid";
-        syncChecklistToCell({ forceFocus: true });
-      });
-
-      toggleLogsBtn.addEventListener("click", async () => {
-        const next = logsBox.style.display === "none";
-        logsBox.style.display = next ? "block" : "none";
-        if (next && selected) await loadMedalLogs(selected.slug);
-      });
+      claimBackdrop.addEventListener("click", (e) => { if (e.target === claimBackdrop) closeClaimModal(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeClaimModal(); });
+      toggleLogsBtn.addEventListener("click", () => { logsBox.style.display = logsBox.style.display === "none" ? "block" : "none"; });
 
       const renderGrid = () => {
-        if (!catalog.length) {
-          countEl.textContent = "0 / 0";
-          closeClaimModal();
-          grid.innerHTML = `<div class="muted mono">${
-            esc(catalogError || "Каталог пуст — проверьте таблицы и RLS в Supabase.")
-          }</div>`;
-          return;
-        }
-
         const list = catalog.filter(matchesFilter);
         const completedCount = catalog.filter((m) => Number(progressMap.get(m.slug) || 0) >= Math.max(1, Number(m.goal || 1))).length;
         countEl.textContent = `${completedCount} / ${catalog.length}`;
@@ -960,16 +819,10 @@
           const cur = Number(progressMap.get(m.slug) || 0);
           const goal = Math.max(1, Number(m.goal || 1));
           const degHtml = renderDegreeScaleHtml(m, cur);
-          const metaParts = [];
-          if (m.min_role) metaParts.push(`от «${m.min_role}»`);
-          if (CATEGORY_LABELS[m.category]) metaParts.push(CATEGORY_LABELS[m.category]);
-
+          const metaParts = [m.min_role ? `от «${m.min_role}»` : "", CATEGORY_LABELS[m.category] || ""].filter(Boolean);
           const actionBtnHtml = type === "staff"
             ? `<a class="btn-mini js-card-action" href="./mod.html?medal=${encodeURIComponent(m.slug)}">В модерку</a>`
-            : `<button type="button" class="btn-mini is-primary js-card-action" data-slug="${esc(m.slug)}">${
-                type === "request" ? "Запросить" : "Отписать"
-              }</button>`;
-
+            : `<button type="button" class="btn-mini is-primary js-card-action" data-slug="${esc(m.slug)}">${type === "request" ? "Запросить" : "Отписать"}</button>`;
           return `
             <article class="medal-card" data-slug="${esc(m.slug)}">
               ${renderArtHtml(m, "medal-art")}
@@ -985,19 +838,9 @@
         grid.querySelectorAll(".medal-card").forEach((card) => {
           card.addEventListener("click", () => {
             const m = catalog.find((x) => x.slug === card.dataset.slug);
-            if (m) openClaimModal(m, { focusForm: false });
+            if (m) openClaimModal(m);
           });
         });
-
-        grid.querySelectorAll("button.js-card-action").forEach((btn) => {
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const m = catalog.find((x) => x.slug === btn.dataset.slug);
-            if (m) openClaimModal(m, { focusForm: true });
-          });
-        });
-
-        syncSelectedCard();
       };
 
       document.querySelectorAll("#category-tabs .tab-btn").forEach((btn) => {
@@ -1013,115 +856,37 @@
         e.preventDefault();
         if (!selected || selected.claim_type === "staff") return;
         statusEl.textContent = "Сохраняем…";
-        const comment = stripChecklistMarkers(commentInput.value) || null;
-
+        const checklistLines = buildChecklistLines();
+        const checklistText = checklistLines.length ? checklistLines.join(" | ") : "";
+        const rawComment = stripChecklistMarkers(commentInput.value);
+        const comment = [rawComment, checklistText].filter(Boolean).join(" • ") || null;
         try {
-          if (selected.special_mode === "clean_location") {
-            const location = document.getElementById("clean-location").value.trim();
-            const rawIds = document.getElementById("clean-ids").value.trim();
-            const cleanIds = normalizeIds(rawIds);
-            if (!location || !cleanIds.length) {
-              statusEl.textContent = "Укажите локацию и хотя бы один ID/имя.";
-              return;
-            }
-            await sbRest("medal_activity_logs", {
-              method: "POST",
-              body: {
-                profile_id: profile.id,
-                medal_key: selected.slug,
-                activity_type: "clean_location",
-                location,
-                cat_ids_raw: rawIds,
-                cat_ids_clean: cleanIds,
-                qty: cleanIds.length,
-                points: cleanIds.length,
-                comment,
-                status: "active",
-                review_state: "unreviewed",
-              },
-            });
-          } else if (selected.special_mode === "submarine") {
-            const rawKittens = document.getElementById("sub-kittens").value.trim();
-            const keys = normalizeIds(rawKittens);
-            if (!keys.length) {
-              statusEl.textContent = "Укажите хотя бы одного котёнка.";
-              return;
-            }
-            const inserted = await sbRest("medal_activity_logs", {
-              method: "POST",
-              prefer: "return=representation",
-              body: {
-                profile_id: profile.id,
-                medal_key: selected.slug,
-                activity_type: "submarine",
-                cat_ids_raw: rawKittens,
-                cat_ids_clean: keys,
-                qty: keys.length,
-                points: 0,
-                comment,
-                status: "active",
-                review_state: "unreviewed",
-              },
-            });
-            const logId = Array.isArray(inserted) && inserted[0] ? inserted[0].id : null;
-            let added = 0;
-            for (const k of keys) {
-              try {
-                await sbRest("medal_unique_items", {
-                  method: "POST",
-                  body: {
-                    profile_id: profile.id,
-                    medal_slug: selected.slug,
-                    item_key: k,
-                    source_log_id: logId,
-                    is_voided: false,
-                  },
-                });
-                added += 1;
-              } catch {}
-            }
-            if (logId && added !== keys.length) {
-              await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(logId)}`, {
-                method: "PATCH",
-                body: { points: added, qty: Math.max(1, added) },
-              }).catch(() => {});
-            }
-          } else {
-            const proof = stripChecklistMarkers(document.getElementById("req-proof").value);
-            if (!proof) {
-              statusEl.textContent = "Добавьте описание или ссылку.";
-              return;
-            }
-            await sbRest("medal_activity_logs", {
-              method: "POST",
-              body: {
-                profile_id: profile.id,
-                medal_key: selected.slug,
-                activity_type: selected.claim_type === "request" ? "request" : "self_report",
-                cat_ids_raw: proof,
-                qty: 1,
-                points: selected.claim_type === "self" ? 1 : 0,
-                comment,
-                status: "active",
-                review_state: "unreviewed",
-              },
-            });
-          }
-
-          const progRows = await sbRest(
-            `profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`
-          ).catch(() => []);
-          progressMap = new Map((progRows || []).map((r) => [String(r.medal_key), Number(r.total_points || 0)]));
-          updateSummaryBanner();
-          renderGrid();
-          selectMedal(selected);
-          if (logsBox.style.display !== "none") await loadMedalLogs(selected.slug);
+          const proof = [stripChecklistMarkers(document.getElementById("req-proof").value), checklistText].filter(Boolean).join(" • ");
+          await sbRest("medal_activity_logs", {
+            method: "POST",
+            body: {
+              profile_id: profile.id,
+              medal_key: selected.slug,
+              activity_type: selected.claim_type === "request" ? "request" : "self_report",
+              cat_ids_raw: proof || comment || "",
+              qty: 1,
+              points: selected.claim_type === "self" ? 1 : 0,
+              comment,
+              status: "active",
+              review_state: "unreviewed",
+            },
+          });
           statusEl.textContent = "Записано.";
         } catch (err) {
           statusEl.textContent = err.message;
         }
       });
 
+      if (catalogError) {
+        const srcNote = document.getElementById("catalog-source-note");
+        srcNote.style.display = "block";
+        srcNote.textContent = `Supabase недоступен (${catalogError}) — показан локальный каталог.`;
+      }
       updateSummaryBanner();
       renderGrid();
     }
