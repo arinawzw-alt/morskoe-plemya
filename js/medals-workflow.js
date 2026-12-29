@@ -10,12 +10,41 @@ export const MEDAL_SECTION_TITLES = {
   merit: "Заслуги",
 };
 
+export function normalizeUniqueItemKeys(rawIds) {
+  const list = Array.isArray(rawIds)
+    ? rawIds
+    : String(rawIds || "")
+        .split(/[\s,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+  return [...new Set(list)];
+}
+
 export async function loadMedalRules(medalCode) {
   if (!medalCode) return [];
   const rows = await sbRest(
     `medal_requirement_rules?medal_code=eq.${encodeURIComponent(medalCode)}&order=sort_order.asc`
   ).catch(() => []);
   return Array.isArray(rows) ? rows : [];
+}
+
+export async function loadMedalSectionsMap() {
+  const rows = await sbRest(
+    "medal_section_settings?select=section_key,title,description,is_visible,sort_order&order=sort_order.asc,title.asc"
+  ).catch(() => []);
+
+  const map = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row?.section_key) continue;
+    map.set(String(row.section_key), {
+      key: String(row.section_key),
+      title: String(row.title || row.section_key),
+      description: row.description || "",
+      isVisible: row.is_visible !== false,
+      sortOrder: Number(row.sort_order ?? 0),
+    });
+  }
+  return map;
 }
 
 export function formatMedalRule(rule) {
@@ -30,12 +59,51 @@ export function formatMedalRule(rule) {
   return label;
 }
 
+export async function registerUniqueMedalItems({ profileId, medalSlug, itemKeys, sourceLogId = null }) {
+  const keys = normalizeUniqueItemKeys(itemKeys);
+  if (!profileId || !medalSlug || !keys.length) return { inserted: [], duplicates: [] };
+
+  const existingRows = await sbRest(
+    `medal_unique_items?profile_id=eq.${encodeURIComponent(String(profileId))}` +
+      `&medal_slug=eq.${encodeURIComponent(String(medalSlug))}` +
+      `&is_voided=eq.false&select=item_key`
+  ).catch(() => []);
+
+  const existingSet = new Set((Array.isArray(existingRows) ? existingRows : []).map((r) => String(r.item_key)));
+  const duplicates = keys.filter((k) => existingSet.has(k));
+  const fresh = keys.filter((k) => !existingSet.has(k));
+
+  if (fresh.length) {
+    await sbRest("medal_unique_items", {
+      method: "POST",
+      body: fresh.map((item_key) => ({
+        profile_id: String(profileId),
+        medal_slug: String(medalSlug),
+        item_key,
+        source_log_id: sourceLogId,
+        is_voided: false,
+      })),
+    });
+  }
+
+  return { inserted: fresh, duplicates };
+}
+
+export async function voidUniqueMedalItemsByLog(sourceLogId) {
+  if (!sourceLogId) return;
+  await sbRest(`medal_unique_items?source_log_id=eq.${encodeURIComponent(String(sourceLogId))}`, {
+    method: "PATCH",
+    body: { is_voided: true },
+  }).catch(() => {});
+}
+
 export async function submitMedalRequest({
   profile,
   medal,
   proof,
   comment = "",
   targetId = null,
+  uniqueKeys = [],
   qty = 1,
   requireTargetIdFromRules = true,
 }) {
@@ -62,8 +130,9 @@ export async function submitMedalRequest({
     },
   });
 
-  await sbRest("medal_activity_logs", {
+  const createdLogs = await sbRest("medal_activity_logs", {
     method: "POST",
+    prefer: "return=representation",
     body: {
       profile_id: String(profile.id),
       medal_key: medal.slug,
@@ -75,7 +144,17 @@ export async function submitMedalRequest({
       status: "active",
       review_state: "pending_request",
     },
-  }).catch(() => {});
+  }).catch(() => []);
+
+  const logId = Array.isArray(createdLogs) && createdLogs[0]?.id ? createdLogs[0].id : null;
+  const dedup = await registerUniqueMedalItems({
+    profileId: profile.id,
+    medalSlug: medal.slug,
+    itemKeys: uniqueKeys,
+    sourceLogId: logId,
+  }).catch(() => ({ inserted: [], duplicates: [] }));
+
+  return { logId, dedup };
 }
 
 function catwarHref(catwarId) {
@@ -101,13 +180,14 @@ export async function renderMedalRequestsQueue({
 }) {
   if (!container) return;
 
-  const [reqRows, logsRows, profilesRows, catalogRows, progressRows, rulesRows] = await Promise.all([
+  const [reqRows, logsRows, profilesRows, catalogRows, progressRows, rulesRows, uniqueRows] = await Promise.all([
     sbRest("medal_requests?status=eq.pending&order=created_at.desc&limit=300").catch(() => []),
     sbRest("medal_activity_logs?order=created_at.desc&limit=500").catch(() => []),
     sbRest("profiles?select=id,catwar_id,nickname,role&limit=500").catch(() => []),
     sbRest("medals_catalog?select=slug,title,category,medal_ids,icon_id").catch(() => []),
     sbRest("medal_progress?select=profile_id,medal_code,points,awarded&limit=1000").catch(() => []),
     sbRest("medal_requirement_rules?order=sort_order.asc&limit=1000").catch(() => []),
+    sbRest("medal_unique_items?is_voided=eq.false&order=created_at.desc&limit=2000").catch(() => []),
   ]);
 
   const requests = Array.isArray(reqRows) ? reqRows : [];
@@ -127,6 +207,12 @@ export async function renderMedalRequestsQueue({
     if (!rulesByCode.has(key)) rulesByCode.set(key, []);
     rulesByCode.get(key).push(rule);
   }
+  const uniqueByPair = new Map();
+  for (const item of Array.isArray(uniqueRows) ? uniqueRows : []) {
+    const key = `${item.profile_id}::${item.medal_slug}`;
+    if (!uniqueByPair.has(key)) uniqueByPair.set(key, []);
+    uniqueByPair.get(key).push(String(item.item_key));
+  }
   const allLogs = Array.isArray(logsRows) ? logsRows : [];
 
   container.innerHTML = requests.map((req) => {
@@ -134,6 +220,7 @@ export async function renderMedalRequestsQueue({
     const med = catalogBySlug.get(String(req.medal_code)) || {};
     const prog = progressMap.get(`${req.profile_id}::${req.medal_code}`);
     const rules = rulesByCode.get(String(req.medal_code)) || [];
+    const uniqueKeys = [...new Set(uniqueByPair.get(`${req.profile_id}::${req.medal_code}`) || [])];
 
     const firstId = String(med.icon_id || med.medal_ids || "").split(/[,;\s]+/).find(Boolean) || "";
     const iconUrl = firstId ? `./medals/${encodeURIComponent(firstId)}.png` : "";
@@ -150,6 +237,15 @@ export async function renderMedalRequestsQueue({
           <ul style="margin:4px 0 0 18px;padding:0;">
             ${rules.map((rl) => `<li>${esc(formatMedalRule(rl))}${rl.requires_target_id ? ' <span class="muted mono">(нужен ID)</span>' : ""}</li>`).join("")}
           </ul>
+        </div>
+      `
+      : "";
+
+    const uniqueHtml = uniqueKeys.length
+      ? `
+        <div class="req-history-row">
+          <div><strong>Засчитанные уникальные ID (${uniqueKeys.length})</strong></div>
+          <div class="mono">${esc(uniqueKeys.join(", "))}</div>
         </div>
       `
       : "";
@@ -201,6 +297,7 @@ export async function renderMedalRequestsQueue({
             <div class="mono" style="white-space:pre-wrap;">${esc(req.proof || "Без комментария")}</div>
           </div>
           ${rulesHtml}
+          ${uniqueHtml}
           ${historyHtml || `<div class="muted mono">Дополнительных отписей по этой медали нет.</div>`}
         </div>
       </article>
@@ -273,9 +370,10 @@ export async function renderMedalRequestsQueue({
 export async function renderProfileMedalIconsShelf(shelfEl, profileId, fallbackCatalog = []) {
   if (!shelfEl || !profileId) return;
 
-  const [awardedRows, catRows] = await Promise.all([
+  const [awardedRows, catRows, sectionsMap] = await Promise.all([
     sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&awarded=eq.true&select=medal_code,points`).catch(() => []),
     sbRest("medals_catalog?select=slug,title,category,medal_ids,icon_id").catch(() => []),
+    loadMedalSectionsMap(),
   ]);
 
   const awarded = Array.isArray(awardedRows) ? awardedRows : [];
@@ -295,6 +393,10 @@ export async function renderProfileMedalIconsShelf(shelfEl, profileId, fallbackC
     const meta = catMap.get(code) || {};
     const rawCat = String(meta.category || "requirements").toLowerCase();
     const secKey = rawCat === "squad" ? "squad_work" : rawCat;
+
+    const sectionCfg = sectionsMap.get(secKey);
+    if (sectionCfg && !sectionCfg.isVisible) continue;
+
     const firstId = String(meta.icon_id || meta.medal_ids || "").split(/[,;\s]+/).find(Boolean) || "";
     if (!firstId) continue;
 
@@ -307,13 +409,25 @@ export async function renderProfileMedalIconsShelf(shelfEl, profileId, fallbackC
 
   if (!grouped.size) return;
 
+  const orderedSections = [...grouped.entries()].sort((a, b) => {
+    const orderA = sectionsMap.get(a[0])?.sortOrder ?? 999;
+    const orderB = sectionsMap.get(b[0])?.sortOrder ?? 999;
+    if (orderA !== orderB) return orderA - orderB;
+    const titleA = sectionsMap.get(a[0])?.title || MEDAL_SECTION_TITLES[a[0]] || a[0];
+    const titleB = sectionsMap.get(b[0])?.title || MEDAL_SECTION_TITLES[b[0]] || b[0];
+    return titleA.localeCompare(titleB, "ru");
+  });
+
   shelfEl.className = "medal-sections";
-  shelfEl.innerHTML = [...grouped.entries()].map(([secKey, icons]) => `
-    <div>
-      <div class="medal-section-title">${esc(MEDAL_SECTION_TITLES[secKey] || secKey)}</div>
-      <div class="medal-icons-row">
-        ${icons.map((ic) => `<img class="medal-icon-only" src="${esc(ic.src)}" alt="${esc(ic.title)}" title="${esc(ic.title)}" loading="lazy" />`).join("")}
+  shelfEl.innerHTML = orderedSections.map(([secKey, icons]) => {
+    const secTitle = sectionsMap.get(secKey)?.title || MEDAL_SECTION_TITLES[secKey] || secKey;
+    return `
+      <div>
+        <div class="medal-section-title">${esc(secTitle)}</div>
+        <div class="medal-icons-row">
+          ${icons.map((ic) => `<img class="medal-icon-only" src="${esc(ic.src)}" alt="${esc(ic.title)}" title="${esc(ic.title)}" loading="lazy" />`).join("")}
+        </div>
       </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
