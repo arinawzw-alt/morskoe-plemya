@@ -50,6 +50,21 @@
       margin: 4px 0 10px;
     }
 
+    .scale-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(120, 96, 118, 0.14);
+      border: 1px solid rgba(120, 96, 118, 0.18);
+      overflow: hidden;
+    }
+    .scale-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b993d6, #e39bb2);
+      transition: width 0.25s ease;
+    }
+
     .tabs {
       display: flex;
       flex-wrap: wrap;
@@ -125,7 +140,7 @@
       width: 100%;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
+      gap: 8px;
       margin-top: 12px;
     }
     .degree-col {
@@ -142,21 +157,31 @@
     }
     .degree-bar {
       width: 100%;
-      height: 6px;
+      height: 5px;
       border-radius: 999px;
-      background: var(--surface-soft, #efe8ed);
+      background: rgba(120, 96, 118, 0.14);
       overflow: hidden;
     }
     .degree-bar > span {
       display: block;
       height: 100%;
-      background: var(--accent, #c79ab0);
+      background: #c88da6;
       border-radius: 999px;
     }
     .degree-val {
       font-size: 11px;
       color: var(--muted);
       white-space: nowrap;
+    }
+    .degree-col.is-done .degree-roman,
+    .degree-col.is-done .degree-val {
+      color: var(--text, #2f2430);
+      font-weight: 600;
+    }
+    .medal-stage-note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
     }
 
     .medal-progress-line {
@@ -175,6 +200,37 @@
       border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
       max-width: 100%;
       white-space: nowrap;
+    }
+
+    .hero-actions,
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .card-actions {
+      margin-top: 12px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-mini {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      line-height: 1.2;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.2));
+      background: var(--surface-soft, #f7f2f5);
+      color: inherit;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-mini:hover { border-color: var(--accent, #b5839d); }
+    .btn-mini.is-primary {
+      background: var(--accent, #b5839d);
+      color: #fff;
+      border-color: transparent;
     }
 
     .claim-box {
@@ -198,16 +254,78 @@
       align-items: center;
       min-width: 0;
     }
-    .mod-link {
-      font-size: 12px;
-      text-decoration: none;
-      padding: 6px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
+
+    .req-checklist {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
       background: var(--surface, #fff);
-      color: inherit;
-      white-space: nowrap;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
     }
+    .req-checklist-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .req-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.14));
+      font-size: 13px;
+    }
+    .req-item:first-of-type { border-top: 0; padding-top: 0; }
+    .req-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .req-sign-group {
+      display: inline-flex;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.22));
+      flex: 0 0 auto;
+    }
+    .req-sign-btn {
+      border: 0;
+      background: var(--surface-soft, #f7f2f5);
+      color: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      cursor: pointer;
+    }
+    .req-sign-btn.is-active[data-sign="+"] { background: #cbe8d8; color: #1d4731; }
+    .req-sign-btn.is-active[data-sign="-"] { background: #f3d2dc; color: #652438; }
+
+    .logs-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.22));
+    }
+    .log-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--surface, #fff);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    .log-row.is-voided { opacity: 0.55; text-decoration: line-through; }
   </style>
 </head>
 <body>
@@ -221,7 +339,6 @@
           <span class="badge badge-aqua" id="medals-count">0 / 0</span>
         </div>
 
-        <!-- Шапка со сводной медалью в стиле макета -->
         <div class="summary-hero" id="active-participation-banner">
           <img
             src="./medals/3256.png"
@@ -246,7 +363,6 @@
           </div>
         </div>
 
-        <!-- Вкладки фильтров как в макете -->
         <div class="tabs" id="category-tabs">
           <button type="button" class="tab-btn is-active" data-filter="all">Все</button>
           <button type="button" class="tab-btn" data-filter="stepped">Степенные</button>
@@ -258,7 +374,6 @@
           <button type="button" class="tab-btn" data-filter="request">По запросу</button>
         </div>
 
-        <!-- Панель выбранной медали и форма отписи/запроса -->
         <div class="claim-box" id="claim-box" style="display:none;">
           <div class="claim-head">
             <div class="claim-identity">
@@ -272,10 +387,22 @@
                 <p class="muted" id="hero-desc" style="margin:6px 0 0;font-size:13px;"></p>
               </div>
             </div>
-            <a class="mod-link" id="open-mod-link" href="./mod.html" style="display:none;">Открыть в модерке</a>
+            <div class="hero-actions" id="hero-actions">
+              <button type="button" class="btn-mini is-primary" id="btn-open-claim">Отписать</button>
+              <button type="button" class="btn-mini" id="btn-toggle-logs">Мои отписи</button>
+              <a class="btn-mini" id="open-mod-link" href="./mod.html" style="display:none;">Открыть в модерке</a>
+            </div>
           </div>
 
           <form id="medal-claim-form" class="grid-2">
+            <div class="req-checklist" id="req-checklist" style="grid-column:1/-1;display:none;">
+              <div class="req-checklist-head">
+                <span>Требования медали (отметьте пункты и знак + / −)</span>
+                <button type="button" class="btn-mini" id="btn-clear-checklist">Сбросить</button>
+              </div>
+              <div id="req-checklist-items"></div>
+            </div>
+
             <div id="clean-fields" style="display:none;grid-column:1/-1;" class="grid-2">
               <div>
                 <label for="clean-location">Локация</label>
@@ -292,17 +419,22 @@
             </div>
             <div id="req-fields" style="display:none;grid-column:1/-1;">
               <label for="req-proof">Доказательство / описание выполнения</label>
-              <textarea id="req-proof" rows="2" placeholder="Ссылка на пост, скрин или описание"></textarea>
+              <textarea id="req-proof" rows="3" placeholder="Ссылка на пост, скрин или описание"></textarea>
             </div>
             <div id="comment-field" style="grid-column:1/-1;">
               <label for="claim-comment" id="claim-comment-label">Комментарий</label>
-              <textarea id="claim-comment" rows="2" placeholder="Уточнение для проверяющих (необязательно)"></textarea>
+              <textarea id="claim-comment" rows="3" placeholder="Уточнение для проверяющих (необязательно)"></textarea>
             </div>
             <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
               <button type="submit" class="btn btn-aqua" id="submit-medal-btn">Отправить</button>
               <span class="muted mono" id="medal-claim-status"></span>
             </div>
           </form>
+
+          <div class="logs-box" id="medal-logs-box" style="display:none;">
+            <div class="mono muted" style="font-size:12px;">Последние записи по медали</div>
+            <div id="medal-logs-list"></div>
+          </div>
         </div>
 
         <div class="medals-grid" id="medals-grid">
@@ -341,6 +473,34 @@
       request: "По запросу",
       staff: "В модерке",
     };
+
+    const DEFAULT_REQUIREMENTS = {
+      cleaner: [
+        "Оффнутые в палатках перенесены",
+        "Указана локация и список ID без дублей",
+        "Северное побережье учтено по правилам",
+      ],
+      submarine: [
+        "Заход на дно с котёнком / котятами",
+        "30 минут на скалах с котёнком",
+        "30 минут активации бабочки",
+        "Уникальные котята (не менее 5 за всё время)",
+      ],
+      animal_hunter: [
+        "Безопасная или умерщвлённая добыча в куче с дичью",
+        "Соблюдён суточный лимит отписи",
+        "Смеси посчитаны по правилам",
+      ],
+    };
+
+    const MARKER_START = "<!--req-->";
+    const MARKER_END = "<!--/req-->";
+
+    function stripChecklistMarkers(text) {
+      return String(text || "")
+        .replace(new RegExp(`${MARKER_START}\\s*\\n?|\\n?\\s*${MARKER_END}`, "g"), "")
+        .trim();
+    }
 
     function getMedalIconUrl(medal) {
       if (medal?.icon_url) return String(medal.icon_url);
@@ -391,12 +551,19 @@
     function renderDegreeScaleHtml(medal, cur) {
       const steps = parseThresholds(medal);
       if (!steps) return "";
+      const nextStep = steps.find((s) => cur < s.value) || steps[steps.length - 1];
+      const allDone = cur >= steps[steps.length - 1].value && steps[steps.length - 1].value > 0;
+      const note = allDone
+        ? `I ст. достигнута (${cur} / ${nextStep.value})`
+        : `${cur} / ${nextStep.value} (${nextStep.roman} ст.)`;
+
       return `
         <div class="degree-scale">
           ${steps.map((s) => {
+            const done = s.value > 0 && cur >= s.value;
             const pct = s.value > 0 ? Math.min(100, Math.round((cur / s.value) * 100)) : 0;
             return `
-              <div class="degree-col">
+              <div class="degree-col ${done ? "is-done" : ""}">
                 <span class="degree-roman">${esc(s.roman)}</span>
                 <div class="degree-bar"><span style="width:${pct}%;"></span></div>
                 <span class="degree-val">${esc(s.value)} б.</span>
@@ -404,6 +571,7 @@
             `;
           }).join("")}
         </div>
+        <div class="medal-stage-note mono">${esc(note)}</div>
       `;
     }
 
@@ -432,17 +600,20 @@
     async function initMedals(profile) {
       let catalog = [];
       let progressMap = new Map();
+      let catalogError = "";
 
       try {
         const [medalsRows, progRows] = await Promise.all([
-          sbRest("medals_catalog?order=sort_order.asc,title.asc").catch(() => []),
+          sbRest("medals_catalog?order=sort_order.asc,title.asc"),
           sbRest(`profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`).catch(() => []),
         ]);
         catalog = Array.isArray(medalsRows) ? medalsRows : [];
         for (const r of progRows || []) {
           progressMap.set(String(r.medal_key), Number(r.total_points || 0));
         }
-      } catch {}
+      } catch (err) {
+        catalogError = err?.message || String(err);
+      }
 
       let activeFilter = "all";
       let selected = catalog[0] || null;
@@ -451,6 +622,17 @@
       const grid = document.getElementById("medals-grid");
       const countEl = document.getElementById("medals-count");
       const claimBox = document.getElementById("claim-box");
+      const claimForm = document.getElementById("medal-claim-form");
+      const openClaimBtn = document.getElementById("btn-open-claim");
+      const toggleLogsBtn = document.getElementById("btn-toggle-logs");
+      const logsBox = document.getElementById("medal-logs-box");
+      const logsList = document.getElementById("medal-logs-list");
+      const modLink = document.getElementById("open-mod-link");
+
+      const checklistBox = document.getElementById("req-checklist");
+      const checklistItemsEl = document.getElementById("req-checklist-items");
+      const clearChecklistBtn = document.getElementById("btn-clear-checklist");
+
       const cleanFields = document.getElementById("clean-fields");
       const subFields = document.getElementById("sub-fields");
       const reqFields = document.getElementById("req-fields");
@@ -458,7 +640,6 @@
       const commentLabel = document.getElementById("claim-comment-label");
       const commentInput = document.getElementById("claim-comment");
       const statusEl = document.getElementById("medal-claim-status");
-      const modLink = document.getElementById("open-mod-link");
 
       const updateSummaryBanner = () => {
         const summaryMedal = catalog.find((m) => m.slug === SUMMARY_SLUG || String(m.medal_ids || "") === "3256");
@@ -483,6 +664,155 @@
           case "requirements": return cat === "requirements";
           case "request": return type === "request";
           default: return true;
+        }
+      };
+
+      const getMedalRequirements = (medal) => {
+        if (Array.isArray(medal?.requirements) && medal.requirements.length) {
+          return medal.requirements.map((s) => String(s).trim()).filter(Boolean);
+        }
+        if (typeof medal?.requirements === "string" && medal.requirements.trim()) {
+          return medal.requirements.split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
+        }
+        if (DEFAULT_REQUIREMENTS[medal?.slug]) return DEFAULT_REQUIREMENTS[medal.slug];
+        const desc = String(medal?.description || "").trim();
+        if (!desc) return ["Выполнение условий медали"];
+        return desc.split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean).slice(0, 5);
+      };
+
+      const getTargetClaimTextarea = () => {
+        if (!selected) return commentInput;
+        return selected.claim_type === "request" ? document.getElementById("req-proof") : commentInput;
+      };
+
+      const buildChecklistLines = () => {
+        const lines = [];
+        checklistItemsEl.querySelectorAll(".req-item").forEach((row) => {
+          const cb = row.querySelector('input[type="checkbox"]');
+          if (!cb?.checked) return;
+          const sign = row.dataset.sign === "-" ? "-" : "+";
+          lines.push(`${sign} ${row.dataset.req || ""}`);
+        });
+        return lines;
+      };
+
+      const syncChecklistToCell = ({ forceFocus = false } = {}) => {
+        const target = getTargetClaimTextarea();
+        if (!target) return;
+        const lines = buildChecklistLines();
+        const block = lines.join("\n");
+        const cleaned = target.value
+          .replace(new RegExp(`${MARKER_START}[\\s\\S]*?${MARKER_END}\\n?`, "g"), "")
+          .trim();
+
+        if (block) {
+          const wrapped = `${MARKER_START}\n${block}\n${MARKER_END}`;
+          target.value = cleaned ? `${wrapped}\n${cleaned}` : wrapped;
+        } else {
+          target.value = cleaned;
+        }
+        if (forceFocus) target.focus();
+      };
+
+      const renderChecklistForMedal = (medal) => {
+        const items = getMedalRequirements(medal);
+        if (!medal || medal.claim_type === "staff" || !items.length) {
+          checklistBox.style.display = "none";
+          checklistItemsEl.innerHTML = "";
+          return;
+        }
+        checklistBox.style.display = "block";
+        checklistItemsEl.innerHTML = items.map((req, idx) => `
+          <div class="req-item" data-sign="+" data-req="${esc(req)}">
+            <label class="req-item-left">
+              <input type="checkbox" data-idx="${idx}" />
+              <span>${esc(req)}</span>
+            </label>
+            <div class="req-sign-group" role="group" aria-label="Знак требования">
+              <button type="button" class="req-sign-btn is-active" data-sign="+">+</button>
+              <button type="button" class="req-sign-btn" data-sign="-">−</button>
+            </div>
+          </div>
+        `).join("");
+
+        checklistItemsEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+          cb.addEventListener("change", () => syncChecklistToCell());
+        });
+        checklistItemsEl.querySelectorAll(".req-sign-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const row = btn.closest(".req-item");
+            if (!row) return;
+            row.dataset.sign = btn.dataset.sign;
+            row.querySelectorAll(".req-sign-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+            const cb = row.querySelector('input[type="checkbox"]');
+            if (cb && !cb.checked) cb.checked = true;
+            syncChecklistToCell();
+          });
+        });
+      };
+
+      clearChecklistBtn.addEventListener("click", () => {
+        checklistItemsEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.checked = false; });
+        checklistItemsEl.querySelectorAll(".req-item").forEach((row) => {
+          row.dataset.sign = "+";
+          row.querySelectorAll(".req-sign-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.sign === "+"));
+        });
+        syncChecklistToCell();
+      });
+
+      const loadMedalLogs = async (medalSlug) => {
+        logsList.innerHTML = `<div class="muted mono">Загружаем…</div>`;
+        try {
+          const rows = await sbRest(
+            `medal_activity_logs?profile_id=eq.${encodeURIComponent(profile.id)}&medal_key=eq.${encodeURIComponent(medalSlug)}&order=created_at.desc&limit=10`
+          );
+          if (!Array.isArray(rows) || !rows.length) {
+            logsList.innerHTML = `<div class="muted" style="margin-top:6px;">Записей пока нет.</div>`;
+            return;
+          }
+          logsList.innerHTML = rows.map((r) => {
+            const isVoided = r.status === "voided";
+            const pts = Number(r.points || 0);
+            const comment = r.comment ? ` • ${esc(r.comment)}` : "";
+            const dateStr = r.created_at ? new Date(r.created_at).toLocaleDateString("ru-RU") : "";
+            return `
+              <div class="log-row ${isVoided ? "is-voided" : ""}">
+                <div>
+                  <span class="mono">+${esc(pts)} б.</span>
+                  <span class="muted">${esc(dateStr)}${comment}</span>
+                </div>
+                ${
+                  isVoided
+                    ? `<span class="muted mono">отменено</span>`
+                    : `<button type="button" class="btn-mini js-void-log" data-id="${esc(r.id)}">Откатить</button>`
+                }
+              </div>
+            `;
+          }).join("");
+
+          logsList.querySelectorAll(".js-void-log").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              btn.disabled = true;
+              try {
+                await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(btn.dataset.id)}`, {
+                  method: "PATCH",
+                  body: { status: "voided", review_state: "voided" },
+                });
+                await loadMedalLogs(medalSlug);
+                const progRows = await sbRest(
+                  `profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`
+                ).catch(() => []);
+                progressMap = new Map((progRows || []).map((r) => [String(r.medal_key), Number(r.total_points || 0)]));
+                updateSummaryBanner();
+                renderGrid();
+              } catch (err) {
+                statusEl.textContent = err.message;
+                btn.disabled = false;
+              }
+            });
+          });
+        } catch {
+          logsList.innerHTML = `<div class="muted" style="margin-top:6px;">Не удалось загрузить историю.</div>`;
         }
       };
 
@@ -517,6 +847,10 @@
         modLink.style.display = canMod ? "inline-flex" : "none";
         modLink.href = `./mod.html?medal=${encodeURIComponent(m.slug)}`;
 
+        openClaimBtn.style.display = isStaffOnly ? "none" : "inline-flex";
+        openClaimBtn.textContent = type === "request" ? "Подать заявку" : "Отписать";
+        claimForm.style.display = isStaffOnly ? "none" : "grid";
+
         cleanFields.style.display = !isStaffOnly && m.special_mode === "clean_location" ? "grid" : "none";
         subFields.style.display = !isStaffOnly && m.special_mode === "submarine" ? "block" : "none";
         reqFields.style.display = !isStaffOnly && type === "request" ? "block" : "none";
@@ -524,16 +858,33 @@
         commentField.style.display = isStaffOnly ? "none" : "block";
         commentLabel.textContent = type === "request" ? "Комментарий к запросу" : "Комментарий к отписи";
         commentInput.value = "";
-
-        document.getElementById("submit-medal-btn").disabled = isStaffOnly;
+        document.getElementById("req-proof").value = "";
         statusEl.textContent = isStaffOnly ? "Выдача перенесена в модерку." : "";
+
+        renderChecklistForMedal(m);
+        if (logsBox.style.display !== "none") loadMedalLogs(m.slug);
       };
+
+      openClaimBtn.addEventListener("click", () => {
+        if (!selected || selected.claim_type === "staff") return;
+        claimForm.style.display = "grid";
+        claimBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        syncChecklistToCell({ forceFocus: true });
+      });
+
+      toggleLogsBtn.addEventListener("click", async () => {
+        const next = logsBox.style.display === "none";
+        logsBox.style.display = next ? "block" : "none";
+        if (next && selected) await loadMedalLogs(selected.slug);
+      });
 
       const renderGrid = () => {
         if (!catalog.length) {
           countEl.textContent = "0 / 0";
           claimBox.style.display = "none";
-          grid.innerHTML = `<div class="muted mono">Каталог пуст — проверьте таблицы и RLS в Supabase.</div>`;
+          grid.innerHTML = `<div class="muted mono">${
+            esc(catalogError || "Каталог пуст — проверьте таблицы и RLS в Supabase.")
+          }</div>`;
           return;
         }
 
@@ -542,12 +893,19 @@
         countEl.textContent = `${completedCount} / ${catalog.length}`;
 
         grid.innerHTML = list.map((m) => {
+          const type = m.claim_type || "self";
           const cur = Number(progressMap.get(m.slug) || 0);
           const goal = Math.max(1, Number(m.goal || 1));
           const degHtml = renderDegreeScaleHtml(m, cur);
           const metaParts = [];
           if (m.min_role) metaParts.push(`от «${m.min_role}»`);
           if (CATEGORY_LABELS[m.category]) metaParts.push(CATEGORY_LABELS[m.category]);
+
+          const actionBtnHtml = type === "staff"
+            ? `<a class="btn-mini js-card-action" href="./mod.html?medal=${encodeURIComponent(m.slug)}">В модерку</a>`
+            : `<button type="button" class="btn-mini is-primary js-card-action" data-slug="${esc(m.slug)}">${
+                type === "request" ? "Запросить" : "Отписать"
+              }</button>`;
 
           return `
             <article class="medal-card" data-slug="${esc(m.slug)}">
@@ -556,6 +914,7 @@
               <div class="medal-meta">${esc(metaParts.join(" • "))}</div>
               ${degHtml || `<div class="medal-progress-line mono">${esc(cur)} / ${esc(goal)}</div>`}
               <span class="status-chip">${esc(getStatusChipText(m, cur))}</span>
+              <div class="card-actions">${actionBtnHtml}</div>
             </article>
           `;
         }).join("");
@@ -566,6 +925,18 @@
             if (m) selectMedal(m);
           });
         });
+
+        grid.querySelectorAll("button.js-card-action").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const m = catalog.find((x) => x.slug === btn.dataset.slug);
+            if (m) {
+              selectMedal(m);
+              openClaimBtn.click();
+            }
+          });
+        });
+
         syncSelectedCard();
       };
 
@@ -578,11 +949,11 @@
         });
       });
 
-      document.getElementById("medal-claim-form").addEventListener("submit", async (e) => {
+      claimForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!selected || selected.claim_type === "staff") return;
         statusEl.textContent = "Сохраняем…";
-        const comment = commentInput.value.trim() || null;
+        const comment = stripChecklistMarkers(commentInput.value) || null;
 
         try {
           if (selected.special_mode === "clean_location") {
@@ -656,7 +1027,7 @@
               }).catch(() => {});
             }
           } else {
-            const proof = document.getElementById("req-proof").value.trim();
+            const proof = stripChecklistMarkers(document.getElementById("req-proof").value);
             if (!proof) {
               statusEl.textContent = "Добавьте описание или ссылку.";
               return;
@@ -684,6 +1055,7 @@
           updateSummaryBanner();
           renderGrid();
           selectMedal(selected);
+          if (logsBox.style.display !== "none") await loadMedalLogs(selected.slug);
           statusEl.textContent = "Записано.";
         } catch (err) {
           statusEl.textContent = err.message;
