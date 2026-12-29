@@ -1,753 +1,778 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Медали</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./css/theme.css" />
+  <style>
+    .catalog-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .catalog-head h1 { margin: 0; }
+
+    .summary-hero {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 18px;
+      align-items: center;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      border-radius: 24px;
+      background: var(--surface-soft, #f7f2f5);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
+    }
+    .summary-hero img,
+    .summary-hero .art-fallback {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: var(--surface, #fff);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
+      padding: 6px;
+    }
+    .summary-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 12px;
+      align-items: center;
+    }
+    .summary-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 4px 0 10px;
+    }
+
+    .scale-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(120, 96, 118, 0.14);
+      border: 1px solid rgba(120, 96, 118, 0.18);
+      overflow: hidden;
+    }
+    .scale-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b993d6, #e39bb2);
+      transition: width 0.25s ease;
+    }
+
+    .catalog-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border-radius: 18px;
+      background: var(--surface-soft, #f7f2f5);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 0;
+    }
+    .section-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 2px 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px dashed var(--border, rgba(90, 75, 95, 0.16));
+    }
+    .section-tab-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.2));
+      background: var(--surface, #fff);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .section-tab-btn:hover {
+      border-color: var(--accent, #b5839d);
+      color: var(--text, #2f2430);
+    }
+    .section-tab-btn.is-active {
+      background: var(--surface-soft, #f4eef2);
+      border-color: var(--accent, #b5839d);
+      color: var(--text, #2f2430);
+      font-weight: 600;
+    }
+    .search-box {
+      position: relative;
+      flex: 1 1 240px;
+      max-width: 340px;
+      display: flex;
+      align-items: center;
+    }
+    .search-input {
+      width: 100%;
+      padding: 8px 34px 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.22));
+      background: var(--surface, #fff);
+      color: var(--text, #2f2430);
+      font-size: 13px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--accent, #b5839d);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #b5839d) 20%, transparent);
+    }
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+    }
+    .search-clear.is-visible { display: inline-flex; align-items: center; justify-content: center; }
+
+    .medals-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    @media (max-width: 1080px) {
+      .medals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .medals-grid { grid-template-columns: 1fr; }
+      .summary-hero { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+      .summary-top { justify-content: center; }
+    }
+
+    .medal-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 36px 16px 16px;
+      border-radius: 22px;
+      background: var(--surface, #fff);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
+      cursor: pointer;
+      min-width: 0;
+      height: 100%;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+    .medal-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent, #b5839d) 45%, var(--border)); box-shadow: 0 10px 24px rgba(58, 38, 62, 0.08); }
+    .medal-card.is-selected {
+      border-color: var(--accent, #b5839d);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #b5839d) 35%, transparent);
+    }
+
+    .medal-art {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: var(--surface-soft, #faf6f8);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.12));
+      padding: 5px;
+      margin-bottom: 12px;
+      flex: 0 0 auto;
+    }
+    .art-fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .medal-title {
+      font-size: 15px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    .medal-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .degree-scale {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .degree-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .degree-roman {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .degree-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(120, 96, 118, 0.14);
+      overflow: hidden;
+    }
+    .degree-bar > span {
+      display: block;
+      height: 100%;
+      background: #c88da6;
+      border-radius: 999px;
+    }
+    .degree-val {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .degree-col.is-done .degree-roman,
+    .degree-col.is-done .degree-val {
+      color: var(--text, #2f2430);
+      font-weight: 600;
+    }
+    .medal-stage-note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .medal-progress-line {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      line-height: 1.25;
+      background: var(--surface-soft, #f4eef2);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
+      max-width: 100%;
+      white-space: nowrap;
+    }
+    .medal-card .status-chip {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      margin-top: 0;
+    }
+    .card-hint {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .hero-actions,
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .card-actions {
+      margin-top: auto;
+      padding-top: 12px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-mini {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      line-height: 1.2;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.2));
+      background: var(--surface-soft, #f7f2f5);
+      color: inherit;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-mini:hover { border-color: var(--accent, #b5839d); }
+    .btn-mini.is-primary {
+      background: var(--accent, #b5839d);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .claim-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(36, 26, 40, 0.36);
+      backdrop-filter: blur(4px);
+    }
+    .claim-backdrop.is-open {
+      display: flex;
+    }
+    .claim-backdrop .claim-box {
+      position: relative;
+      width: min(720px, 100%);
+      max-height: min(88vh, 920px);
+      overflow: auto;
+      padding: 20px 22px;
+      border-radius: 24px;
+      background: var(--surface-soft, #f7f2f5);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
+      box-shadow: 0 24px 60px rgba(36, 26, 40, 0.22);
+    }
+    .claim-close {
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.22));
+      background: var(--surface, #fff);
+      color: inherit;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .claim-close:hover { border-color: var(--accent, #b5839d); }
+
+    .claim-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .claim-identity {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .req-checklist {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--surface, #fff);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
+    }
+    .req-checklist-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .req-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.14));
+      font-size: 13px;
+    }
+    .req-item:first-of-type { border-top: 0; padding-top: 0; }
+    .req-item-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1 1 auto;
+      min-width: 0;
+      width: auto;
+      cursor: pointer;
+      text-align: left;
+    }
+    .req-item-left input[type="checkbox"] {
+      flex: 0 0 16px;
+      width: 16px;
+      height: 16px;
+      margin: 2px 0 0;
+    }
+    .req-item-left span {
+      overflow-wrap: anywhere;
+    }
+    .req-sign-group {
+      display: inline-flex;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.22));
+      flex: 0 0 auto;
+    }
+    .req-sign-btn {
+      border: 0;
+      background: var(--surface-soft, #f7f2f5);
+      color: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      cursor: pointer;
+    }
+    .req-sign-btn.is-active[data-sign="+"] { background: var(--surface-soft, #f4eef2); color: var(--text, #2f2430); }
+    .req-sign-btn.is-active[data-sign="-"] { background: #f3d2dc; color: #652438; }
+    .req-counter-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .req-cnt-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.24));
+      background: var(--surface-soft, #f7f2f5);
+      color: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .req-cnt-btn:hover { border-color: var(--accent, #b5839d); }
+    .req-cnt-val {
+      min-width: 26px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .req-pts-badge {
+      min-width: 58px;
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .req-summary-line {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.16));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .logs-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.22));
+    }
+    .log-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--surface, #fff);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    .log-row.is-voided { opacity: 0.55; text-decoration: line-through; }
+  
+    .status-chip.is-self {
+      background: var(--surface-soft, #f4eef2);
+      border-color: var(--border, rgba(90, 75, 95, 0.16));
+      color: var(--muted);
+    }
+    .status-chip.is-staff {
+      background: #f8dfe7;
+      border-color: #d896ad;
+      color: #6b2740;
+    }
+    .btn-mini.is-self {
+      background: var(--surface-soft, #f7f2f5);
+      color: inherit;
+      border-color: var(--border, rgba(90, 75, 95, 0.22));
+    }
+    .btn-mini.is-staff {
+      background: #c97b96;
+      color: #fff;
+      border-color: transparent;
+    }
+    .section-block {
+      margin-top: 26px;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 10px 16px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+    }
+    .section-title.is-self {
+      background: linear-gradient(90deg, rgba(185, 147, 214, 0.14), rgba(247, 242, 245, 0.9));
+      color: var(--text, #2f2430);
+      border: 1px solid rgba(135, 108, 152, 0.22);
+    }
+    .section-title.is-staff {
+      background: linear-gradient(90deg, rgba(227, 155, 178, 0.24), rgba(252, 241, 245, 0.95));
+      color: #6b2740;
+      border: 1px solid rgba(201, 123, 150, 0.36);
+    }
+    .section-title.is-request {
+      background: var(--surface-soft, #f7f2f5);
+      color: var(--text, #2f2430);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.18));
+    }
+    .sub-block {
+      margin-top: 16px;
+      padding: 14px 16px 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.1));
+    }
+    .sub-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border, rgba(90, 75, 95, 0.18));
+    }
+
+  </style>
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="surface-card">
+        <div class="catalog-head">
+          <h1>Медали племени</h1>
+          <span class="badge badge-aqua" id="medals-count">0 / 0</span>
+        </div>
+
+                <div class="summary-hero" id="active-participation-banner" style="cursor:pointer;" title="Нажмите, чтобы отписать или посмотреть баллы">
+          <img
+            src="./medals/3256.png"
+            alt="За активное участие в жизни племени"
+            loading="lazy"
+            onerror="this.outerHTML='<div class=\'art-fallback\'>3256</div>';"
+          />
+          <div style="min-width:0;">
+            <div class="summary-top">
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <strong>За активное участие в жизни племени</strong>
+                <span class="status-chip is-self">Самоотпись</span>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="mono muted" id="summary-medal-status" style="font-size:12px;">0 / 20 баллов</span>
+                <button type="button" class="btn-mini is-self" id="btn-summary-report">Отписать</button>
+              </div>
+            </div>
+            <p class="summary-sub">
+              Набрать 20 баллов по сумме медалей.
+            </p>
+            <div class="scale-track">
+              <div class="scale-fill" id="summary-medal-bar" style="width:0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="catalog-toolbar">
+          <div class="tabs" id="category-tabs">
+            <button type="button" class="tab-btn is-active" data-filter="all">Все</button>
+            <button type="button" class="tab-btn" data-filter="self">Самоотпись</button>
+            <button type="button" class="tab-btn" data-filter="staff">Ответственные</button>
+            <button type="button" class="tab-btn" data-filter="request">По запросу</button>
+          </div>
+          <div class="search-box">
+            <input
+              type="search"
+              id="medal-search-input"
+              class="search-input"
+              placeholder="Поиск по названию медали…"
+              autocomplete="off"
+            />
+            <button type="button" class="search-clear" id="medal-search-clear" aria-label="Очистить поиск">×</button>
+          </div>
+        </div>
+        <div class="section-tabs" id="section-tabs" aria-label="Разделы медалей">
+          <button type="button" class="section-tab-btn is-active" data-section="all">Все разделы</button>
+          <button type="button" class="section-tab-btn" data-section="command">Командные</button>
+          <button type="button" class="section-tab-btn" data-section="island">Островные</button>
+          <button type="button" class="section-tab-btn" data-section="resource">Ресурсы</button>
+          <button type="button" class="section-tab-btn" data-section="requirements">Требования</button>
+          <button type="button" class="section-tab-btn" data-section="squad_work">Работа в отрядах</button>
+          <button type="button" class="section-tab-btn" data-section="merit">Заслуги</button>
+        </div>
+        <div class="muted mono" id="catalog-source-note" style="font-size:12px;margin-bottom:10px;display:none;"></div>
+
+        <div id="medals-grid">
+          <div class="muted mono">Загружаем каталог медалей…</div>
+        </div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <div class="claim-backdrop" id="claim-backdrop" aria-hidden="true">
+    <div class="claim-box" id="claim-box" role="dialog" aria-modal="true" aria-labelledby="hero-title">
+      <div class="claim-head">
+        <div class="claim-identity">
+          <div id="hero-art-wrap" class="medal-art art-fallback" style="margin-bottom:0;">Арт</div>
+          <div style="min-width:0;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <strong id="hero-title">Выберите медаль</strong>
+              <span class="status-chip" id="hero-badge" style="margin-top:0;">—</span>
+            </div>
+            <div class="medal-meta" id="hero-meta"></div>
+            <p class="muted" id="hero-desc" style="margin:6px 0 0;font-size:13px;"></p>
+          </div>
+        </div>
+        <div class="hero-actions" id="hero-actions">
+          <button type="button" class="btn-mini is-primary" id="btn-open-claim">Отписать</button>
+          <button type="button" class="btn-mini" id="btn-toggle-logs">Мои отписи</button>
+          <a class="btn-mini" id="open-mod-link" href="./mod.html" style="display:none;">Открыть в модерке</a>
+          <button type="button" class="claim-close" id="btn-close-claim" aria-label="Закрыть">×</button>
+        </div>
+      </div>
+
+      <form id="medal-claim-form" class="grid-2">
+        <div class="req-checklist" id="req-checklist" style="grid-column:1/-1;display:none;">
+          <div class="req-checklist-head">
+            <span>Требования медали (отметьте пункты, задайте + / − и количество)</span>
+            <button type="button" class="btn-mini" id="btn-clear-checklist">Сбросить</button>
+          </div>
+          <div id="req-checklist-items"></div>
+          <div class="req-summary-line" id="req-checklist-summary">
+            <span>К начислению:</span>
+            <span class="mono" id="req-total-points">0 б.</span>
+          </div>
+        </div>
+
+        <div id="clean-fields" style="display:none;grid-column:1/-1;" class="grid-2">
+          <div>
+            <label for="clean-location">Локация</label>
+            <input id="clean-location" placeholder="Например, Лагерь" />
+          </div>
+          <div>
+            <label for="clean-ids">ID / имена котов (через запятую)</label>
+            <input id="clean-ids" placeholder="12345, 67890, 12345" />
+          </div>
+        </div>
+        <div id="sub-fields" style="display:none;grid-column:1/-1;">
+          <label for="sub-kittens">ID / имена котят (уникальные)</label>
+          <input id="sub-kittens" placeholder="Например, 1001, 1002" />
+        </div>
+        <div id="mentor-fields" style="display:none;grid-column:1/-1;" class="grid-2">
+          <div>
+            <label for="mentor-count">Количество подопечных</label>
+            <input id="mentor-count" type="number" min="0" placeholder="Например, 5" />
+          </div>
+          <div>
+            <label for="mentor-names">Имена подопечных</label>
+            <input id="mentor-names" placeholder="Например, Имя1, Имя2" />
+          </div>
+        </div>
+        <div id="warden-fields" style="display:none;grid-column:1/-1;">
+          <label for="warden-history">История надзирателя</label>
+          <textarea id="warden-history" rows="2" placeholder="Кого, когда и за что присматривали"></textarea>
+        </div>
+
+        <div id="req-fields" style="display:none;grid-column:1/-1;">
+          <label for="req-proof">Доказательство / описание выполнения</label>
+          <textarea id="req-proof" rows="3" placeholder="Ссылка на пост, скрин или описание для выдачи"></textarea>
+        </div>
+        <div id="comment-field" style="grid-column:1/-1;">
+          <label for="claim-comment" id="claim-comment-label">Комментарий</label>
+          <textarea id="claim-comment" rows="3" placeholder="Уточнение для проверяющих (необязательно)"></textarea>
+        </div>
+        <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-aqua" id="submit-medal-btn">Отправить</button>
+          <span class="muted mono" id="medal-claim-status"></span>
+        </div>
+      </form>
+
+      <div class="logs-box" id="medal-logs-box" style="display:none;">
+        <div class="mono muted" style="font-size:12px;">Последние записи по медали</div>
+        <div id="medal-logs-list"></div>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { requireAuth, renderChrome } from "./js/guard.js";
-    import { sbRest, sbRpc, uploadBoardBlob, esc } from "./js/db.js";
-    import { formatRoleLabel } from "./js/config.js";
+    import { sbRest, esc } from "./js/db.js";
 
-    const BOARD_KEYS = ["youth", "teams", "islands"];
-    const BOARD_TITLES = { youth: "Остров Юности", teams: "Команды", islands: "Острова" };
-    const STATUS_LABELS = {
-      pending: "На проверке",
-      active: "Активно",
-      approved: "Выдано",
-      rejected: "Отклонено",
-      voided: "Аннулировано",
-      verified: "Проверено",
+    const user = requireAuth();
+    if (user) {
+      try { renderChrome("medals.html"); } catch (e) { console.error("renderChrome error:", e); }
+      Promise.resolve(initMedals(user)).catch((e) => {
+        console.error("initMedals error:", e);
+        const grid = document.getElementById("medals-grid");
+        if (grid) {
+          grid.innerHTML = `<div class="muted mono">Ошибка загрузки каталога: ${esc(e?.message || e)}</div>`;
+        }
+      });
+    }
+
+    const MEDALS_ASSETS_BASE = "./medals";
+    const SUMMARY_SLUG = "active_participation";
+    const SUMMARY_GOAL = 20;
+
+    const CATEGORY_LABELS = {
+      command: "Командная",
+      island: "Островная",
+      resource: "Добыча ресурсов",
+      requirements: "Требования",
+      squad_work: "Работа в отрядах",
+      merit: "Заслуги",
     };
-    const PROFILE_LOG_STORAGE_KEY = "morskoe_profile_review_logs_v1";
-    const BOARD_LOG_STORAGE_KEY = "morskoe_board_review_logs_v1";
 
-    const staffUser = requireAuth({ staffOnly: true });
-    if (staffUser) {
-      renderChrome("mod.html");
-      initMod(staffUser);
-    }
+    const CLAIM_LABELS = {
+      self: "Самоотпись",
+      request: "По запросу",
+      staff: "В модерке",
+    };
 
-    function formatStatus(status) {
-      const key = String(status || "").toLowerCase();
-      return STATUS_LABELS[key] || status || "—";
-    }
-
-    function showNotice(text, kind = "") {
-      const el = document.getElementById("mod-notice");
-      el.style.display = "block";
-      el.className = `notice-banner ${kind}`;
-      el.textContent = text;
-    }
-
-    function hideNotice() {
-      const el = document.getElementById("mod-notice");
-      el.style.display = "none";
-      el.textContent = "";
-    }
-
-    function catwarProfileUrl(catwarId) {
-      const cleanId = String(catwarId ?? "").replace(/\D+/g, "");
-      return cleanId ? `https://catwar.su/cat${cleanId}` : "";
-    }
-
-    function renderCatwarId(catwarId) {
-      const href = catwarProfileUrl(catwarId);
-      if (href) {
-        return `<a class="muted mono id-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">#${esc(catwarId)}</a>`;
-      }
-      return `<span class="muted mono">#${esc(catwarId || "—")}</span>`;
-    }
-
-    function canvasToDataUrl(canvas) {
-      if (!canvas || typeof canvas.toDataURL !== "function") return null;
-      try { return canvas.toDataURL("image/png"); } catch { return null; }
-    }
-
-    function triggerDownload(url, filename) {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-
-    function readLocalLogs(storageKey) {
-      try {
-        const raw = localStorage.getItem(storageKey);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function writeLocalLog(storageKey, entry) {
-      const list = readLocalLogs(storageKey);
-      list.unshift(entry);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(list.slice(0, 200)));
-      } catch {}
-    }
-
-    async function appendProfileReviewLog(entry) {
-      writeLocalLog(PROFILE_LOG_STORAGE_KEY, entry);
-      try {
-        await sbRest("profile_review_logs", { method: "POST", body: entry });
-      } catch {}
-    }
-
-    async function loadProfileReviewLogs() {
-      const localRows = readLocalLogs(PROFILE_LOG_STORAGE_KEY);
-      try {
-        const remoteRows = await sbRest("profile_review_logs?order=created_at.desc&limit=200");
-        if (!Array.isArray(remoteRows)) return localRows;
-        const seen = new Set(remoteRows.map((r) => `${r.profile_id}_${r.created_at}_${r.decision}`));
-        const merged = [...remoteRows];
-        for (const item of localRows) {
-          const key = `${item.profile_id}_${item.created_at}_${item.decision}`;
-          if (!seen.has(key)) merged.push(item);
-        }
-        return merged.sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
-      } catch {
-        return localRows;
-      }
-    }
-
-    function appendBoardReviewLog(entry) {
-      writeLocalLog(BOARD_LOG_STORAGE_KEY, entry);
-    }
-
-    async function initMod(moderator) {
-      document.getElementById("mod-role-label").textContent = formatRoleLabel(moderator.role).toUpperCase();
-      const reviewerLabel = `${moderator.nickname || "Персонал"} (#${moderator.catwar_id || ""})`;
-
-      let activeTab = "pearls";
-      let boardsSubtab = "builder";
-      let profilesView = "queue";
-      let boardRequestsCache = [];
-      let editingRequest = null;
-      let activeSuffix = "";
-
-      const listEl = document.getElementById("mod-list");
-      const editorPanel = document.getElementById("board-editor-panel");
-      const subtabsEl = document.getElementById("boards-subtabs");
-      const profilesSubtabsEl = document.getElementById("profiles-subtabs");
-
-      const loadShopStyles = async () => {
-        const items = await sbRest(
-          "shop_items?is_archived=eq.false&category=in.(board,board_style,board_decor,decor,frame)&order=sort_order.asc,title.asc"
-        ).catch(() => []);
-        const row = document.getElementById("be-styles-row");
-        const extra = (Array.isArray(items) ? items : []).map((it) => {
-          const suf = it.theme_suffix || it.suffix || "";
-          return `<button type="button" class="btn btn-ghost btn-sm be-style-btn" data-title="${esc(it.title)}" data-suffix="${esc(suf)}">${esc(it.title)}</button>`;
-        }).join("");
-        row.innerHTML = `<button type="button" class="btn btn-aqua btn-sm be-style-btn" data-title="Базовая доска" data-suffix="">Базовая доска</button>${extra}`;
-      };
-
-      const buildEditorControls = (sel = {}) => {
-        const cfg = window.StatusBoards?.config;
-        if (!cfg) return;
-        const youthSet = new Set(sel.youthSquads || []);
-        document.getElementById("be-youth-squads").innerHTML = cfg.youth.squads.map((s) =>
-          `<label><input type="checkbox" class="be-youth-cb" value="${esc(s.id)}" ${youthSet.has(s.id) ? "checked" : ""} /><span>${esc(s.label)}</span></label>`
-        ).join("");
-        document.getElementById("be-youth-bingo").checked = Boolean(sel.youthBingo);
-
-        const teamsInit = sel.teams || {};
-        document.getElementById("be-teams-list").innerHTML = cfg.teams.items.map((item) => {
-          const cur = String(teamsInit[item.id] || "NET").toUpperCase();
-          const opts = cfg.teams.ranks.map((r) => `<option value="${esc(r.id)}" ${cur === r.id ? "selected" : ""}>${esc(r.label)}</option>`).join("");
-          return `<div class="team-row"><span>${esc(item.label)}</span><select class="be-team-select" data-team="${esc(item.id)}">${opts}</select></div>`;
-        }).join("");
-
-        const islandsInit = sel.islands || {};
-        document.getElementById("be-islands-list").innerHTML = cfg.islands.items.map((item) =>
-          `<label><input type="checkbox" class="be-island-cb" value="${esc(item.id)}" ${islandsInit[item.id] ? "checked" : ""} /><span>${esc(item.label)}</span></label>`
-        ).join("");
-      };
-
-      const getEditorEnabled = () => [...document.querySelectorAll(".be-enable-cb:checked")].map((el) => el.dataset.board);
-
-      const syncEditorSections = () => {
-        const set = new Set(getEditorEnabled());
-        for (const k of BOARD_KEYS) {
-          const on = set.has(k);
-          document.getElementById(`be-box-${k}`)?.classList.toggle("is-disabled", !on);
-          document.getElementById(`be-card-${k}`)?.classList.toggle("is-off", !on);
-          if (!on) {
-            const wrap = document.getElementById(`be-wrap-${k}`);
-            const meta = document.getElementById(`be-size-${k}`);
-            if (wrap) wrap.innerHTML = "";
-            if (meta) meta.textContent = "Не выбрана";
-          }
-        }
-      };
-
-      const readEditorSelection = (enabled) => {
-        const set = new Set(enabled);
-        const teams = {};
-        if (set.has("teams")) {
-          document.querySelectorAll(".be-team-select").forEach((sel) => { teams[sel.dataset.team] = sel.value || "NET"; });
-        }
-        const islands = {};
-        if (set.has("islands")) {
-          document.querySelectorAll(".be-island-cb").forEach((cb) => { islands[cb.value] = cb.checked; });
-        }
-        return {
-          enabledBoards: enabled,
-          youthSquads: set.has("youth") ? [...document.querySelectorAll(".be-youth-cb:checked")].map((el) => el.value) : [],
-          youthBingo: set.has("youth") ? Boolean(document.getElementById("be-youth-bingo")?.checked) : false,
-          teams,
-          islands,
-        };
-      };
-
-      const refreshEditorPreview = async () => {
-        const enabled = getEditorEnabled();
-        syncEditorSections();
-        const statusBe = document.getElementById("be-status");
-        if (!window.StatusBoards?.renderAllBoards || !enabled.length) {
-          statusBe.textContent = enabled.length ? "" : "Отметь хотя бы одну доску.";
-          return;
-        }
-        const sel = readEditorSelection(enabled);
-        const built = await window.StatusBoards.renderAllBoards(sel, { themeSuffix: activeSuffix, includeBlob: false });
-        for (const k of enabled) {
-          const wrap = document.getElementById(`be-wrap-${k}`);
-          const meta = document.getElementById(`be-size-${k}`);
-          const item = built?.[k];
-          if (!wrap) continue;
-          if (!item || item.empty || !item.canvas) {
-            if (meta) meta.textContent = item?.missingBase ? "Нет базового PNG" : "";
-            continue;
-          }
-          if (meta) meta.textContent = `${item.width}×${item.height}`;
-          wrap.innerHTML = "";
-          wrap.appendChild(item.canvas);
-        }
-        statusBe.textContent = "Превью обновлено.";
-      };
-
-      const setBoardsSubtab = (subtab) => {
-        boardsSubtab = subtab;
-        document.querySelectorAll("#boards-subtabs .tab-btn").forEach((b) => {
-          b.classList.toggle("is-active", b.dataset.subtab === subtab);
-        });
-        renderCurrent();
-      };
-
-      const setProfilesView = (view) => {
-        profilesView = view;
-        document.querySelectorAll("#profiles-subtabs .tab-btn").forEach((b) => {
-          b.classList.toggle("is-active", b.dataset.profilesView === view);
-        });
-        renderCurrent();
-      };
-
-      const loadRequestIntoEditor = async (req) => {
-        editingRequest = req || null;
-        activeSuffix = req?.theme_suffix || "";
-        document.getElementById("be-save-request-btn").disabled = !req;
-        const sel = req?.selection || {};
-        const enabled = Array.isArray(req?.requested_boards) && req.requested_boards.length
-          ? req.requested_boards
-          : (Array.isArray(sel.enabledBoards) && sel.enabledBoards.length ? sel.enabledBoards : ["youth"]);
-        const enabledSet = new Set(enabled);
-        document.querySelectorAll(".be-enable-cb").forEach((cb) => {
-          cb.checked = enabledSet.has(cb.dataset.board);
-        });
-        buildEditorControls(sel);
-        document.getElementById("be-cwid").value = req?.catwar_id || "";
-        document.getElementById("be-theme").value = req?.theme_title || "Базовая доска";
-        document.getElementById("be-text").value = req?.request_text || "";
-        document.getElementById("be-target-label").textContent = req
-          ? `Запрос #${req.id} · ${req.nickname || "Игрок"} (#${req.catwar_id || "—"})`
-          : "Базовая доска, стили и украшения из магазина";
-        setBoardsSubtab("builder");
-        await refreshEditorPreview();
-      };
-
-      buildEditorControls({});
-      loadShopStyles();
-
-      document.getElementById("be-styles-row").addEventListener("click", (e) => {
-        const btn = e.target.closest(".be-style-btn");
-        if (!btn) return;
-        document.querySelectorAll(".be-style-btn").forEach((b) => {
-          b.classList.remove("btn-aqua");
-          b.classList.add("btn-ghost");
-        });
-        btn.classList.remove("btn-ghost");
-        btn.classList.add("btn-aqua");
-        activeSuffix = btn.dataset.suffix || "";
-        document.getElementById("be-theme").value = btn.dataset.title || "Базовая доска";
-        refreshEditorPreview();
-      });
-
-      editorPanel.addEventListener("change", refreshEditorPreview);
-      document.getElementById("be-clear-btn").addEventListener("click", () => loadRequestIntoEditor(null));
-      document.getElementById("be-copy-btn").addEventListener("click", async () => {
-        const statusBe = document.getElementById("be-status");
-        try {
-          await navigator.clipboard.writeText(document.getElementById("be-text").value);
-          statusBe.textContent = "Текст скопирован.";
-        } catch {
-          statusBe.textContent = "Не удалось скопировать.";
-        }
-      });
-
-      editorPanel.querySelectorAll(".be-download-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const k = btn.dataset.board;
-          const canvas = document.querySelector(`#be-wrap-${k} canvas`);
-          if (!canvas) return;
-          const cwid = document.getElementById("be-cwid").value.trim() || "board";
-          const dataUrl = canvasToDataUrl(canvas);
-          if (dataUrl) triggerDownload(dataUrl, `${cwid}_${k}.png`);
-        });
-      });
-
-      document.getElementById("be-save-request-btn").addEventListener("click", async () => {
-        if (!editingRequest) return;
-        const btn = document.getElementById("be-save-request-btn");
-        const statusBe = document.getElementById("be-status");
-        const enabled = getEditorEnabled();
-        if (!enabled.length) {
-          statusBe.textContent = "Выберите хотя бы одну доску.";
-          return;
-        }
-        btn.disabled = true;
-        statusBe.textContent = "Обновляем доски и запрос…";
-        try {
-          const selection = readEditorSelection(enabled);
-          const boardImages = { ...(editingRequest.board_images || {}) };
-          if (window.StatusBoards?.renderAllBoards) {
-            const built = await window.StatusBoards.renderAllBoards(selection, {
-              themeSuffix: activeSuffix,
-              includeBlob: true,
-            });
-            for (const k of enabled) {
-              const item = built?.[k];
-              const cwid = document.getElementById("be-cwid").value.trim() || editingRequest.catwar_id || "0";
-              const uploadedUrl = item?.blob ? await uploadBoardBlob(cwid, k, item.blob) : null;
-              if (uploadedUrl) boardImages[k] = uploadedUrl;
-              else {
-                const dataUrl = canvasToDataUrl(item?.canvas);
-                if (dataUrl) boardImages[k] = dataUrl;
-              }
-            }
-          }
-          const payload = {
-            theme_title: document.getElementById("be-theme").value.trim() || "Базовая доска",
-            theme_suffix: activeSuffix,
-            selection,
-            request_text: document.getElementById("be-text").value,
-            board_images: boardImages,
-          };
-          try {
-            await sbRest(`status_board_requests?id=eq.${encodeURIComponent(editingRequest.id)}`, {
-              method: "PATCH",
-              body: { ...payload, requested_boards: enabled },
-            });
-          } catch {
-            await sbRest(`status_board_requests?id=eq.${encodeURIComponent(editingRequest.id)}`, {
-              method: "PATCH",
-              body: payload,
-            });
-          }
-          statusBe.textContent = "Изменения сохранены в запросе.";
-          showNotice("Доски запроса обновлены.", "is-ok");
-        } catch (err) {
-          statusBe.textContent = `Ошибка: ${err.message}`;
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      const renderPearls = async () => {
-        const rows = await sbRest("pearl_submissions?order=created_at.desc&limit=200").catch(() => []);
-        const items = Array.isArray(rows) ? rows : [];
-        if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">Запросов на жемчуг нет.</div>`;
-          return;
-        }
-        listEl.innerHTML = items.map((r) => {
-          const isPending = r.status === "pending";
-          const canVoid = r.status === "pending" || r.status === "approved";
-          return `
-            <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
-              <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge badge-aqua">+${esc(r.claimed_pearls)} ◈</span> <span class="badge">${esc(formatStatus(r.status))}</span></div>
-                <div class="muted" style="font-size:13px;">Сфера: ${esc(r.sphere)}${r.comment ? ` · ${esc(r.comment)}` : ""}</div>
-                ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">Проверил: ${esc(r.reviewed_by)}${r.void_reason ? ` · ${esc(r.void_reason)}` : ""}</div>` : ""}
-              </div>
-              <div class="queue-actions">
-                ${isPending ? `<button type="button" class="btn btn-aqua btn-sm p-approve" data-id="${esc(r.id)}">Утвердить</button>` : ""}
-                ${isPending ? `<button type="button" class="btn btn-ghost btn-sm p-reject" data-id="${esc(r.id)}">Отклонить</button>` : ""}
-                ${canVoid ? `<button type="button" class="btn btn-ghost btn-sm p-void" data-id="${esc(r.id)}">Аннулировать</button>` : ""}
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        listEl.querySelectorAll(".p-approve").forEach((b) => b.addEventListener("click", async () => {
-          try {
-            await sbRpc("review_pearl_submission", { p_submission_id: b.dataset.id, p_decision: "approved", p_reviewer: reviewerLabel, p_reason: null });
-            showNotice("Отпись жемчуга утверждена.", "is-ok");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-        listEl.querySelectorAll(".p-reject").forEach((b) => b.addEventListener("click", async () => {
-          const reason = prompt("Причина отклонения (необязательно):") || "";
-          try {
-            await sbRpc("review_pearl_submission", { p_submission_id: b.dataset.id, p_decision: "rejected", p_reviewer: reviewerLabel, p_reason: reason });
-            showNotice("Запрос отклонён.", "is-warn");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-        listEl.querySelectorAll(".p-void").forEach((b) => b.addEventListener("click", async () => {
-          const reason = prompt("Причина аннулирования (останется в истории):") || "Откат модератором";
-          try {
-            await sbRpc("review_pearl_submission", { p_submission_id: b.dataset.id, p_decision: "voided", p_reviewer: reviewerLabel, p_reason: reason });
-            showNotice("Отпись аннулирована с компенсацией баланса.", "is-warn");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-      };
-
-      let medalsSubTab = "requests";
-      let staffCatalogCache = null;
-      let staffProfilesCache = null;
-
-      const ensureStaffAwardData = async () => {
-        if (!staffProfilesCache) {
-          const rows = await sbRest("profiles?select=id,nickname,catwar_id,role&order=nickname.asc&limit=500").catch(() => []);
-          staffProfilesCache = Array.isArray(rows) ? rows : [];
-        }
-        if (!staffCatalogCache) {
-          const rows = await sbRest("medals_catalog?select=slug,title,claim_type,sort_order&order=sort_order.asc,title.asc").catch(() => []);
-          staffCatalogCache = Array.isArray(rows) ? rows : [];
-        }
-        const pSel = document.getElementById("staff-player-select");
-        const mSel = document.getElementById("staff-medal-select");
-        if (pSel && !pSel.options.length) {
-          pSel.innerHTML = staffProfilesCache.map((p) => {
-            const label = [p.nickname || "Без имени", p.catwar_id ? `ID ${p.catwar_id}` : ""].filter(Boolean).join(" · ");
-            return `<option value="${esc(p.id)}">${esc(label)}</option>`;
-          }).join("");
-        }
-        if (mSel && !mSel.options.length) {
-          const staffMedals = staffCatalogCache.filter((m) => m.claim_type === "staff");
-          const list = staffMedals.length ? staffMedals : staffCatalogCache;
-          mSel.innerHTML = list.map((m) => `<option value="${esc(m.slug)}">${esc(m.title || m.slug)}</option>`).join("");
-        }
-      };
-
-      const bindMedalsSubtabs = () => {
-        const subEl = document.getElementById("medals-subtabs");
-        if (!subEl || subEl.dataset.bound) return;
-        subEl.dataset.bound = "1";
-        subEl.querySelectorAll(".tab-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            subEl.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("is-active"));
-            btn.classList.add("is-active");
-            medalsSubTab = btn.dataset.msub || "requests";
-            renderMedals();
-          });
-        });
-
-        const submitBtn = document.getElementById("staff-award-submit");
-        if (submitBtn) {
-          submitBtn.addEventListener("click", async () => {
-            const statusEl = document.getElementById("staff-award-status");
-            const playerId = document.getElementById("staff-player-select")?.value;
-            const medalKey = document.getElementById("staff-medal-select")?.value;
-            const pts = Number(document.getElementById("staff-points-input")?.value);
-            const comment = (document.getElementById("staff-comment-input")?.value || "").trim();
-            if (!playerId || !medalKey || !Number.isFinite(pts) || pts === 0) {
-              if (statusEl) statusEl.textContent = "Выберите игрока, медаль и ненулевые баллы.";
-              return;
-            }
-            submitBtn.disabled = true;
-            if (statusEl) statusEl.textContent = "Сохраняем…";
-            try {
-              const prof = (staffProfilesCache || []).find((x) => String(x.id) === String(playerId));
-              const staffName = moderator?.nickname || moderator?.id || "Персонал";
-              await sbRest("medal_activity_logs", {
-                method: "POST",
-                body: {
-                  profile_id: playerId,
-                  medal_key: medalKey,
-                  activity_type: "staff_award",
-                  cat_ids_raw: comment || `Ответственный: ${staffName}`,
-                  qty: Math.max(1, Math.abs(Math.round(pts))),
-                  points: pts,
-                  comment: comment || `Выдано ответственным (${staffName})`,
-                  status: "active",
-                  review_state: "verified",
-                },
-              });
-              if (statusEl) statusEl.textContent = `Начислено ${pts > 0 ? "+" : ""}${pts} б. (${prof?.nickname || playerId}).`;
-              document.getElementById("staff-points-input").value = "";
-              document.getElementById("staff-comment-input").value = "";
-              await renderMedals();
-            } catch (err) {
-              if (statusEl) statusEl.textContent = err.message || String(err);
-            } finally {
-              submitBtn.disabled = false;
-            }
-          });
-        }
-      };
-
-      const renderMedals = async () => {
-        bindMedalsSubtabs();
-        const subEl = document.getElementById("medals-subtabs");
-        if (subEl) subEl.style.display = "flex";
-        const panelEl = document.getElementById("staff-award-panel");
-        if (panelEl) {
-          panelEl.style.display = medalsSubTab === "reports" ? "block" : "none";
-          if (medalsSubTab === "reports") await ensureStaffAwardData();
-        }
-
-        if (medalsSubTab === "requests") {
-          const reqs = await sbRest("medal_requests?order=created_at.desc&limit=200").catch(() => []);
-          const items = Array.isArray(reqs) ? reqs : [];
-          if (!items.length) {
-            listEl.innerHTML = `<div class="muted mono">Запросов на медали нет.</div>`;
-            return;
-          }
-          listEl.innerHTML = items.map((r) => {
-            const who = [r.nickname, r.catwar_id ? `ID ${r.catwar_id}` : ""].filter(Boolean).join(" · ") || r.profile_id || "—";
-            const status = r.status || "pending";
-            const dateStr = r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : "";
-            return `
-              <article class="queue-item ${status === "rejected" ? "is-voided" : ""}">
-                <div class="queue-meta">
-                  <div><strong>${esc(r.medal_title || r.medal_slug)}</strong> · <span class="badge">${esc(formatStatus(status))}</span> <span class="badge badge-aqua">${esc(r.qty || 1)} шт.</span></div>
-                  <div class="muted" style="font-size:13px;">Игрок: ${esc(who)}${dateStr ? ` · ${esc(dateStr)}` : ""}</div>
-                  ${r.proof ? `<div style="font-size:13px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(r.proof)}</div>` : ""}
-                  ${r.comment ? `<div class="muted" style="font-size:12px;margin-top:2px;overflow-wrap:anywhere;">Комментарий: ${esc(r.comment)}</div>` : ""}
-                </div>
-                <div class="queue-actions">
-                  ${status === "pending" ? `
-                    <button type="button" class="btn btn-aqua btn-sm req-approve" data-id="${esc(r.id)}">Одобрить</button>
-                    <button type="button" class="btn btn-ghost btn-sm req-reject" data-id="${esc(r.id)}">Отклонить</button>
-                  ` : ""}
-                </div>
-              </article>
-            `;
-          }).join("");
-
-          listEl.querySelectorAll(".req-approve").forEach((b) => b.addEventListener("click", async () => {
-            try {
-              await sbRest(`medal_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, {
-                method: "PATCH",
-                body: { status: "approved", reviewed_by: moderator.id, reviewed_at: new Date().toISOString() },
-              });
-              showNotice("Запрос одобрен.", "is-ok");
-              renderMedals();
-            } catch (err) { showNotice(err.message, "is-bad"); }
-          }));
-          listEl.querySelectorAll(".req-reject").forEach((b) => b.addEventListener("click", async () => {
-            const reason = prompt("Причина отклонения (необязательно):") || "";
-            try {
-              await sbRest(`medal_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, {
-                method: "PATCH",
-                body: { status: "rejected", review_comment: reason, reviewed_by: moderator.id, reviewed_at: new Date().toISOString() },
-              });
-              showNotice("Запрос отклонён.", "is-warn");
-              renderMedals();
-            } catch (err) { showNotice(err.message, "is-bad"); }
-          }));
-          return;
-        }
-
-        const rows = await sbRest("medal_activity_logs?order=created_at.desc&limit=200").catch(() => []);
-        const allItems = Array.isArray(rows) ? rows : [];
-        const items = medalsSubTab === "reports"
-          ? allItems.filter((r) => ["self_report", "staff_award"].includes(r.activity_type || "self_report"))
-          : allItems;
-
-        if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">${medalsSubTab === "reports" ? "Отписей нет." : "Записей по медалям нет."}</div>`;
-          return;
-        }
-        listEl.innerHTML = items.map((r) => {
-          const idsText = Array.isArray(r.cat_ids_clean) && r.cat_ids_clean.length ? r.cat_ids_clean.join(", ") : (r.cat_ids_raw || "—");
-          const dateStr = r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : "";
-          return `
-            <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
-              <div class="queue-meta">
-                <div><strong>${esc(r.medal_key)}</strong> · <span class="badge">${esc(formatStatus(r.status))}</span> <span class="badge badge-aqua">${esc(r.points ?? r.qty)} очк.</span></div>
-                <div class="muted" style="font-size:13px;overflow-wrap:anywhere;">Тип: ${esc(r.activity_type)}${r.location ? ` · Локация: ${esc(r.location)}` : ""} · Детали: ${esc(idsText)}${dateStr ? ` · ${esc(dateStr)}` : ""}</div>
-                ${r.comment ? `<div class="muted" style="font-size:12px;margin-top:2px;overflow-wrap:anywhere;">Комментарий: ${esc(r.comment)}</div>` : ""}
-                ${r.voided_by ? `<div class="muted mono" style="font-size:11px;">Аннулировал: ${esc(r.voided_by)} (${esc(r.void_reason || "")})</div>` : ""}
-              </div>
-              <div class="queue-actions">
-                ${r.review_state !== "verified" && r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-verify" data-id="${esc(r.id)}">Подтвердить</button>` : ""}
-                ${r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-void" data-id="${esc(r.id)}">Аннулировать</button>` : ""}
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        listEl.querySelectorAll(".m-verify").forEach((b) => b.addEventListener("click", async () => {
-          try {
-            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { review_state: "verified" } });
-            showNotice("Запись отмечена проверенной.", "is-ok");
-            renderMedals();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-        listEl.querySelectorAll(".m-void").forEach((b) => b.addEventListener("click", async () => {
-          const reason = prompt("Причина аннулирования записи (строго):") || "";
-          if (!reason.trim()) return;
-          try {
-            await sbRest("rpc/void_medal_activity_log", { method: "POST", body: { p_log_id: b.dataset.id, p_reason: reason.trim() } });
-            showNotice("Запись аннулирована.", "is-warn");
-            renderMedals();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-      };
-
-      const renderProfiles = async () => {
-        if (profilesView === "log") {
-          return renderProfilesLog();
-        }
-
-        let rows = [];
-        try {
-          const res = await sbRest(
-            "profiles?profile_review_status=eq.pending&select=id,catwar_id,nickname,pending_nickname,quote,pending_quote,avatar_url,pending_avatar_url,profile_review_status&limit=200"
-          );
-          rows = Array.isArray(res) ? res : [];
-        } catch (err) {
-          showNotice(`Ошибка загрузки профилей: ${err.message}`, "is-bad");
-          listEl.innerHTML = `<div class="muted mono">Не удалось загрузить запросы профилей.</div>`;
-          return;
-        }
-
-        if (!rows.length) {
-          listEl.innerHTML = `<div class="muted mono">Заявок на смену профиля нет.</div>`;
-          return;
-        }
-
-        listEl.innerHTML = rows.map((r) => `
-          <article class="queue-item">
-            <div class="queue-meta">
-              <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)}</div>
-              ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
-              ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
-              ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новая аватарка" /></div></div>` : ""}
-            </div>
-            <div class="queue-actions">
-              <button type="button" class="btn btn-aqua btn-sm pr-approve" data-id="${esc(r.id)}" data-catwar="${esc(r.catwar_id || "")}" data-orig-nick="${esc(r.nickname || "")}" data-nick="${esc(r.pending_nickname || r.nickname)}" data-quote="${esc(r.pending_quote || r.quote || "")}" data-pending-nick="${esc(r.pending_nickname || "")}" data-pending-quote="${esc(r.pending_quote || "")}" data-avatar="${esc(r.pending_avatar_url || r.avatar_url || "")}" data-pending-avatar="${esc(r.pending_avatar_url || "")}">Одобрить</button>
-              <button type="button" class="btn btn-ghost btn-sm pr-reject" data-id="${esc(r.id)}" data-catwar="${esc(r.catwar_id || "")}" data-orig-nick="${esc(r.nickname || "")}" data-pending-nick="${esc(r.pending_nickname || "")}" data-pending-quote="${esc(r.pending_quote || "")}" data-pending-avatar="${esc(r.pending_avatar_url || "")}">Отклонить</button>
-            </div>
-          </article>
-        `).join("");
-
-        listEl.querySelectorAll(".pr-approve").forEach((b) => b.addEventListener("click", async () => {
-          await sbRest(`profiles?id=eq.${encodeURIComponent(b.dataset.id)}`, {
-            method: "PATCH",
-            body: {
-              nickname: b.dataset.nick,
-              quote: b.dataset.quote,
-              avatar_url: b.dataset.avatar || null,
-              pending_nickname: null,
-              pending_quote: null,
-              pending_avatar_url: null,
-              profile_review_status: "approved",
-            },
-          });
-          await appendProfileReviewLog({
-            profile_id: b.dataset.id,
-            catwar_id: b.dataset.catwar || null,
-            nickname: b.dataset.origNick || b.dataset.nick,
-            decision: "approved",
-            reviewed_by: reviewerLabel,
-            pending_nickname: b.dataset.pendingNick || null,
-            pending_quote: b.dataset.pendingQuote || null,
-            pending_avatar_url: b.dataset.pendingAvatar || null,
-            created_at: new Date().toISOString(),
-          });
-          showNotice("Изменения профиля применены и записаны в лог.", "is-ok");
-          renderCurrent();
-        }));
-
-        listEl.querySelectorAll(".pr-reject").forEach((b) => b.addEventListener("click", async () => {
-          await sbRest(`profiles?id=eq.${encodeURIComponent(b.dataset.id)}`, {
-            method: "PATCH",
-            body: {
-              pending_nickname: null,
-              pending_quote: null,
-              pending_avatar_url: null,
-              profile_review_status: "rejected",
-            },
-          });
-          await appendProfileReviewLog({
-            profile_id: b.dataset.id,
-            catwar_id: b.dataset.catwar || null,
-            nickname: b.dataset.origNick || "Участник",
-            decision: "rejected",
-            reviewed_by: reviewerLabel,
-            pending_nickname: b.dataset.pendingNick || null,
-            pending_quote: b.dataset.pendingQuote || null,
-            pending_avatar_url: b.dataset.pendingAvatar || null,
-            created_at: new Date().toISOString(),
-          });
-          showNotice("Заявка отклонена и записана в лог.", "is-warn");
-          renderCurrent();
-        }));
-      };
-
-      const renderCurrent = async () => {
-        hideNotice();
-        const isBoards = activeTab === "boards";
-        const isProfiles = activeTab === "profiles";
-        subtabsEl.style.display = isBoards ? "flex" : "none";
-        profilesSubtabsEl.style.display = isProfiles ? "flex" : "none";
-        editorPanel.style.display = isBoards && boardsSubtab === "builder" ? "" : "none";
-        listEl.style.display = isBoards && boardsSubtab === "builder" ? "none" : "grid";
-
-        if (activeTab === "pearls") {
-          listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-          return renderPearls();
-        }
-        if (activeTab === "medals") {
-          listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-          return renderMedals();
-        }
-        if (isBoards) {
-          if (boardsSubtab === "builder") {
-            return refreshEditorPreview();
-          }
-          listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-          return renderBoardsList(boardsSubtab);
-        }
-        listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-        return renderProfiles();
-      };
-
-      document.querySelectorAll("#mod-tabs .tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll("#mod-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
-          btn.classList.add("is-active");
-          activeTab = btn.dataset.tab;
-          renderCurrent();
-        });
-      });
-
-      document.querySelectorAll("#boards-subtabs .tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => setBoardsSubtab(btn.dataset.subtab));
-      });
-
-      document.querySelectorAll("#profiles-subtabs .tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => setProfilesView(btn.dataset.profilesView));
-      });
-
-      renderCurrent();
-    }
-  </script>
-</body>
-</html>
+const FULL_CATALOG = [{"slug": "za_aktivnoe_uchastie_v_zhizni_plemeni", "title": "За активное участие в жизни племени", "category": "requirements", "category_raw": "Самоотпись", "claim_type": "self", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 20, "min_role": "Молодой воин", "medal_ids": "3256", "icon_id": "3256", "description": "Набрать 20 баллов по сумме медалей (детские медали не засчитываются; от должности «Молодой воин»).", "scoring_items": ["Активность: Командная/островная медаль за активность III ст. — 1", "Активность: Командная/островная медаль за активность II ст. — 2", "Активность: Командная/островная медаль за активность I ст. — 3", "Ресурсы: Медаль за добычу ресурсов III ст. — 1", "Ресурсы: Медаль за добычу ресурсов II ст. — 2", "Ресурсы: Медаль за добычу ресурсов I ст. — 3", "Выполнение требований: Нестепенная медаль за выполнение требований — 1", "Выполнение требований: Степенная медаль за выполнение требований III ст. — 1", "Выполнение требований: Степенная медаль за выполнение требований II ст. — 2", "Выполнение требований: Степенная медаль за выполнение требований I ст. — 3", "Другое: Медаль за заслуги перед племенем — 3"], "checklist": ["Набрать 20 баллов по сумме медалей", "Активность: Командная/островная медаль за активность III ст. — 1", "Активность: Командная/островная медаль за активность II ст. — 2", "Активность: Командная/островная медаль за активность I ст. — 3", "Ресурсы: Медаль за добычу ресурсов III ст. — 1", "Ресурсы: Медаль за добычу ресурсов II ст. — 2", "Ресурсы: Медаль за добычу ресурсов I ст. — 3", "Выполнение требований: Нестепенная медаль за выполнение требований — 1", "Выполнение требований: Степенная медаль за выполнение требований III ст. — 1", "Выполнение требований: Степенная медаль за выполнение требований II ст. — 2", "Выполнение требований: Степенная медаль за выполнение требований I ст. — 3", "Другое: Медаль за заслуги перед племенем — 3"], "sort_order": 1}, {"slug": "aktivistu_komandy_issledovateley", "title": "Активисту команды исследователей", "category": "command", "category_raw": "Степенные — Командные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 180, "II": 120, "III": 60}, "goal": 180, "min_role": "Ученик", "medal_ids": "3259, 3258, 3257", "icon_id": "3259", "description": "I ст. — 180, II ст. — 120, III ст. — 60 баллов", "scoring_items": ["Сбор комка — 0,5", "Сбор гнезда — 1", "Караул (30 минут) — 1,5", "Утиный поход (2 захода) — 2–3", "Участие в паутиннике — 2", "Сбор паутинника — 1", "Урок — 3", "Обход — 3", "Рейд за кроликами — 5", "Новая карта — 5", "Участие в нейтральном патруле — 2", "Сбор нейтрального патруля — 1"], "checklist": ["I ст. — 180, II ст. — 120, III ст. — 60 баллов", "Сбор комка — 0,5", "Сбор гнезда — 1", "Караул (30 минут) — 1,5", "Утиный поход (2 захода) — 2–3", "Участие в паутиннике — 2", "Сбор паутинника — 1", "Урок — 3", "Обход — 3", "Рейд за кроликами — 5", "Новая карта — 5", "Участие в нейтральном патруле — 2", "Сбор нейтрального патруля — 1"], "sort_order": 2}, {"slug": "aktivistu_komandy_sobirateley", "title": "Активисту команды собирателей", "category": "command", "category_raw": "Степенные — Командные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 240, "II": 160, "III": 80}, "goal": 240, "min_role": "Ученик", "medal_ids": "3265, 3264, 3263", "icon_id": "3265", "description": "I ст. — 240, II ст. — 160, III ст. — 80 баллов", "scoring_items": ["Травник — 1", "Мховник — 1", "Веточник — 1", "Охота — 2", "Мышник — 2", "Урок — 3", "Рейд на бананы — 5", "Охотничьи состязания — 10"], "checklist": ["I ст. — 240, II ст. — 160, III ст. — 80 баллов", "Травник — 1", "Мховник — 1", "Веточник — 1", "Охота — 2", "Мышник — 2", "Урок — 3", "Рейд на бананы — 5", "Охотничьи состязания — 10"], "sort_order": 3}, {"slug": "aktivistu_komandy_strazhey", "title": "Активисту команды стражей", "category": "command", "category_raw": "Степенные — Командные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 120, "II": 80, "III": 40}, "goal": 120, "min_role": "Ученик", "medal_ids": "3268, 3267, 3266", "icon_id": "3268", "description": "I ст. — 120, II ст. — 80, III ст. — 40 баллов", "scoring_items": ["Рейд на ястреба — 10", "Организация и участие в тренировке ЧС — 5", "Урок — 3", "Сбор секторов — 2", "Ведение догонялок — 2", "Участие в догонялках — 1", "Участие в секторах — 1", "Помощь в уроке — 1", "Помощник на ИС — 1"], "checklist": ["I ст. — 120, II ст. — 80, III ст. — 40 баллов", "Рейд на ястреба — 10", "Организация и участие в тренировке ЧС — 5", "Урок — 3", "Сбор секторов — 2", "Ведение догонялок — 2", "Участие в догонялках — 1", "Участие в секторах — 1", "Помощь в уроке — 1", "Помощник на ИС — 1"], "sort_order": 4}, {"slug": "aktivistu_komandy_nadezhd", "title": "Активисту команды надежд", "category": "command", "category_raw": "Степенные — Командные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 90, "II": 60, "III": 30}, "goal": 90, "min_role": "Молодой воин", "medal_ids": "3271, 3270, 3269", "icon_id": "3271", "description": "I ст. — 90, II ст. — 60, III ст. — 30 баллов", "scoring_items": ["Проведение урока — 2", "Проведение вечера легенд — 2", "Проведение лекции — 3", "Опрос 1 родителя или котёнка — 0,5", "Участие в походе к Беатрис в роли ведущего — 2", "Участие в походе к Беатрис в роли сопровождающего — 1", "Прослушивание легенды (молодой воин+) — 1", "Прослушивание лекции (молодой воин+) — 1", "Прослушивание урока (молодой воин+) — 1", "Написанная и одобренная сказка/легенда — 5", "Принятие испытания у котёнка — 2"], "checklist": ["I ст. — 90, II ст. — 60, III ст. — 30 баллов", "Проведение урока — 2", "Проведение вечера легенд — 2", "Проведение лекции — 3", "Опрос 1 родителя или котёнка — 0,5", "Участие в походе к Беатрис в роли ведущего — 2", "Участие в походе к Беатрис в роли сопровождающего — 1", "Прослушивание легенды (молодой воин+) — 1", "Прослушивание лекции (молодой воин+) — 1", "Прослушивание урока (молодой воин+) — 1", "Написанная и одобренная сказка/легенда — 5", "Принятие испытания у котёнка — 2"], "sort_order": 5}, {"slug": "aktivistu_boevogo_ostrova", "title": "Активисту Боевого острова", "category": "island", "category_raw": "Степенные — Островные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 60, "II": 40, "III": 20}, "goal": 60, "min_role": "Котёнок", "medal_ids": "3882, 3881, 3880", "icon_id": "3882", "description": "I ст. — 60, II ст. — 40, III ст. — 20 баллов (засчитываются с 6 лун)", "scoring_items": ["1 час участия в активном бое/тренировке — 11 час ведения активного боя — 2", "Проведение турнира — 3", "Участие в турнире — 2"], "checklist": ["I ст. — 60, II ст. — 40, III ст. — 20 баллов (засчитываются с 6 лун)", "1 час участия в активном бое/тренировке — 11 час ведения активного боя — 2", "Проведение турнира — 3", "Участие в турнире — 2"], "sort_order": 6}, {"slug": "treneru_yunykh_kogtey", "title": "Тренеру Юных Когтей", "category": "island", "category_raw": "Степенные — Островные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 15, "II": 10, "III": 5}, "goal": 15, "min_role": "Молодой воин", "medal_ids": "3885, 3884, 3883", "icon_id": "3885", "description": "I ст. — 15, II ст. — 10, III ст. — 5 баллов (только внутри боевого острова)", "scoring_items": ["1 час ведения тренировки для юных когтей — 1", "Рекомендация — 0,5"], "checklist": ["I ст. — 15, II ст. — 10, III ст. — 5 баллов (только внутри боевого острова)", "1 час ведения тренировки для юных когтей — 1", "Рекомендация — 0,5"], "sort_order": 7}, {"slug": "treneru_shkurodyorov", "title": "Тренеру Шкуродёров", "category": "island", "category_raw": "Степенные — Островные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 15, "II": 10, "III": 5}, "goal": 15, "min_role": "Молодой воин", "medal_ids": "3888, 3887, 3886", "icon_id": "3888", "description": "I ст. — 15, II ст. — 10, III ст. — 5 баллов (только внутри боевого острова)", "scoring_items": ["1 час ведения тренировки для шкуродёров — 1", "Рекомендация — 0,5"], "checklist": ["I ст. — 15, II ст. — 10, III ст. — 5 баллов (только внутри боевого острова)", "1 час ведения тренировки для шкуродёров — 1", "Рекомендация — 0,5"], "sort_order": 8}, {"slug": "treneru_iskusnykh_khishchnikov", "title": "Тренеру Искусных Хищников", "category": "island", "category_raw": "Степенные — Островные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 15, "II": 10, "III": 5}, "goal": 15, "min_role": "Молодой воин", "medal_ids": "1014, 1012, 1011", "icon_id": "1014", "description": "I ст. — 15, II ст. — 10, III ст. — 5 баллов (только внутри боевого острова)", "scoring_items": ["1 час ведения тренировки для искусных хищников — 2"], "checklist": ["I ст. — 15, II ст. — 10, III ст. — 5 баллов (только внутри боевого острова)", "1 час ведения тренировки для искусных хищников — 2"], "sort_order": 9}, {"slug": "aktivistu_ostrova_veselya", "title": "Активисту острова веселья", "category": "island", "category_raw": "Степенные — Островные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 90, "II": 60, "III": 30}, "goal": 90, "min_role": "Молодой воин", "medal_ids": "3274, 3273, 3272", "icon_id": "3274", "description": "I ст. — 90, II ст. — 60, III ст. — 30 баллов", "scoring_items": ["Поздравление соплеменника — 3", "Разработка мероприятия — 2–8", "Участие в мероприятии в качестве актёра — 3", "Проведение игры для племени — 4–7", "Создание и редактирование ивентовых блогов — 3–7", "Написание диалогов для ивентовых ботов или актёров — 5–10"], "checklist": ["I ст. — 90, II ст. — 60, III ст. — 30 баллов", "Поздравление соплеменника — 3", "Разработка мероприятия — 2–8", "Участие в мероприятии в качестве актёра — 3", "Проведение игры для племени — 4–7", "Создание и редактирование ивентовых блогов — 3–7", "Написание диалогов для ивентовых ботов или актёров — 5–10"], "sort_order": 10}, {"slug": "aktivistu_ostrova_yunosti", "title": "Активисту острова юности", "category": "island", "category_raw": "Степенные — Островные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 90, "II": 60, "III": 30}, "goal": 90, "min_role": "Молодой воин", "medal_ids": "3277, 3276, 3275", "icon_id": "3277", "description": "I ст. — 90, II ст. — 60, III ст. — 30 баллов", "scoring_items": ["Проведение часа игры — 2", "Еженедельные задания — 1", "Разработка мероприятия — 7"], "checklist": ["I ст. — 90, II ст. — 60, III ст. — 30 баллов", "Проведение часа игры — 2", "Еженедельные задания — 1", "Разработка мероприятия — 7"], "sort_order": 11}, {"slug": "aktivistu_ostrova_poryadka", "title": "Активисту острова порядка", "category": "island", "category_raw": "Степенные — Островные", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 120, "II": 80, "III": 40}, "goal": 120, "min_role": "Котёнок", "medal_ids": "3280, 3279, 3278", "icon_id": "3280", "description": "I ст. — 120, II ст. — 80, III ст. — 40 баллов", "scoring_items": ["Надбавка за сбор охран — 0,5 (не начисляется при интервале 30–60 мин включительно)", "Надбавка за каждый перенесённый ресурс с общих клеток северного побережья — 0,5", "Чистка кучи с дичью — 1", "Пассивная охрана (30 минут) — 1", "Чистка северного побережья — 1", "Активная охрана (30 минут) — 2"], "checklist": ["I ст. — 120, II ст. — 80, III ст. — 40 баллов", "Надбавка за сбор охран — 0,5 (не начисляется при интервале 30–60 мин включительно)", "Надбавка за каждый перенесённый ресурс с общих клеток северного побережья — 0,5", "Чистка кучи с дичью — 1", "Пассивная охрана (30 минут) — 1", "Чистка северного побережья — 1", "Активная охрана (30 минут) — 2"], "sort_order": 12}, {"slug": "aktivistu_ostrova_pamyati", "title": "Активисту острова памяти", "category": "island", "category_raw": "Степенные — Островные", "claim_type": "request", "special_mode": "", "is_stepped": true, "thresholds": {"I": 20, "II": 10, "III": 5}, "goal": 20, "min_role": "Ученик", "medal_ids": "3283, 3282, 3281", "icon_id": "3283", "description": "I ст. — 20, II ст. — 10, III ст. — 5 баллов", "scoring_items": ["1 отпись — 1"], "checklist": ["I ст. — 20, II ст. — 10, III ст. — 5 баллов", "1 отпись — 1"], "sort_order": 13}, {"slug": "dobytchiku_trav", "title": "Добытчику трав", "category": "resource", "category_raw": "Степенные — За добычу ресурсов", "claim_type": "self", "special_mode": "", "is_stepped": true, "thresholds": {"I": 160, "II": 100, "III": 40}, "goal": 160, "min_role": "Котёнок", "medal_ids": "3295, 3294, 3293", "icon_id": "3295", "description": "I ст. — 160, II ст. — 100, III ст. — 40 целительских ресурсов", "scoring_items": ["Травы с расщелины — 1", "Травы со дна — 1", "Травы с нейтральных земель — 1", "Мыши с мышника — 1", "Ресурсы на общих клетках Северного побережья — 0,5", "Целительские смеси — по составляющим"], "checklist": ["I ст. — 160, II ст. — 100, III ст. — 40 целительских ресурсов", "Травы с расщелины — 1", "Травы со дна — 1", "Травы с нейтральных земель — 1", "Мыши с мышника — 1", "Ресурсы на общих клетках Северного побережья — 0,5", "Целительские смеси — по составляющим"], "sort_order": 14}, {"slug": "dobytchiku_korallov", "title": "Добытчику кораллов", "category": "resource", "category_raw": "Степенные — За добычу ресурсов", "claim_type": "self", "special_mode": "", "is_stepped": true, "thresholds": {"I": 45, "II": 30, "III": 15}, "goal": 45, "min_role": "Котёнок", "medal_ids": "3287, 3288, 3289", "icon_id": "3287", "description": "I ст. — 45, II ст. — 30, III ст. — 15 ресурсов на плавательные умения", "scoring_items": ["Ракушки в Туманной долине — 2", "Ракушки на Озёрной территории — 2"], "checklist": ["I ст. — 45, II ст. — 30, III ст. — 15 ресурсов на плавательные умения", "Ракушки в Туманной долине — 2", "Ракушки на Озёрной территории — 2"], "sort_order": 15}, {"slug": "istrebitelyu_paukov", "title": "Истребителю пауков", "category": "resource", "category_raw": "Степенные — За добычу ресурсов", "claim_type": "self", "special_mode": "", "is_stepped": true, "thresholds": {"I": 25, "II": 15, "III": 7}, "goal": 25, "min_role": "Котёнок", "medal_ids": "3286, 3285, 3284", "icon_id": "3286", "description": "I ст. — 25, II ст. — 15, III ст. — 7 паутины", "scoring_items": [], "checklist": ["I ст. — 25, II ст. — 15, III ст. — 7 паутины"], "sort_order": 16}, {"slug": "dobytchiku_perev", "title": "Добытчику перьев", "category": "resource", "category_raw": "Степенные — За добычу ресурсов", "claim_type": "self", "special_mode": "", "is_stepped": true, "thresholds": {"I": 30, "II": 20, "III": 10}, "goal": 30, "min_role": "Котёнок", "medal_ids": "3292, 3291, 3290", "icon_id": "3292", "description": "I ст. — 30, II ст. — 20, III ст. — 10 перьев (не более 7 с рейда на ястреба)", "scoring_items": [], "checklist": ["I ст. — 30, II ст. — 20, III ст. — 10 перьев (не более 7 с рейда на ястреба)"], "sort_order": 17}, {"slug": "dobytchiku_redkostey", "title": "Добытчику редкостей", "category": "resource", "category_raw": "Степенные — За добычу ресурсов", "claim_type": "self", "special_mode": "", "is_stepped": true, "thresholds": {"I": 15, "II": 8, "III": 3}, "goal": 15, "min_role": "Котёнок", "medal_ids": "3298, 3297, 3296", "icon_id": "3298", "description": "I ст. — 15, II ст. — 8, III ст. — 3 балла (ценности)", "scoring_items": ["Уникальные предметы 4 балла — 15", "Уникальные предметы 3 балла — 10", "Уникальные предметы 2 балла — 8", "Уникальные предметы 1 балла — 5", "Каракал — 7", "Норка — 7", "Бурундучонок — 6", "Баффы на навыки — 5", "Баффы для ныряния и расщелины — 4", "Баффы на активность — 3", "Прочие баффы — 2", "Временные предметы на навыки (БУ, ПУ, зоркость) — 1", "Временные предметы на прочие навыки, активность, параметры, луны, тёмные баллы — 0,5", "Красивые ракушки — 2", "Переплетение ветвей и перьев — 2", "Переплетение морских водорослей — 2", "Горстка васильковых ракушек — 4", "Красивые большие ракушки — 4"], "checklist": ["I ст. — 15, II ст. — 8, III ст. — 3 балла (ценности)", "Уникальные предметы 4 балла — 15", "Уникальные предметы 3 балла — 10", "Уникальные предметы 2 балла — 8", "Уникальные предметы 1 балла — 5", "Каракал — 7", "Норка — 7", "Бурундучонок — 6", "Баффы на навыки — 5", "Баффы для ныряния и расщелины — 4", "Баффы на активность — 3", "Прочие баффы — 2", "Временные предметы на навыки (БУ, ПУ, зоркость) — 1", "Временные предметы на прочие навыки, активность, параметры, луны, тёмные баллы — 0,5", "Красивые ракушки — 2", "Переплетение ветвей и перьев — 2", "Переплетение морских водорослей — 2", "Горстка васильковых ракушек — 4", "Красивые большие ракушки — 4"], "sort_order": 18}, {"slug": "istrebitelyu_zhivotnykh", "title": "Истребителю животных", "category": "resource", "category_raw": "Степенные — За добычу ресурсов", "claim_type": "self", "special_mode": "", "is_stepped": true, "thresholds": {"I": 400, "II": 250, "III": 100}, "goal": 400, "min_role": "Ученик", "medal_ids": "3301, 3300, 3299", "icon_id": "3301", "description": "I ст. — 400, II ст. — 250, III ст. — 100 дичи", "scoring_items": ["Безопасная или умерщвлённая добыча — 1", "Добыча на общей клетке Северного побережья — 0,5", "Фруктовые смеси — 3", "Полная смесь — 9"], "checklist": ["I ст. — 400, II ст. — 250, III ст. — 100 дичи", "Безопасная или умерщвлённая добыча — 1", "Добыча на общей клетке Северного побережья — 0,5", "Фруктовые смеси — 3", "Полная смесь — 9"], "sort_order": 19}, {"slug": "chistilshchiku", "title": "Чистильщику", "category": "requirements", "category_raw": "Степенные — За выполнение требований", "claim_type": "self", "special_mode": "clean_location", "is_stepped": true, "thresholds": {"I": 450, "II": 300, "III": 150}, "goal": 450, "min_role": "Котёнок", "medal_ids": "3304, 3303, 3302", "icon_id": "3304", "description": "I ст. — 450, II ст. — 300, III ст. — 150 оффнутых в палатки", "scoring_items": [], "checklist": ["I ст. — 450, II ст. — 300, III ст. — 150 оффнутых в палатки"], "sort_order": 20}, {"slug": "luchshemu_boytsu", "title": "Лучшему бойцу", "category": "requirements", "category_raw": "Степенные — За выполнение требований", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 9, "II": 6, "III": 3}, "goal": 9, "min_role": "Ученик", "medal_ids": "3307, 3306, 3305", "icon_id": "3307", "description": "I ст. — 9, II ст. — 6, III ст. — 3 балла", "scoring_items": ["1 место в межплеменном турнире — 52 место в межплеменном турнире — 41 место в категории 8–9 БУ — 43 место в межплеменном турнире — 32 место в категории 8–9 БУ — 31 место в категории 1–5 БУ — 21 место в категории 6–7 БУ — 23 место в категории 8–9 БУ — 2", "Участие в межплеменном турнире — 1"], "checklist": ["I ст. — 9, II ст. — 6, III ст. — 3 балла", "1 место в межплеменном турнире — 52 место в межплеменном турнире — 41 место в категории 8–9 БУ — 43 место в межплеменном турнире — 32 место в категории 8–9 БУ — 31 место в категории 1–5 БУ — 21 место в категории 6–7 БУ — 23 место в категории 8–9 БУ — 2", "Участие в межплеменном турнире — 1"], "sort_order": 21}, {"slug": "issledovatelyu_glubin", "title": "Исследователю глубин", "category": "requirements", "category_raw": "Степенные — За выполнение требований", "claim_type": "staff", "special_mode": "", "is_stepped": true, "thresholds": {"I": 70, "II": 40, "III": 20}, "goal": 70, "min_role": "Ученик", "medal_ids": "3262, 3261, 3260", "icon_id": "3262", "description": "I ст. — 70, II ст. — 40, III ст. — 20 баллов", "scoring_items": ["Посещение обхода Дальних Вод — 3", "Заход в утином походе — 2"], "checklist": ["I ст. — 70, II ст. — 40, III ст. — 20 баллов", "Посещение обхода Дальних Вод — 3", "Заход в утином походе — 2"], "sort_order": 22}, {"slug": "boytsu_yunykh_kogtey_shkurodyorov_iskusnykh_khishchnikov", "title": "Бойцу Юных Когтей/Шкуродёров/Искусных Хищников", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Ученик", "medal_ids": "3879, 3878, 3877", "icon_id": "3879", "description": "Соответствие рангу + 15 ч активного боя (или 15 ч передачи опыта младшему рангу)", "scoring_items": [], "checklist": ["Соответствие рангу + 15 ч активного боя (или 15 ч передачи опыта младшему рангу)"], "sort_order": 23}, {"slug": "delu_vremya_potekhe_ekhekhe", "title": "Делу – время, потехе – ехехе", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "staff", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 30, "min_role": "Котёнок", "medal_ids": "4693", "icon_id": "4693", "description": "Набрать 30 баллов", "scoring_items": ["Поздравление соплеменника — 2", "Участие в играх, организованных островом Веселья — 7"], "checklist": ["Набрать 30 баллов", "Поздравление соплеменника — 2", "Участие в играх, организованных островом Веселья — 7"], "sort_order": 24}, {"slug": "bravomu_voinu", "title": "Бравому воину", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Котёнок", "medal_ids": "3336", "icon_id": "3336", "description": "Макс. уровень Боевых умений + контрольное задание на меткость", "scoring_items": [], "checklist": ["Макс. уровень Боевых умений + контрольное задание на меткость"], "sort_order": 25}, {"slug": "sledopyt", "title": "Следопыт", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Котёнок", "medal_ids": "5506", "icon_id": "5506", "description": "Макс. уровень Нюха + контрольное задание", "scoring_items": [], "checklist": ["Макс. уровень Нюха + контрольное задание"], "sort_order": 26}, {"slug": "zemleroy", "title": "Землерой", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Котёнок", "medal_ids": "5507", "icon_id": "5507", "description": "Макс. уровень Копания + контрольное задание", "scoring_items": [], "checklist": ["Макс. уровень Копания + контрольное задание"], "sort_order": 27}, {"slug": "skalolaz", "title": "Скалолаз", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Котёнок", "medal_ids": "3332", "icon_id": "3332", "description": "Макс. уровень Лазания + контрольное задание", "scoring_items": [], "checklist": ["Макс. уровень Лазания + контрольное задание"], "sort_order": 28}, {"slug": "zorkiy_glaz", "title": "Зоркий глаз", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Котёнок", "medal_ids": "3333", "icon_id": "3333", "description": "Макс. уровень Зоркости + контрольное задание", "scoring_items": [], "checklist": ["Макс. уровень Зоркости + контрольное задание"], "sort_order": 29}, {"slug": "nepotoplyaemyy", "title": "Непотопляемый", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Ученик", "medal_ids": "3331", "icon_id": "3331", "description": "Макс. уровень Плавания + контрольное задание", "scoring_items": [], "checklist": ["Макс. уровень Плавания + контрольное задание"], "sort_order": 30}, {"slug": "za_tvorchestvo", "title": "За творчество", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "self", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 40, "min_role": "Котёнок", "medal_ids": "3327", "icon_id": "3327", "description": "Набрать 40 баллов", "scoring_items": ["Отрисовка клона — 2", "Изменение скина предмета — 1", "Отрисовка нового предмета — 3", "Отрисовка рисунка в блог — 3–4", "Отрисовка шапки в блог — 6–8", "Редакция готового фона — 1–3", "Редакция более 50% фона — 4–8", "Отрисовка нового фона — 10", "Отрисовка 1 стадии костюма бота или актёра с простым фоном — 3", "Отрисовка 1 стадии костюма актёра с проработанным фоном — 4", "Простой костюм (менее 40% кота) за 1 стадию — 2", "Сложный костюм (более 50% кота) за 1 стадию — 3"], "checklist": ["Набрать 40 баллов", "Отрисовка клона — 2", "Изменение скина предмета — 1", "Отрисовка нового предмета — 3", "Отрисовка рисунка в блог — 3–4", "Отрисовка шапки в блог — 6–8", "Редакция готового фона — 1–3", "Редакция более 50% фона — 4–8", "Отрисовка нового фона — 10", "Отрисовка 1 стадии костюма бота или актёра с простым фоном — 3", "Отрисовка 1 стадии костюма актёра с проработанным фоном — 4", "Простой костюм (менее 40% кота) за 1 стадию — 2", "Сложный костюм (более 50% кота) за 1 стадию — 3"], "sort_order": 31}, {"slug": "nadziratelyu", "title": "Надзирателю", "category": "requirements", "category_raw": "Самоотпись", "claim_type": "self", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 7, "min_role": "Молодой воин", "medal_ids": "3337", "icon_id": "3337", "description": "Набрать 7 баллов", "scoring_items": ["Присмотр за переходящим — 3", "Присмотр за изгнанником — 2", "Присмотр за гостем от 4 дней и больше — 2", "Присмотр за нарушителем острова Порядка — 1", "Присмотр за гостем от 3 дней и меньше — 1"], "checklist": ["Набрать 7 баллов", "Присмотр за переходящим — 3", "Присмотр за изгнанником — 2", "Присмотр за гостем от 4 дней и больше — 2", "Присмотр за нарушителем острова Порядка — 1", "Присмотр за гостем от 3 дней и меньше — 1"], "sort_order": 32}, {"slug": "puteshestvennik", "title": "Путешественник", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 5, "min_role": "Молодой воин", "medal_ids": "3334", "icon_id": "3334", "description": "Набрать 5 баллов", "scoring_items": ["Недельная экспедиция за камнями для племени в Оазис — 2", "Надбавка за каждый добытый и переданный племени камень на 4 и 5 мест — 1,5", "Экспедиция за добычей в Оазис — 2", "Экспедиция с целью пребывания в гостях* — 2", "Экспедиция с целью добычи ресурсов в Туманной или Горной долинах* — 4", "Исследовательская экспедиция* — 5"], "checklist": ["Набрать 5 баллов", "Недельная экспедиция за камнями для племени в Оазис — 2", "Надбавка за каждый добытый и переданный племени камень на 4 и 5 мест — 1,5", "Экспедиция за добычей в Оазис — 2", "Экспедиция с целью пребывания в гостях* — 2", "Экспедиция с целью добычи ресурсов в Туманной или Горной долинах* — 4", "Исследовательская экспедиция* — 5"], "sort_order": 33}, {"slug": "luchshemu_roditelyu", "title": "Лучшему родителю", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3311", "icon_id": "3311", "description": "Активное и корректное воспитание 5 подопечных (до посвящения в ученики)", "scoring_items": [], "checklist": ["Активное и корректное воспитание 5 подопечных (до посвящения в ученики)"], "sort_order": 34}, {"slug": "pomoshchniku_tselitelya", "title": "Помощнику целителя", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "staff", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Ученик", "medal_ids": "3312", "icon_id": "3312", "description": "Посетить 100 мероприятий и 5 охот на мышей", "scoring_items": ["Помощь целителям в переносе костоправов (за каждые 5) — 1"], "checklist": ["Посетить 100 мероприятий и 5 охот на мышей", "Помощь целителям в переносе костоправов (за каждые 5) — 1"], "sort_order": 35}, {"slug": "na_strazhe_poryadka", "title": "На страже порядка", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "staff", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Котёнок", "medal_ids": "1477", "icon_id": "1477", "description": "50 баллов за охранные мероприятия", "scoring_items": ["30 минут активной охраны — 230 минут пассивной охраны — 1"], "checklist": ["50 баллов за охранные мероприятия", "30 минут активной охраны — 230 минут пассивной охраны — 1"], "sort_order": 36}, {"slug": "za_nastavlenie", "title": "За наставление", "category": "requirements", "category_raw": "По запросу", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Воин", "medal_ids": "5330", "icon_id": "5330", "description": "Наставническая работа с 3 молодыми воинами в командах", "scoring_items": [], "checklist": ["Наставническая работа с 3 молодыми воинами в командах"], "sort_order": 37}, {"slug": "otlichnomu_mentoru", "title": "Отличному ментору", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "self", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3323", "icon_id": "3323", "description": "Выпустить 5 учеников + одобрение Малого Круга", "scoring_items": [], "checklist": ["Выпустить 5 учеников + одобрение Малого Круга"], "sort_order": 38}, {"slug": "zastryal_v_detstve", "title": "Застрял в детстве", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "staff", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3328", "icon_id": "3328", "description": "Посетить 10 лекций и 5 сказок", "scoring_items": [], "checklist": ["Посетить 10 лекций и 5 сказок"], "sort_order": 39}, {"slug": "znatoku_legend", "title": "Знатоку легенд", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "staff", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3324", "icon_id": "3324", "description": "Рассказать 20 сказок", "scoring_items": [], "checklist": ["Рассказать 20 сказок"], "sort_order": 40}, {"slug": "podvodnaya_lodka", "title": "Подводная лодка", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "self", "special_mode": "submarine", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3330", "icon_id": "3330", "description": "50 баллов (заходы с 5 разными котятами за всё время)", "scoring_items": ["Заход на дно с котёнком/котятами — 130 минут на скалах с котёнком — 130 минут активации бабочки для котёнка — 1"], "checklist": ["50 баллов (заходы с 5 разными котятами за всё время)", "Заход на дно с котёнком/котятами — 130 минут на скалах с котёнком — 130 минут активации бабочки для котёнка — 1"], "sort_order": 41}, {"slug": "za_pobedu_v_okhotnichem_sostyazanii", "title": "За победу в охотничьем состязании", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Ученик", "medal_ids": "3322", "icon_id": "3322", "description": "Победа / 2 участия / 2 участия в организации", "scoring_items": [], "checklist": ["Победа / 2 участия / 2 участия в организации"], "sort_order": 42}, {"slug": "otlichnomu_ucheniku", "title": "Отличному ученику", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Ученик", "medal_ids": "3320", "icon_id": "3320", "description": "Сдать все испытания с 1-го раза, посетить все уроки всех команд до ОБК", "scoring_items": [], "checklist": ["Сдать все испытания с 1-го раза, посетить все уроки всех команд до ОБК"], "sort_order": 43}, {"slug": "molniya", "title": "Молния", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "staff", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Ученик", "medal_ids": "3329", "icon_id": "3329", "description": "8 побед в догонялках", "scoring_items": [], "checklist": ["8 побед в догонялках"], "sort_order": 44}, {"slug": "starshim_voinam_za_pomoshch_v_organizatsii_raboty_plemeni", "title": "Старшим воинам за помощь в организации работы племени", "category": "requirements", "category_raw": "По запросу", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 10, "min_role": "Старший воин", "medal_ids": "3338", "icon_id": "3338", "description": "Набрать 10 баллов, провести 1 ОБК и 1 ветку на ОБК", "scoring_items": ["ОБК в качестве ведущего — 2", "Ведение ветки на ОБК — 1", "Принятие испытания — 1"], "checklist": ["Набрать 10 баллов, провести 1 ОБК и 1 ветку на ОБК", "ОБК в качестве ведущего — 2", "Ведение ветки на ОБК — 1", "Принятие испытания — 1"], "sort_order": 45}, {"slug": "za_pomoshch_v_organizatsii_raboty_plemeni", "title": "За помощь в организации работы племени", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин / Воин", "medal_ids": "3339", "icon_id": "3339", "description": "А) Воин, актив в команде 2+ мес.; Б) Мол. воин, актив на острове 3+ мес.", "scoring_items": [], "checklist": ["А) Воин, актив в команде 2+ мес.; Б) Мол. воин, актив на острове 3+ мес."], "sort_order": 46}, {"slug": "zashchitniku_plemeni", "title": "Защитнику племени", "category": "requirements", "category_raw": "Самоотпись", "claim_type": "self", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 9, "min_role": "Молодой воин", "medal_ids": "3345", "icon_id": "3345", "description": "Набрать 9 баллов", "scoring_items": ["Руководство в ходе чрезвычайной ситуации — 3", "Слежка — 3", "Участие в капкане для боевого бота — 2", "Помощь в ходе чрезвычайной ситуации — 1", "Участие в казни нарушителя — 1–3"], "checklist": ["Набрать 9 баллов", "Руководство в ходе чрезвычайной ситуации — 3", "Слежка — 3", "Участие в капкане для боевого бота — 2", "Помощь в ходе чрезвычайной ситуации — 1", "Участие в казни нарушителя — 1–3"], "sort_order": 47}, {"slug": "morskoy_volk", "title": "Морской волк", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3335", "icon_id": "3335", "description": "Посетить 15 свободных активных охот (1 в сутки)", "scoring_items": [], "checklist": ["Посетить 15 свободных активных охот (1 в сутки)"], "sort_order": 48}, {"slug": "za_podnyatie_boevogo_dukha_plemeni", "title": "За поднятие боевого духа племени", "category": "requirements", "category_raw": "Нестепенные — За выполнение требований", "claim_type": "self", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 30, "min_role": "Котёнок", "medal_ids": "3308", "icon_id": "3308", "description": "Набрать 30 баллов", "scoring_items": ["Час работы малой или одиночной грушей — 2", "Час работы большой грушей — 1"], "checklist": ["Набрать 30 баллов", "Час работы малой или одиночной грушей — 2", "Час работы большой грушей — 1"], "sort_order": 49}, {"slug": "aktivistu_kotyachikh_otryadov", "title": "Активисту котячьих отрядов", "category": "squad_work", "category_raw": "Работа в отрядах", "claim_type": "staff", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 100, "min_role": "Котёнок", "medal_ids": "3313, 3314, 3315, 3316, 3317", "icon_id": "3313", "description": "а) 20 б. за нед. (отряд 150 б.); б) 100 б. за время деятельности", "scoring_items": [], "checklist": ["а) 20 б. за нед. (отряд 150 б.); б) 100 б. за время деятельности"], "sort_order": 50}, {"slug": "aktivnomu_malku", "title": "Активному мальку", "category": "squad_work", "category_raw": "Работа в отрядах", "claim_type": "staff", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 50, "min_role": "Котёнок", "medal_ids": "3318", "icon_id": "3318", "description": "Набрать 50 баллов", "scoring_items": [], "checklist": ["Набрать 50 баллов"], "sort_order": 51}, {"slug": "za_pobedu_v_kotyachikh_sorevnovaniyakh", "title": "За победу в котячьих соревнованиях", "category": "squad_work", "category_raw": "Работа в отрядах", "claim_type": "staff", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Котёнок", "medal_ids": "3319", "icon_id": "3319", "description": "Участник победившего / активист проигравшего отряда; или 3-кратный активист", "scoring_items": [], "checklist": ["Участник победившего / активист проигравшего отряда; или 3-кратный активист"], "sort_order": 52}, {"slug": "za_razrabotku_sorevnovaniy", "title": "За разработку соревнований", "category": "merit", "category_raw": "Нестепенные — За заслуги перед племенем", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3309", "icon_id": "3309", "description": "Активное участие в разработке соревнования (одобрение главы ОЮ)", "scoring_items": [], "checklist": ["Активное участие в разработке соревнования (одобрение главы ОЮ)"], "sort_order": 53}, {"slug": "kuratoru", "title": "Куратору", "category": "merit", "category_raw": "Нестепенные — За заслуги перед племенем", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3310", "icon_id": "3310", "description": "Завершение срока кураторства, положит. отзывы и одобрение главы ОЮ", "scoring_items": [], "checklist": ["Завершение срока кураторства, положит. отзывы и одобрение главы ОЮ"], "sort_order": 54}, {"slug": "za_organizatsiyu_meropriyatiy", "title": "За организацию мероприятий", "category": "merit", "category_raw": "Нестепенные — За заслуги перед племенем", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3325", "icon_id": "3325", "description": "Активное участие в организации мероприятия острова Веселья", "scoring_items": [], "checklist": ["Активное участие в организации мероприятия острова Веселья"], "sort_order": 55}, {"slug": "za_idei_i_aktivnoe_uchastie_v_krugakh", "title": "За идеи и активное участие в кругах", "category": "merit", "category_raw": "Нестепенные — За заслуги перед племенем", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "3326", "icon_id": "3326", "description": "5 вопросов на одобрении БК + 1 одобренная (или 2 неодобренные) идеи", "scoring_items": [], "checklist": ["5 вопросов на одобрении БК + 1 одобренная (или 2 неодобренные) идеи"], "sort_order": 56}, {"slug": "za_aktivnyy_vklad_v_obshchee_delo", "title": "За активный вклад в общее дело", "category": "merit", "category_raw": "Нестепенные — За заслуги перед племенем", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Котёнок", "medal_ids": "3321", "icon_id": "3321", "description": "Активная помощь соплеменникам в ходе сайтового события", "scoring_items": [], "checklist": ["Активная помощь соплеменникам в ходе сайтового события"], "sort_order": 57}, {"slug": "za_vydayushchiesya_zaslugi_pered_plemenem", "title": "За выдающиеся заслуги перед племенем", "category": "merit", "category_raw": "Нестепенные — За заслуги перед племенем", "claim_type": "request", "special_mode": "", "is_stepped": false, "thresholds": null, "goal": 1, "min_role": "Молодой воин", "medal_ids": "627", "icon_id": "627", "description": "Ст. боевой ранг + 3 участия/1 победа; или актив в упр. составе 3+ мес.; или разработки", "scoring_items": [], "checklist": ["Ст. боевой ранг + 3 участия/1 победа; или актив в упр. составе 3+ мес.; или разработки"], "sort_order": 58}];
     const CHECKLIST_BY_SLUG = Object.fromEntries(FULL_CATALOG.map(m => [m.slug, m.checklist || []]));
     const DEFAULT_REQUIREMENTS = {
       cleaner: [
@@ -915,6 +940,7 @@
       const toggleLogsBtn = document.getElementById("btn-toggle-logs");
       const logsBox = document.getElementById("medal-logs-box");
       const logsList = document.getElementById("medal-logs-list");
+      const modLink = document.getElementById("open-mod-link");
 
       const checklistBox = document.getElementById("req-checklist");
       const checklistItemsEl = document.getElementById("req-checklist-items");
@@ -946,10 +972,6 @@
         const pct = Math.min(100, Math.round((cur / goal) * 100));
         document.getElementById("summary-medal-bar").style.width = `${pct}%`;
         document.getElementById("summary-medal-status").textContent = `${cur} / ${goal} баллов`;
-        const reqBtn = document.getElementById("btn-summary-request");
-        if (reqBtn) {
-          reqBtn.style.display = cur >= goal ? "inline-flex" : "none";
-        }
       };
 
       const bannerEl = document.getElementById("active-participation-banner");
@@ -965,14 +987,6 @@
           e.stopPropagation();
           const sm = getSummaryMedal();
           if (sm) openClaimModal(sm, { focusForm: true, mode: "report" });
-        });
-      }
-      const btnSummaryRequest = document.getElementById("btn-summary-request");
-      if (btnSummaryRequest) {
-        btnSummaryRequest.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const sm = getSummaryMedal();
-          if (sm) openClaimModal(sm, { focusForm: true, mode: "request" });
         });
       }
 
@@ -1233,6 +1247,8 @@
         document.getElementById("hero-meta").textContent = metaParts.join(" • ");
         document.getElementById("hero-desc").textContent = m.description || "";
 
+        modLink.style.display = canMod ? "inline-flex" : "none";
+        modLink.href = `./mod.html?medal=${encodeURIComponent(m.slug)}`;
 
         openClaimBtn.style.display = isStaffOnly ? "none" : "inline-flex";
         openClaimBtn.textContent = type === "request" ? "Подать заявку" : "Отписать";
@@ -1248,7 +1264,7 @@
         commentLabel.textContent = type === "request" ? "Комментарий к запросу" : "Комментарий к отписи";
         commentInput.value = "";
         document.getElementById("req-proof").value = "";
-        statusEl.textContent = isStaffOnly ? "Выдача проверяется ответственными." : "";
+        statusEl.textContent = isStaffOnly ? "Выдача перенесена в модерку." : "";
 
         renderChecklistForMedal(m);
         if (logsBox.style.display !== "none") loadMedalLogs(m.slug);
@@ -1264,14 +1280,14 @@
         const isReq = currentSubmitMode === "request";
         reqFields.style.display = effectiveType !== "staff" && isReq ? "block" : "none";
         commentLabel.textContent = isReq
-          ? "Требования на медаль / отчёт / комментарий для проверки"
+          ? "Требования на медаль / отчёт / комментарий для модерки"
           : "Комментарий к отписи";
         const reqLines = getMedalRequirements(medal);
         const reqInfo = reqLines.length ? `Требования: ${reqLines.join("; ")}` : (medal.description || "");
         document.getElementById("req-proof").placeholder = reqInfo
-          ? `${reqInfo}\n\nУкажите ссылку на отчёт, скрин или пояснение для проверки`
+          ? `${reqInfo}\n\nУкажите ссылку на отчёт, скрин или пояснение для модерки`
           : "Ссылка на пост, скрин или описание для модерки";
-        document.getElementById("submit-medal-btn").textContent = isReq ? "Отправить запрос" : "Отправить";
+        document.getElementById("submit-medal-btn").textContent = isReq ? "Отправить запрос в модерку" : "Отправить";
         claimBackdrop.classList.add("is-open");
         claimBackdrop.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
@@ -1311,6 +1327,7 @@
         logsBox.style.display = next ? "block" : "none";
         if (next && selected) await loadMedalLogs(selected.slug);
       });
+
       const renderGrid = () => {
         if (!catalog.length) {
           countEl.textContent = "0 / 0";
@@ -1357,7 +1374,7 @@
 
           let actionBtnHtml = "";
           if (type === "staff") {
-            actionBtnHtml = `<span class="status-chip is-staff">Ответственные</span>`;
+            actionBtnHtml = `<a class="btn-mini is-staff js-card-action" href="./mod.html?medal=${encodeURIComponent(m.slug)}">В модерку</a>`;
           } else if (type === "self") {
             actionBtnHtml = `
               <button type="button" class="btn-mini is-self js-card-action" data-slug="${esc(m.slug)}" data-mode="report">Отписать</button>
@@ -1603,43 +1620,31 @@
             }
           } else {
             const proof = [stripChecklistMarkers(document.getElementById("req-proof").value), checklistText].filter(Boolean).join(" • ");
+            if (!proof) {
+              statusEl.textContent = "Добавьте описание или ссылку.";
+              return;
+            }
             const summary = computeChecklistSummary();
             const computedQty = summary.totalQty > 0 ? summary.totalQty : 1;
             const computedPoints = selected.claim_type === "self"
               ? (summary.lines.length > 0 ? summary.totalPoints : 1)
               : 0;
-            if (currentSubmitMode === "request") {
-              const reqProof = proof || comment || `Запрос медали «${selected.title || selected.slug}»`;
-              await sbRest("medal_requests", {
-                method: "POST",
-                body: {
-                  profile_id: profile.id,
-                  catwar_id: profile.catwar_id || null,
-                  nickname: profile.nickname || null,
-                  medal_slug: selected.slug,
-                  medal_title: selected.title || selected.slug,
-                  proof: reqProof,
-                  comment,
-                  qty: computedQty,
-                  status: "pending",
-                },
-              });
-            } else {
-              await sbRest("medal_activity_logs", {
-                method: "POST",
-                body: {
-                  profile_id: profile.id,
-                  medal_key: selected.slug,
-                  activity_type: "self_report",
-                  cat_ids_raw: proof,
-                  qty: computedQty,
-                  points: computedPoints,
-                  comment,
-                  status: "active",
-                  review_state: "unreviewed",
-                },
-              });
-            }
+            await sbRest("medal_activity_logs", {
+              method: "POST",
+              body: {
+                profile_id: profile.id,
+                medal_key: selected.slug,
+                activity_type: currentSubmitMode === "request" ? "medal_request" : "self_report",
+                cat_ids_raw: proof,
+                qty: computedQty,
+                points: currentSubmitMode === "request" ? 0 : computedPoints,
+                comment: currentSubmitMode === "request"
+                  ? `[ЗАПРОС МЕДАЛИ] ${comment || proof}`
+                  : comment,
+                status: "active",
+                review_state: currentSubmitMode === "request" ? "pending_request" : "unreviewed",
+              },
+            });
           }
 
           const progRows = await sbRest(
