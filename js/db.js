@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=9";
 
 const BASE_URL = String(SUPABASE_URL || "").replace(/\/+$/, "");
 
@@ -14,7 +14,7 @@ export function isConfigured() {
 function buildHeaders(extra = {}) {
   const key = String(SUPABASE_ANON_KEY || "").trim();
   const headers = { apikey: key, ...extra };
-  if (key.startsWith("eyJ")) {
+  if (key) {
     headers.Authorization = `Bearer ${key}`;
   }
   return headers;
