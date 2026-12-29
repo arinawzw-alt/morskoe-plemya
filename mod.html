@@ -107,6 +107,11 @@
           <button type="button" class="tab-btn" data-tab="boards">Доски статуса</button>
           <button type="button" class="tab-btn" data-tab="profiles">Профили</button>
         </div>
+        <div class="tabs" id="medals-subtabs" style="display:none;margin-top:8px;">
+          <button type="button" class="tab-btn is-active" data-msub="requests">Запросы</button>
+          <button type="button" class="tab-btn" data-msub="reports">Отписи</button>
+          <button type="button" class="tab-btn" data-msub="log">Лог</button>
+        </div>
 
         <div class="subtabs" id="boards-subtabs" style="display:none;">
           <button type="button" class="tab-btn is-active" data-subtab="builder">Создание досок</button>
@@ -212,6 +217,31 @@
           </div>
         </div>
 
+        <div id="staff-award-panel" class="surface-soft" style="display:none;padding:14px;border-radius:16px;margin-bottom:12px;">
+          <div style="font-weight:700;margin-bottom:10px;">Отписать баллы игроку (ответственные)</div>
+          <div class="grid-2" style="gap:10px;">
+            <div>
+              <label for="staff-player-select">Игрок</label>
+              <select id="staff-player-select"></select>
+            </div>
+            <div>
+              <label for="staff-medal-select">Медаль (ответственные / любая)</label>
+              <select id="staff-medal-select"></select>
+            </div>
+            <div>
+              <label for="staff-points-input">Баллы (можно дробные, напр. 2 или -1)</label>
+              <input id="staff-points-input" type="number" step="0.5" placeholder="Например, 3" />
+            </div>
+            <div>
+              <label for="staff-comment-input">Комментарий / отчёт</label>
+              <input id="staff-comment-input" placeholder="За что начислены баллы" />
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-aqua btn-sm" id="staff-award-submit">Отписать баллы</button>
+            <span class="muted mono" id="staff-award-status"></span>
+          </div>
+        </div>
         <div id="mod-list" style="display:grid;gap:10px;">
           <div class="muted mono">Загружаем очередь…</div>
         </div>
@@ -219,7 +249,6 @@
     </main>
     <footer id="site-footer"></footer>
   </div>
-
   <script type="module">
     import { requireAuth, renderChrome } from "./js/guard.js";
     import { sbRest, sbRpc, uploadBoardBlob, esc } from "./js/db.js";
@@ -634,20 +663,173 @@
         }));
       };
 
+      let medalsSubTab = "requests";
+      let staffCatalogCache = null;
+      let staffProfilesCache = null;
+
+      const ensureStaffAwardData = async () => {
+        if (!staffProfilesCache) {
+          const rows = await sbRest("profiles?select=id,nickname,catwar_id,role&order=nickname.asc&limit=500").catch(() => []);
+          staffProfilesCache = Array.isArray(rows) ? rows : [];
+        }
+        if (!staffCatalogCache) {
+          const rows = await sbRest("medals_catalog?select=slug,title,claim_type,sort_order&order=sort_order.asc,title.asc").catch(() => []);
+          staffCatalogCache = Array.isArray(rows) ? rows : [];
+        }
+        const pSel = document.getElementById("staff-player-select");
+        const mSel = document.getElementById("staff-medal-select");
+        if (pSel && !pSel.options.length) {
+          pSel.innerHTML = staffProfilesCache.map((p) => {
+            const label = [p.nickname || "Без имени", p.catwar_id ? `ID ${p.catwar_id}` : ""].filter(Boolean).join(" · ");
+            return `<option value="${esc(p.id)}">${esc(label)}</option>`;
+          }).join("");
+        }
+        if (mSel && !mSel.options.length) {
+          const staffMedals = staffCatalogCache.filter((m) => m.claim_type === "staff");
+          const list = staffMedals.length ? staffMedals : staffCatalogCache;
+          mSel.innerHTML = list.map((m) => `<option value="${esc(m.slug)}">${esc(m.title || m.slug)}</option>`).join("");
+        }
+      };
+
+      const bindMedalsSubtabs = () => {
+        const subEl = document.getElementById("medals-subtabs");
+        if (!subEl || subEl.dataset.bound) return;
+        subEl.dataset.bound = "1";
+        subEl.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            subEl.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("is-active"));
+            btn.classList.add("is-active");
+            medalsSubTab = btn.dataset.msub || "requests";
+            renderMedals();
+          });
+        });
+
+        const submitBtn = document.getElementById("staff-award-submit");
+        if (submitBtn) {
+          submitBtn.addEventListener("click", async () => {
+            const statusEl = document.getElementById("staff-award-status");
+            const playerId = document.getElementById("staff-player-select")?.value;
+            const medalKey = document.getElementById("staff-medal-select")?.value;
+            const pts = Number(document.getElementById("staff-points-input")?.value);
+            const comment = (document.getElementById("staff-comment-input")?.value || "").trim();
+            if (!playerId || !medalKey || !Number.isFinite(pts) || pts === 0) {
+              if (statusEl) statusEl.textContent = "Выберите игрока, медаль и ненулевые баллы.";
+              return;
+            }
+            submitBtn.disabled = true;
+            if (statusEl) statusEl.textContent = "Сохраняем…";
+            try {
+              const prof = (staffProfilesCache || []).find((x) => String(x.id) === String(playerId));
+              const staffName = moderator?.nickname || moderator?.id || "Персонал";
+              await sbRest("medal_activity_logs", {
+                method: "POST",
+                body: {
+                  profile_id: playerId,
+                  medal_key: medalKey,
+                  activity_type: "staff_award",
+                  cat_ids_raw: comment || `Ответственный: ${staffName}`,
+                  qty: Math.max(1, Math.abs(Math.round(pts))),
+                  points: pts,
+                  comment: comment || `Выдано ответственным (${staffName})`,
+                  status: "active",
+                  review_state: "verified",
+                },
+              });
+              if (statusEl) statusEl.textContent = `Начислено ${pts > 0 ? "+" : ""}${pts} б. (${prof?.nickname || playerId}).`;
+              document.getElementById("staff-points-input").value = "";
+              document.getElementById("staff-comment-input").value = "";
+              await renderMedals();
+            } catch (err) {
+              if (statusEl) statusEl.textContent = err.message || String(err);
+            } finally {
+              submitBtn.disabled = false;
+            }
+          });
+        }
+      };
+
       const renderMedals = async () => {
+        bindMedalsSubtabs();
+        const subEl = document.getElementById("medals-subtabs");
+        if (subEl) subEl.style.display = "flex";
+        const panelEl = document.getElementById("staff-award-panel");
+        if (panelEl) {
+          panelEl.style.display = medalsSubTab === "reports" ? "block" : "none";
+          if (medalsSubTab === "reports") await ensureStaffAwardData();
+        }
+
+        if (medalsSubTab === "requests") {
+          const reqs = await sbRest("medal_requests?order=created_at.desc&limit=200").catch(() => []);
+          const items = Array.isArray(reqs) ? reqs : [];
+          if (!items.length) {
+            listEl.innerHTML = `<div class="muted mono">Запросов на медали нет.</div>`;
+            return;
+          }
+          listEl.innerHTML = items.map((r) => {
+            const who = [r.nickname, r.catwar_id ? `ID ${r.catwar_id}` : ""].filter(Boolean).join(" · ") || r.profile_id || "—";
+            const status = r.status || "pending";
+            const dateStr = r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : "";
+            return `
+              <article class="queue-item ${status === "rejected" ? "is-voided" : ""}">
+                <div class="queue-meta">
+                  <div><strong>${esc(r.medal_title || r.medal_slug)}</strong> · <span class="badge">${esc(formatStatus(status))}</span> <span class="badge badge-aqua">${esc(r.qty || 1)} шт.</span></div>
+                  <div class="muted" style="font-size:13px;">Игрок: ${esc(who)}${dateStr ? ` · ${esc(dateStr)}` : ""}</div>
+                  ${r.proof ? `<div style="font-size:13px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(r.proof)}</div>` : ""}
+                  ${r.comment ? `<div class="muted" style="font-size:12px;margin-top:2px;overflow-wrap:anywhere;">Комментарий: ${esc(r.comment)}</div>` : ""}
+                </div>
+                <div class="queue-actions">
+                  ${status === "pending" ? `
+                    <button type="button" class="btn btn-aqua btn-sm req-approve" data-id="${esc(r.id)}">Одобрить</button>
+                    <button type="button" class="btn btn-ghost btn-sm req-reject" data-id="${esc(r.id)}">Отклонить</button>
+                  ` : ""}
+                </div>
+              </article>
+            `;
+          }).join("");
+
+          listEl.querySelectorAll(".req-approve").forEach((b) => b.addEventListener("click", async () => {
+            try {
+              await sbRest(`medal_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, {
+                method: "PATCH",
+                body: { status: "approved", reviewed_by: moderator.id, reviewed_at: new Date().toISOString() },
+              });
+              showNotice("Запрос одобрен.", "is-ok");
+              renderMedals();
+            } catch (err) { showNotice(err.message, "is-bad"); }
+          }));
+          listEl.querySelectorAll(".req-reject").forEach((b) => b.addEventListener("click", async () => {
+            const reason = prompt("Причина отклонения (необязательно):") || "";
+            try {
+              await sbRest(`medal_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, {
+                method: "PATCH",
+                body: { status: "rejected", review_comment: reason, reviewed_by: moderator.id, reviewed_at: new Date().toISOString() },
+              });
+              showNotice("Запрос отклонён.", "is-warn");
+              renderMedals();
+            } catch (err) { showNotice(err.message, "is-bad"); }
+          }));
+          return;
+        }
+
         const rows = await sbRest("medal_activity_logs?order=created_at.desc&limit=200").catch(() => []);
-        const items = Array.isArray(rows) ? rows : [];
+        const allItems = Array.isArray(rows) ? rows : [];
+        const items = medalsSubTab === "reports"
+          ? allItems.filter((r) => ["self_report", "staff_award"].includes(r.activity_type || "self_report"))
+          : allItems;
+
         if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">Записей по медалям нет.</div>`;
+          listEl.innerHTML = `<div class="muted mono">${medalsSubTab === "reports" ? "Отписей нет." : "Записей по медалям нет."}</div>`;
           return;
         }
         listEl.innerHTML = items.map((r) => {
           const idsText = Array.isArray(r.cat_ids_clean) && r.cat_ids_clean.length ? r.cat_ids_clean.join(", ") : (r.cat_ids_raw || "—");
+          const dateStr = r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : "";
           return `
             <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
               <div class="queue-meta">
                 <div><strong>${esc(r.medal_key)}</strong> · <span class="badge">${esc(formatStatus(r.status))}</span> <span class="badge badge-aqua">${esc(r.points ?? r.qty)} очк.</span></div>
-                <div class="muted" style="font-size:13px;">Тип: ${esc(r.activity_type)}${r.location ? ` · Локация: ${esc(r.location)}` : ""} · ID: ${esc(idsText)}</div>
+                <div class="muted" style="font-size:13px;overflow-wrap:anywhere;">Тип: ${esc(r.activity_type)}${r.location ? ` · Локация: ${esc(r.location)}` : ""} · Детали: ${esc(idsText)}${dateStr ? ` · ${esc(dateStr)}` : ""}</div>
+                ${r.comment ? `<div class="muted" style="font-size:12px;margin-top:2px;overflow-wrap:anywhere;">Комментарий: ${esc(r.comment)}</div>` : ""}
                 ${r.voided_by ? `<div class="muted mono" style="font-size:11px;">Аннулировал: ${esc(r.voided_by)} (${esc(r.void_reason || "")})</div>` : ""}
               </div>
               <div class="queue-actions">
@@ -662,154 +844,18 @@
           try {
             await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { review_state: "verified" } });
             showNotice("Запись отмечена проверенной.", "is-ok");
-            renderCurrent();
+            renderMedals();
           } catch (err) { showNotice(err.message, "is-bad"); }
         }));
         listEl.querySelectorAll(".m-void").forEach((b) => b.addEventListener("click", async () => {
-          const reason = prompt("Причина аннулирования записи (строка останется в логе):") || "Ошибка отчёта";
+          const reason = prompt("Причина аннулирования записи (строго):") || "";
+          if (!reason.trim()) return;
           try {
-            await sbRpc("void_medal_activity_log", { p_log_id: b.dataset.id, p_reviewer: reviewerLabel, p_reason: reason });
-            await sbRest(`medal_unique_items?source_log_id=eq.${encodeURIComponent(b.dataset.id)}`, {
-              method: "PATCH",
-              body: { is_voided: true },
-            }).catch(() => {});
-            showNotice("Запись аннулирована, прогресс пересчитан.", "is-warn");
-            renderCurrent();
+            await sbRest("rpc/void_medal_activity_log", { method: "POST", body: { p_log_id: b.dataset.id, p_reason: reason.trim() } });
+            showNotice("Запись аннулирована.", "is-warn");
+            renderMedals();
           } catch (err) { showNotice(err.message, "is-bad"); }
         }));
-      };
-
-      const renderBoardsList = async (mode) => {
-        const rows = await sbRest("status_board_requests?order=created_at.desc&limit=200").catch(() => []);
-        boardRequestsCache = Array.isArray(rows) ? rows : [];
-        const localLogs = readLocalLogs(BOARD_LOG_STORAGE_KEY);
-        const localStatusById = new Map();
-        for (const item of localLogs) {
-          if (item.request_id && !localStatusById.has(String(item.request_id))) {
-            localStatusById.set(String(item.request_id), item);
-          }
-        }
-
-        const items = boardRequestsCache
-          .map((r) => {
-            const localEntry = localStatusById.get(String(r.id));
-            const effectiveStatus = r.status && r.status !== "pending"
-              ? r.status
-              : (localEntry?.status || r.status || "pending");
-            return { ...r, _effectiveStatus: effectiveStatus, _reviewedBy: localEntry?.reviewed_by || "", _reviewedAt: localEntry?.created_at || "" };
-          })
-          .filter((r) => {
-            const st = String(r._effectiveStatus || "pending").toLowerCase();
-            if (mode === "requests" && st !== "pending") return false;
-            if (mode === "log" && st === "pending") return false;
-            return true;
-          });
-
-        if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">${mode === "log" ? "Лог запросов на доски пока пуст." : "Запросов на доски статуса нет."}</div>`;
-          return;
-        }
-
-        listEl.innerHTML = items.map((r) => {
-          const imgs = r.board_images || {};
-          const reqBoards = Array.isArray(r.requested_boards) && r.requested_boards.length
-            ? r.requested_boards
-            : Object.keys(imgs);
-          const boardsBadge = reqBoards.length
-            ? reqBoards.map((k) => `<span class="badge badge-aqua">${esc(BOARD_TITLES[k] || k)}</span>`).join(" ")
-            : "";
-          const thumbs = BOARD_KEYS
-            .map((k) => {
-              if (!imgs[k]) return "";
-              const fname = `${r.catwar_id || "player"}_${k}.png`;
-              return `
-                <div class="board-thumb-card">
-                  <img src="${esc(imgs[k])}" alt="${esc(BOARD_TITLES[k] || k)}" />
-                  <a class="btn btn-ghost btn-sm" href="${esc(imgs[k])}" download="${esc(fname)}" target="_blank" rel="noopener">Скачать</a>
-                </div>
-              `;
-            })
-            .join("");
-          const dt = r._reviewedAt ? new Date(r._reviewedAt).toLocaleString("ru-RU") : "";
-          return `
-            <article class="queue-item ${r._effectiveStatus === "rejected" || r._effectiveStatus === "voided" ? "is-voided" : ""}">
-              <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Игрок")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r._effectiveStatus))}</span> ${boardsBadge}</div>
-                <div class="muted" style="font-size:13px;">Стиль: ${esc(r.theme_title || "Базовая доска")}</div>
-                <div class="mono" style="font-size:12px;white-space:pre-wrap;">${esc(r.request_text || "")}</div>
-                ${thumbs ? `<div class="board-thumbs">${thumbs}</div>` : ""}
-                ${mode === "log" && (r._reviewedBy || dt) ? `<div class="muted mono" style="font-size:11px;">${esc(r._reviewedBy || "")}${dt ? ` · ${esc(dt)}` : ""}</div>` : ""}
-              </div>
-              <div class="queue-actions">
-                <button type="button" class="btn btn-ghost btn-sm b-edit" data-id="${esc(r.id)}">В редактор</button>
-                ${mode === "requests" ? `<button type="button" class="btn btn-aqua btn-sm b-done" data-id="${esc(r.id)}">Выдано</button>` : ""}
-                ${mode === "requests" ? `<button type="button" class="btn btn-ghost btn-sm b-reject" data-id="${esc(r.id)}">Отклонить</button>` : ""}
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        listEl.querySelectorAll(".b-edit").forEach((b) => b.addEventListener("click", () => {
-          const found = boardRequestsCache.find((item) => String(item.id) === String(b.dataset.id));
-          if (found) loadRequestIntoEditor(found);
-        }));
-        listEl.querySelectorAll(".b-done").forEach((b) => b.addEventListener("click", async () => {
-          const found = boardRequestsCache.find((item) => String(item.id) === String(b.dataset.id));
-          await sbRest(`status_board_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { status: "approved" } }).catch(() => {});
-          appendBoardReviewLog({
-            request_id: b.dataset.id,
-            catwar_id: found?.catwar_id || null,
-            nickname: found?.nickname || "Игрок",
-            status: "approved",
-            reviewed_by: reviewerLabel,
-            created_at: new Date().toISOString(),
-          });
-          showNotice("Запрос на доски отмечен выданным и записан в лог.", "is-ok");
-          renderCurrent();
-        }));
-        listEl.querySelectorAll(".b-reject").forEach((b) => b.addEventListener("click", async () => {
-          const found = boardRequestsCache.find((item) => String(item.id) === String(b.dataset.id));
-          await sbRest(`status_board_requests?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { status: "rejected" } }).catch(() => {});
-          appendBoardReviewLog({
-            request_id: b.dataset.id,
-            catwar_id: found?.catwar_id || null,
-            nickname: found?.nickname || "Игрок",
-            status: "rejected",
-            reviewed_by: reviewerLabel,
-            created_at: new Date().toISOString(),
-          });
-          showNotice("Запрос на доски отклонён и записан в лог.", "is-warn");
-          renderCurrent();
-        }));
-      };
-
-      const renderProfilesLog = async () => {
-        const logs = await loadProfileReviewLogs();
-        if (!logs.length) {
-          listEl.innerHTML = `<div class="muted mono">Лог смен профиля пока пуст.</div>`;
-          return;
-        }
-
-        listEl.innerHTML = logs.map((r) => {
-          const dt = r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : "";
-          const badgeClass = r.decision === "approved" ? "badge-aqua" : "";
-          const decisionText = r.decision === "approved" ? "Одобрено" : "Отклонено";
-          return `
-            <article class="queue-item ${r.decision === "rejected" ? "is-voided" : ""}">
-              <div class="queue-meta">
-                <div>
-                  <strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)}
-                  · <span class="badge ${badgeClass}">${esc(decisionText)}</span>
-                  ${dt ? `<span class="muted mono" style="font-size:11px;">${esc(dt)}</span>` : ""}
-                </div>
-                ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
-                ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
-                ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Аватарка из заявки" /></div></div>` : ""}
-                ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">Модератор: ${esc(r.reviewed_by)}</div>` : ""}
-              </div>
-            </article>
-          `;
-        }).join("");
       };
 
       const renderProfiles = async () => {
