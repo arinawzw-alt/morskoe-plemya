@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Профиль игрока</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="./css/theme.css?v=10" />
-  <script src="./js/status-boards.js?v=10"></script>
+  <link rel="stylesheet" href="./css/theme.css?v=11" />
+  <script src="./js/status-boards.js?v=11"></script>
   <style>
     .profile-hero-grid {
       display: grid;
@@ -484,9 +484,9 @@
   </div>
 
   <script type="module">
-    import { requireAuth, renderChrome } from "./js/guard.js?v=10";
-    import { sbRest, uploadAvatarFile, uploadBoardBlob, esc } from "./js/db.js?v=10";
-    import { setSession } from "./js/config.js?v=10";
+    import { requireAuth, renderChrome } from "./js/guard.js?v=11";
+    import { sbRest, uploadAvatarFile, uploadBoardBlob, esc } from "./js/db.js?v=11";
+    import { setSession } from "./js/config.js?v=11";
 
     const BOARD_KEYS = ["youth", "teams", "islands"];
     const BOARD_TITLES = {
@@ -529,6 +529,40 @@
     function canvasToDataUrl(canvas) {
       if (!canvas || typeof canvas.toDataURL !== "function") return null;
       try { return canvas.toDataURL("image/png"); } catch { return null; }
+    }
+
+    function setImageWithRetry(containerOrImg, url, { alt = "", styleTransform = "", maxRetries = 2, onExhausted = null } = {}) {
+      const makeImg = (srcUrl, attempt) => {
+        const img = document.createElement("img");
+        img.alt = alt;
+        img.decoding = "async";
+        if (styleTransform) img.style.transform = styleTransform;
+        img.onerror = () => {
+          if (attempt < maxRetries) {
+            const sep = url.includes("?") ? "&" : "?";
+            const retryUrl = `${url}${sep}_r=${Date.now()}_${attempt + 1}`;
+            setTimeout(() => mount(retryUrl, attempt + 1), 450 * (attempt + 1));
+          } else if (typeof onExhausted === "function") {
+            onExhausted();
+          }
+        };
+        img.src = srcUrl;
+        return img;
+      };
+
+      const mount = (srcUrl, attempt) => {
+        const nextImg = makeImg(srcUrl, attempt);
+        if (containerOrImg instanceof HTMLImageElement) {
+          containerOrImg.replaceWith(nextImg);
+          nextImg.id = containerOrImg.id;
+          nextImg.style.display = "block";
+        } else if (containerOrImg) {
+          containerOrImg.innerHTML = "";
+          containerOrImg.appendChild(nextImg);
+        }
+      };
+
+      mount(url, 0);
     }
 
     function getEnabledBoards() {
@@ -634,54 +668,60 @@
     async function renderSelectedBoards(selection, enabledBoards, options = {}) {
       const sbApi = window.StatusBoards;
       if (!sbApi?.renderAllBoards || !enabledBoards.length) return {};
-      const rendered = await sbApi.renderAllBoards(selection, { ...options, includeBlob: Boolean(options.includeBlob) });
-      for (const k of enabledBoards) {
-        const wrap = document.getElementById(`preview-${k}-wrap`);
-        const meta = document.getElementById(`preview-${k}-size`);
-        if (!wrap) continue;
-        const item = rendered[k];
-        if (!item || item.empty || !item.canvas) {
-          if (meta) meta.textContent = item?.missingBase ? "Нет базового PNG" : "";
-          continue;
+      try {
+        const rendered = await sbApi.renderAllBoards(selection, { ...options, includeBlob: Boolean(options.includeBlob) });
+        for (const k of enabledBoards) {
+          const wrap = document.getElementById(`preview-${k}-wrap`);
+          const meta = document.getElementById(`preview-${k}-size`);
+          if (!wrap) continue;
+          const item = rendered[k];
+          if (!item || item.empty || !item.canvas) {
+            if (meta) meta.textContent = item?.missingBase ? "Нет базового PNG" : "";
+            continue;
+          }
+          if (meta) meta.textContent = `${item.width}×${item.height}`;
+          wrap.innerHTML = "";
+          wrap.appendChild(item.canvas);
         }
-        if (meta) meta.textContent = `${item.width}×${item.height}`;
-        wrap.innerHTML = "";
-        wrap.appendChild(item.canvas);
+        return rendered;
+      } catch {
+        return {};
       }
-      return rendered;
     }
 
     let boardThemesLoaded = false;
 
     async function loadBoardThemes() {
-      if (boardThemesLoaded) return;
-      const items = await sbRest(
-        "shop_items?is_archived=eq.false&category=in.(board,board_style,board_decor,decor,frame)&order=sort_order.asc,title.asc"
-      ).catch(() => []);
-      const list = Array.isArray(items) ? items : [];
       const grid = document.getElementById("shop-themes-grid");
-
-      grid.innerHTML = list.length
-        ? list.map((it) => {
-            const suffix = it.theme_suffix || it.suffix || "";
-            const kindLabel = it.category === "board" ? "Стиль доски" : "Украшение";
-            return `
-              <div class="theme-card">
-                <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
-                  <strong>${esc(it.title)}</strong>
-                  <span class="role-pill">${esc(kindLabel)}</span>
+      if (boardThemesLoaded) return;
+      try {
+        const items = await sbRest(
+          "shop_items?is_archived=eq.false&category=in.(board,board_style,board_decor,decor,frame)&order=sort_order.asc,title.asc"
+        );
+        const list = Array.isArray(items) ? items : [];
+        grid.innerHTML = list.length
+          ? list.map((it) => {
+              const suffix = it.theme_suffix || it.suffix || "";
+              const kindLabel = it.category === "board" ? "Стиль доски" : "Украшение";
+              return `
+                <div class="theme-card">
+                  <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+                    <strong>${esc(it.title)}</strong>
+                    <span class="role-pill">${esc(kindLabel)}</span>
+                  </div>
+                  <span class="status-note">${esc(it.price ?? 0)} жемчужин</span>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-aqua btn-sm pick-shop-theme" data-title="${esc(it.title)}" data-suffix="${esc(suffix)}">Выбрать</button>
+                    <a class="btn btn-ghost btn-sm" href="./shop.html">В магазин</a>
+                  </div>
                 </div>
-                <span class="status-note">${esc(it.price ?? 0)} жемчужин</span>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-aqua btn-sm pick-shop-theme" data-title="${esc(it.title)}" data-suffix="${esc(suffix)}">Выбрать</button>
-                  <a class="btn btn-ghost btn-sm" href="./shop.html">В магазин</a>
-                </div>
-              </div>
-            `;
-          }).join("")
-        : `<div class="theme-card status-note">Дополнительных стилей и украшений пока нет.</div>`;
-
-      boardThemesLoaded = true;
+              `;
+            }).join("")
+          : `<div class="theme-card status-note">Дополнительных стилей и украшений пока нет.</div>`;
+        boardThemesLoaded = true;
+      } catch {
+        grid.innerHTML = `<div class="theme-card status-note">Витрина стилей временно недоступна — можно выбрать базовую доску.</div>`;
+      }
     }
 
     async function loadIssuedBoards(profile) {
@@ -715,7 +755,14 @@
           tag.classList.add("is-ready");
         }
         const scale = BOARD_SCALE[k] || 1;
-        body.innerHTML = `<img src="${esc(url)}" alt="${esc(BOARD_TITLES[k] || k)}" style="transform: scale(${scale});" />`;
+        setImageWithRetry(body, url, {
+          alt: BOARD_TITLES[k] || k,
+          styleTransform: `scale(${scale})`,
+          maxRetries: 2,
+          onExhausted: () => {
+            body.innerHTML = `<div class="board-frame-empty">Не удалось загрузить PNG<br/><span class="mono">обрыв соединения</span></div>`;
+          },
+        });
       }
     }
 
@@ -771,15 +818,20 @@
       const fileBadge = document.getElementById("avatar-file-name");
 
       if (avatarToShow) {
-        img.onerror = () => {
-          img.removeAttribute("src");
-          img.style.display = "none";
-          placeholder.style.display = "";
-        };
         if (img.getAttribute("src") !== avatarToShow) {
-          img.src = avatarToShow;
+          setImageWithRetry(img, avatarToShow, {
+            alt: "Аватарка участника",
+            maxRetries: 2,
+            onExhausted: () => {
+              const cur = document.getElementById("profile-avatar");
+              if (cur) {
+                cur.removeAttribute("src");
+                cur.style.display = "none";
+              }
+              placeholder.style.display = "";
+            },
+          });
         }
-        img.style.display = "block";
         placeholder.style.display = "none";
       } else {
         img.removeAttribute("src");
@@ -798,11 +850,148 @@
       }
     }
 
+    function bindStatusModal(getProfile) {
+      const modal = document.getElementById("status-request-modal");
+      const stepThemes = document.getElementById("status-step-themes");
+      const stepBuilder = document.getElementById("status-step-builder");
+      const backBtn = document.getElementById("back-to-themes-btn");
+      let selectedTheme = { title: "Базовая доска", suffix: "" };
+
+      const refreshBuilder = async () => {
+        syncBoardSectionsState();
+        const enabled = getEnabledBoards();
+        const profile = getProfile();
+        document.getElementById("req-status-preview").value = buildProfileRequestText(
+          profile?.catwar_id,
+          selectedTheme.title,
+          enabled
+        );
+        if (!enabled.length) return;
+        const sel = readPickerSelection(enabled);
+        await renderSelectedBoards(sel, enabled, { themeSuffix: selectedTheme.suffix, includeBlob: false });
+      };
+
+      const openBuilderWithTheme = async (theme) => {
+        selectedTheme = theme;
+        document.getElementById("active-theme-label").textContent = `Выбрано: ${theme.title}`;
+        stepThemes.style.display = "none";
+        stepBuilder.style.display = "block";
+        backBtn.style.display = "";
+        await refreshBuilder();
+      };
+
+      const closeModal = () => {
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      };
+
+      document.getElementById("open-status-modal-btn").addEventListener("click", async () => {
+        stepThemes.style.display = "block";
+        stepBuilder.style.display = "none";
+        backBtn.style.display = "none";
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+        await loadBoardThemes();
+      });
+
+      document.getElementById("close-status-modal-btn").addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      backBtn.addEventListener("click", () => {
+        stepBuilder.style.display = "none";
+        stepThemes.style.display = "block";
+        backBtn.style.display = "none";
+      });
+
+      document.getElementById("pick-standard-theme-btn").addEventListener("click", () =>
+        openBuilderWithTheme({ title: "Базовая доска", suffix: "" })
+      );
+
+      document.getElementById("shop-themes-grid").addEventListener("click", (e) => {
+        const btn = e.target.closest(".pick-shop-theme");
+        if (!btn) return;
+        openBuilderWithTheme({
+          title: btn.dataset.title || "Стиль из магазина",
+          suffix: btn.dataset.suffix || "",
+        });
+      });
+
+      stepBuilder.addEventListener("change", refreshBuilder);
+
+      document.getElementById("copy-status-request-btn").addEventListener("click", async () => {
+        const msg = document.getElementById("status-request-msg");
+        try {
+          await navigator.clipboard.writeText(document.getElementById("req-status-preview").value);
+          msg.textContent = "Текст скопирован.";
+        } catch {
+          msg.textContent = "Не удалось скопировать.";
+        }
+      });
+
+      document.getElementById("submit-status-request-btn").addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        const msg = document.getElementById("status-request-msg");
+        const enabled = getEnabledBoards();
+        if (!enabled.length) {
+          msg.textContent = "Отметь хотя бы одну доску.";
+          return;
+        }
+        const profile = getProfile();
+        btn.disabled = true;
+        msg.textContent = "Отправляем запрос…";
+        try {
+          const selection = readPickerSelection(enabled);
+          const boardImages = {};
+          const built = await renderSelectedBoards(selection, enabled, {
+            themeSuffix: selectedTheme.suffix,
+            includeBlob: true,
+          });
+          for (const k of enabled) {
+            const item = built?.[k];
+            const cwid = profile?.catwar_id || "0";
+            const uploadedUrl = item?.blob ? await uploadBoardBlob(cwid, k, item.blob) : null;
+            if (uploadedUrl) boardImages[k] = uploadedUrl;
+            else {
+              const dataUrl = canvasToDataUrl(item?.canvas);
+              if (dataUrl) boardImages[k] = dataUrl;
+            }
+          }
+          const payload = {
+            profile_id: profile?.id || null,
+            catwar_id: profile?.catwar_id || null,
+            nickname: profile?.nickname || "Игрок",
+            theme_title: selectedTheme.title,
+            theme_suffix: selectedTheme.suffix,
+            selection,
+            request_text: document.getElementById("req-status-preview").value,
+            board_images: boardImages,
+            status: "pending",
+          };
+          try {
+            await sbRest("status_board_requests", {
+              method: "POST",
+              body: { ...payload, requested_boards: enabled },
+            });
+          } catch {
+            await sbRest("status_board_requests", { method: "POST", body: payload });
+          }
+          msg.textContent = "Запрос отправлен на проверку.";
+        } catch (err) {
+          msg.textContent = `Ошибка: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
     async function initProfile(currentUser) {
       let profile = { ...currentUser };
       applyProfileToDom(profile, { syncInputs: true });
       buildPickerControls({ youthSquads: [], youthBingo: false, teams: {}, islands: {} });
       syncBoardSectionsState();
+      bindStatusModal(() => profile);
 
       try {
         const filter = currentUser?.id
@@ -930,133 +1119,6 @@
           statusEl.textContent = "Сохранено.";
         } catch (err) {
           statusEl.textContent = `Ошибка: ${err.message}`;
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      const modal = document.getElementById("status-request-modal");
-      const stepThemes = document.getElementById("status-step-themes");
-      const stepBuilder = document.getElementById("status-step-builder");
-      const backBtn = document.getElementById("back-to-themes-btn");
-      let selectedTheme = { title: "Базовая доска", suffix: "" };
-
-      const refreshBuilder = async () => {
-        syncBoardSectionsState();
-        const enabled = getEnabledBoards();
-        document.getElementById("req-status-preview").value = buildProfileRequestText(
-          profile.catwar_id,
-          selectedTheme.title,
-          enabled
-        );
-        if (!enabled.length) return;
-        const sel = readPickerSelection(enabled);
-        await renderSelectedBoards(sel, enabled, { themeSuffix: selectedTheme.suffix, includeBlob: false });
-      };
-
-      const openBuilderWithTheme = async (theme) => {
-        selectedTheme = theme;
-        document.getElementById("active-theme-label").textContent = `Выбрано: ${theme.title}`;
-        stepThemes.style.display = "none";
-        stepBuilder.style.display = "block";
-        backBtn.style.display = "";
-        await refreshBuilder();
-      };
-
-      document.getElementById("open-status-modal-btn").addEventListener("click", async () => {
-        stepThemes.style.display = "block";
-        stepBuilder.style.display = "none";
-        backBtn.style.display = "none";
-        modal.classList.add("is-open");
-        modal.setAttribute("aria-hidden", "false");
-        await loadBoardThemes();
-      });
-
-      document.getElementById("close-status-modal-btn").addEventListener("click", () => {
-        modal.classList.remove("is-open");
-        modal.setAttribute("aria-hidden", "true");
-      });
-
-      backBtn.addEventListener("click", () => {
-        stepBuilder.style.display = "none";
-        stepThemes.style.display = "block";
-        backBtn.style.display = "none";
-      });
-
-      document.getElementById("pick-standard-theme-btn").addEventListener("click", () =>
-        openBuilderWithTheme({ title: "Базовая доска", suffix: "" })
-      );
-
-      document.getElementById("shop-themes-grid").addEventListener("click", (e) => {
-        const btn = e.target.closest(".pick-shop-theme");
-        if (!btn) return;
-        openBuilderWithTheme({
-          title: btn.dataset.title || "Стиль из магазина",
-          suffix: btn.dataset.suffix || "",
-        });
-      });
-
-      stepBuilder.addEventListener("change", refreshBuilder);
-
-      document.getElementById("copy-status-request-btn").addEventListener("click", async () => {
-        const msg = document.getElementById("status-request-msg");
-        try {
-          await navigator.clipboard.writeText(document.getElementById("req-status-preview").value);
-          msg.textContent = "Текст скопирован.";
-        } catch {
-          msg.textContent = "Не удалось скопировать.";
-        }
-      });
-
-      document.getElementById("submit-status-request-btn").addEventListener("click", async (e) => {
-        const btn = e.currentTarget;
-        const msg = document.getElementById("status-request-msg");
-        const enabled = getEnabledBoards();
-        if (!enabled.length) {
-          msg.textContent = "Отметь хотя бы одну доску.";
-          return;
-        }
-        btn.disabled = true;
-        msg.textContent = "Отправляем запрос…";
-        try {
-          const selection = readPickerSelection(enabled);
-          const boardImages = {};
-          const built = await renderSelectedBoards(selection, enabled, {
-            themeSuffix: selectedTheme.suffix,
-            includeBlob: true,
-          });
-          for (const k of enabled) {
-            const item = built?.[k];
-            const cwid = profile.catwar_id || "0";
-            const uploadedUrl = item?.blob ? await uploadBoardBlob(cwid, k, item.blob) : null;
-            if (uploadedUrl) boardImages[k] = uploadedUrl;
-            else {
-              const dataUrl = canvasToDataUrl(item?.canvas);
-              if (dataUrl) boardImages[k] = dataUrl;
-            }
-          }
-          const payload = {
-            profile_id: profile.id || null,
-            catwar_id: profile.catwar_id || null,
-            nickname: profile.nickname || "Игрок",
-            theme_title: selectedTheme.title,
-            theme_suffix: selectedTheme.suffix,
-            selection,
-            request_text: document.getElementById("req-status-preview").value,
-            board_images: boardImages,
-            status: "pending",
-          };
-          try {
-            await sbRest("status_board_requests", {
-              method: "POST",
-              body: { ...payload, requested_boards: enabled },
-            });
-          } catch {
-            await sbRest("status_board_requests", { method: "POST", body: payload });
-          }
-          msg.textContent = "Запрос отправлен на проверку.";
-        } catch (err) {
-          msg.textContent = `Ошибка: ${err.message}`;
         } finally {
           btn.disabled = false;
         }
