@@ -88,6 +88,70 @@
     .shop-styles-row { display: flex; flex-wrap: wrap; gap: 8px; }
     a.id-link { color: inherit; text-decoration: none; }
     a.id-link:hover { text-decoration: underline; }
+
+    /* Медальерка */
+    .medal-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .medal-toolbar input,
+    .medal-toolbar select {
+      padding: 7px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      color: var(--ink);
+      font-size: 0.88rem;
+    }
+    .medal-group-card {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+    }
+    .medal-group-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .bulk-panel {
+      padding: 16px;
+      border-radius: 20px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .bulk-preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .bulk-preview-table th,
+    .bulk-preview-table td {
+      padding: 8px 10px;
+      border-bottom: 1px dashed var(--border);
+      text-align: left;
+    }
+    .badge-auto {
+      background: rgba(88, 178, 155, 0.2);
+      border-color: rgba(88, 178, 155, 0.55);
+      color: var(--ink);
+    }
   </style>
 </head>
 <body>
@@ -103,9 +167,16 @@
 
         <div class="tabs" id="mod-tabs">
           <button type="button" class="tab-btn is-active" data-tab="pearls">Жемчуг</button>
-          <button type="button" class="tab-btn" data-tab="medals">Медали</button>
+          <button type="button" class="tab-btn" data-tab="medals">Медальерка</button>
           <button type="button" class="tab-btn" data-tab="boards">Доски статуса</button>
           <button type="button" class="tab-btn" data-tab="profiles">Профили</button>
+        </div>
+
+        <div class="subtabs" id="medals-subtabs" style="display:none;">
+          <button type="button" class="tab-btn is-active" data-medal-subtab="issue">Выдача медалей</button>
+          <button type="button" class="tab-btn" data-medal-subtab="points">Выдача баллов</button>
+          <button type="button" class="tab-btn" data-medal-subtab="awards_log">Лог выдачи медалей</button>
+          <button type="button" class="tab-btn" data-medal-subtab="points_log">Лог выдачи баллов</button>
         </div>
 
         <div class="subtabs" id="boards-subtabs" style="display:none;">
@@ -120,6 +191,88 @@
         </div>
 
         <div class="notice-banner" id="mod-notice" style="display:none;"></div>
+
+        <div class="medal-toolbar" id="medal-toolbar" style="display:none;">
+          <input type="search" id="mw-search" placeholder="Поиск по игроку, ID или медали…" style="min-width:220px;flex:1 1 220px;" />
+          <select id="mw-medal-filter">
+            <option value="all">Все медали</option>
+          </select>
+          <select id="mw-group-by">
+            <option value="none">Без группировки</option>
+            <option value="player">Сортировка/группа: по игроку</option>
+            <option value="medal">Сортировка/группа: по медали</option>
+          </select>
+          <select id="mw-sort">
+            <option value="newest">Сначала новые</option>
+            <option value="player_asc">Игрок (А–Я / ID)</option>
+            <option value="medal_asc">Медаль (А–Я)</option>
+            <option value="points_desc">Баллы (убыв.)</option>
+          </select>
+        </div>
+
+        <div class="bulk-panel" id="medal-bulk-panel" style="display:none;">
+          <div class="section-head" style="margin-bottom:0;padding-bottom:8px;">
+            <div>
+              <h3 style="margin:0;">Массовая выдача баллов</h3>
+              <div class="status-note">Выберите команду/раздел, медаль и требование, укажите список ID/ников (можно с <code>×2</code> или <code>:2</code>)</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="mw-bulk-clear">Очистить</button>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="mw-bulk-team">Команда / раздел</label>
+              <select id="mw-bulk-team">
+                <option value="all">Все разделы</option>
+                <option value="command">Командные</option>
+                <option value="island">Островные</option>
+                <option value="resource">За добычу ресурсов</option>
+                <option value="requirements">За выполнение требований</option>
+                <option value="squad_work">Отряды Острова Юности</option>
+                <option value="merit">За заслуги</option>
+              </select>
+            </div>
+            <div>
+              <label for="mw-bulk-medal">Медаль</label>
+              <select id="mw-bulk-medal"></select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="mw-bulk-req">Требование / норматив</label>
+              <select id="mw-bulk-req"></select>
+            </div>
+            <div>
+              <label for="mw-bulk-points">Баллов за 1 единицу</label>
+              <input id="mw-bulk-points" type="number" step="0.5" value="1" />
+            </div>
+          </div>
+
+          <div>
+            <label for="mw-bulk-targets">Игроки (CatWar ID или ники через запятую/строку; формат: <code>17115171 x2</code>)</label>
+            <textarea id="mw-bulk-targets" rows="4" placeholder="17115171&#10;1715172 x2&#10;Лавина"></textarea>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="mw-bulk-location">Локация (необязательно)</label>
+              <input id="mw-bulk-location" placeholder="Например, Лагерь / Дальние Воды" />
+            </div>
+            <div>
+              <label for="mw-bulk-comment">Комментарий к пакету</label>
+              <input id="mw-bulk-comment" placeholder="Например, Рейд 30.12, отчёт #12" />
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-ghost btn-sm" id="mw-bulk-preview-btn">Обновить предпросмотр</button>
+            <button type="button" class="btn btn-aqua btn-sm" id="mw-bulk-submit-btn">Начислить всем</button>
+            <span class="status-note mono" id="mw-bulk-summary">Записей: 0 · Сумма: 0 б.</span>
+          </div>
+
+          <div id="mw-bulk-preview-wrap" style="overflow:auto;"></div>
+        </div>
 
         <div class="board-editor-panel" id="board-editor-panel" style="display:none;">
           <div class="section-head" style="margin-bottom:0;padding-bottom:8px;">
@@ -229,6 +382,7 @@
     const BOARD_TITLES = { youth: "Остров Юности", teams: "Команды", islands: "Острова" };
     const STATUS_LABELS = {
       pending: "На проверке",
+      pending_request: "Запрос",
       active: "Активно",
       approved: "Выдано",
       rejected: "Отклонено",
@@ -237,6 +391,41 @@
     };
     const PROFILE_LOG_STORAGE_KEY = "morskoe_profile_review_logs_v1";
     const BOARD_LOG_STORAGE_KEY = "morskoe_board_review_logs_v1";
+
+    const MEDAL_CATALOG_META = [
+      { slug: "aktivistu_komandy_issledovateley", title: "Активисту команды исследователей", category: "command", thresholds: { III: 60, II: 120, I: 180 }, goal: 180, scoring: ["Сбор комка — 0,5", "Сбор гнезда — 1", "Караул (30 минут) — 1,5", "Утиный поход (2 захода) — 2,5", "Участие в паутиннике — 2", "Сбор паутинника — 1", "Урок, обход — 3", "Рейд за кроликами — 5", "Новая карта — 5", "Участие в нейтральном патруле — 2", "Сбор нейтрального патруля — 1"] },
+      { slug: "aktivistu_komandy_sobirateley", title: "Активисту команды собирателей", category: "command", thresholds: { III: 80, II: 160, I: 240 }, goal: 240, scoring: ["Травник, Мховник, Веточник — 1", "Охота, Мышник — 2", "Урок — 3", "Рейд на бананы — 5", "Охотничьи состязания — 10"] },
+      { slug: "aktivistu_komandy_strazhey", title: "Активисту команды стражей", category: "command", thresholds: { III: 40, II: 80, I: 120 }, goal: 120, scoring: ["Рейд на ястреба — 10", "Организация и участие в тренировке ЧС — 5", "Урок — 3", "Сбор секторов — 2", "Ведение догонялок — 2", "Участие в догонялках — 1", "Участие в секторах — 1", "Помощь в уроке — 1", "Помощник на ИС — 1"] },
+      { slug: "aktivistu_komandy_nadezhd", title: "Активисту команды надежд", category: "command", thresholds: { III: 30, II: 60, I: 90 }, goal: 90, scoring: ["Проведение урока, вечера легенд — 2", "Проведение лекции — 3", "Опрос родителя или котёнка — 0,5", "Поход к Беатрис (ведущий) — 2", "Поход к Беатрис (сопровождающий) — 1", "Прослушивание легенды/лекции/урока — 1", "Написанная и одобренная сказка/легенда — 5", "Принятие испытания у котёнка — 2"] },
+      { slug: "aktivistu_boevogo_ostrova", title: "Активисту Боевого острова", category: "island", thresholds: { III: 20, II: 40, I: 60 }, goal: 60, scoring: ["1 час активного боя/тренировки — 1", "1 час ведения активного боя — 2", "Проведение турнира — 3", "Участие в турнире — 2"] },
+      { slug: "aktivistu_ostrova_veselya", title: "Активисту острова веселья", category: "island", thresholds: { III: 30, II: 60, I: 90 }, goal: 90, scoring: ["Поздравление соплеменника — 3", "Разработка мероприятия — 5", "Участие в качестве актёра — 3", "Проведение игры — 5", "Создание/редактирование блогов — 5", "Диалоги для ботов/актёров — 7"] },
+      { slug: "aktivistu_ostrova_yunosti", title: "Активисту острова юности", category: "island", thresholds: { III: 30, II: 60, I: 90 }, goal: 90, scoring: ["Час игры — 2", "Еженедельное задание — 1", "Разработка мероприятия — 7"] },
+      { slug: "aktivistu_ostrova_poryadka", title: "Активисту острова порядка", category: "island", thresholds: { III: 40, II: 80, I: 120 }, goal: 120, scoring: ["Надбавка за сбор охран — 0,5", "Перенос ресурса — 0,5", "Чистка кучи с дичью — 1", "Пассивная охрана (30 мин) — 1", "Чистка северного побережья — 1", "Активная охрана (30 мин) — 2"] },
+      { slug: "aktivistu_ostrova_pamyati", title: "Активисту острова памяти", category: "island", thresholds: { III: 5, II: 10, I: 20 }, goal: 20, scoring: ["1 отпись — 1"] },
+      { slug: "dobytchiku_trav", title: "Добытчику трав", category: "resource", thresholds: { III: 40, II: 100, I: 160 }, goal: 160, scoring: ["Травы — 1", "Мыши — 1", "Северное побережье — 0,5"] },
+      { slug: "dobytchiku_korallov", title: "Добытчику кораллов", category: "resource", thresholds: { III: 15, II: 30, I: 45 }, goal: 45, scoring: ["Ракушки — 2"] },
+      { slug: "istrebitelyu_paukov", title: "Истребителю пауков", category: "resource", thresholds: { III: 7, II: 15, I: 25 }, goal: 25, scoring: ["Паутина — 1"] },
+      { slug: "dobytchiku_perev", title: "Добытчику перьев", category: "resource", thresholds: { III: 10, II: 20, I: 30 }, goal: 30, scoring: ["Перо — 1"] },
+      { slug: "dobytchiku_redkostey", title: "Добытчику редкостей", category: "resource", thresholds: { III: 3, II: 8, I: 15 }, goal: 15, scoring: ["Уникальный предмет — 5", "Бафф — 3", "Ракушки — 2"] },
+      { slug: "istrebitelyu_zhivotnykh", title: "Истребителю животных", category: "resource", thresholds: { III: 100, II: 250, I: 400 }, goal: 400, scoring: ["Добыча — 1", "Северное побережье — 0,5", "Фруктовая смесь — 3"] },
+      { slug: "chistilshchiku", title: "Чистильщику", category: "requirements", thresholds: { III: 150, II: 300, I: 450 }, goal: 450, scoring: ["Перенос в палатки — 1"] },
+      { slug: "luchshemu_boytsu", title: "Лучшему бойцу", category: "requirements", thresholds: { III: 3, II: 6, I: 9 }, goal: 9, scoring: ["Участие в турнире — 1", "Призовое место — 3"] },
+      { slug: "issledovatelyu_glubin", title: "Исследователю глубин", category: "requirements", thresholds: { III: 20, II: 40, I: 70 }, goal: 70, scoring: ["Обход Дальних Вод — 3", "Заход в утином походе — 2"] },
+      { slug: "aktivistu_kotyachikh_otryadov", title: "Активисту котячьих отрядов", category: "squad_work", goal: 100, scoring: ["Работа в отряде — 1"] },
+      { slug: "aktivnomu_malku", title: "Активному мальку", category: "squad_work", goal: 50, scoring: ["Актив — 1"] },
+      { slug: "za_tvorchestvo", title: "За творчество", category: "requirements", goal: 40, scoring: ["Отрисовка клона — 2", "Скин предмета — 1", "Новый предмет — 3", "Рисунок в блог — 4", "Шапка в блог — 7", "Новый фон — 10", "Костюм бота/актёра — 3"] },
+      { slug: "podvodnaya_lodka", title: "Подводная лодка", category: "requirements", goal: 50, scoring: ["Заход на дно — 1", "30 мин на скалах — 1", "30 мин бабочки — 1"] },
+      { slug: "nadziratelyu", title: "Надзирателю", category: "requirements", goal: 7, scoring: ["Переходящий — 3", "Изгнанник / гость 4+ дней — 2", "Нарушитель ОП / гость до 3 дней — 1"] },
+      { slug: "zashchitniku_plemeni", title: "Защитнику племени", category: "requirements", goal: 9, scoring: ["Руководство ЧС / слежка — 3", "Капкан — 2", "Помощь ЧС — 1", "Участие в казни — 2"] },
+      { slug: "za_podnyatie_boevogo_dukha_plemeni", title: "За поднятие боевого духа племени", category: "requirements", goal: 30, scoring: ["Малая/одиночная груша — 2", "Большая груша — 1"] },
+      { slug: "delu_vremya_potekhe_ekhekhe", title: "Делу – время, потехе – ехехе", category: "requirements", goal: 30, scoring: ["Поздравление — 2", "Игра острова Веселья — 7"] },
+      { slug: "na_strazhe_poryadka", title: "На страже порядка", category: "requirements", goal: 50, scoring: ["Активная охрана (30 мин) — 2", "Пассивная охрана (30 мин) — 1"] },
+      { slug: "znatoku_legend", title: "Знатоку легенд", category: "requirements", goal: 20, scoring: ["Сказка — 1"] },
+      { slug: "molniya", title: "Молния", category: "requirements", goal: 8, scoring: ["Победа в догонялках — 1"] },
+      { slug: "puteshestvennik", title: "Путешественник", category: "requirements", goal: 5, scoring: ["Экспедиция — 2", "Камень 4–5 место — 1,5"] },
+      { slug: "starshim_voinam_za_pomoshch_v_organizatsii_raboty_plemeni", title: "Старшим воинам за помощь в организации работы племени", category: "requirements", goal: 10, scoring: ["ОБК — 2", "Ветка ОБК — 1", "Испытание — 1"] },
+    ];
+    const MEDAL_META_MAP = new Map(MEDAL_CATALOG_META.map((m) => [m.slug, m]));
 
     const staffUser = requireAuth({ staffOnly: true });
     if (staffUser) {
@@ -335,21 +524,524 @@
       writeLocalLog(BOARD_LOG_STORAGE_KEY, entry);
     }
 
+    function parseScoringUnit(line) {
+      const m = String(line || "").match(/[—–-]\s*([0-9]+(?:[.,][0-9]+)?)/);
+      return m ? Number(m[1].replace(",", ".")) || 1 : 1;
+    }
+
+    function parseBulkTargets(rawText) {
+      const tokens = String(rawText || "")
+        .split(/[\n,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const out = [];
+      for (const tok of tokens) {
+        const multMatch = tok.match(/^(.*?)(?:\s*[x×*:]\s*([0-9]+(?:[.,][0-9]+)?))$/i);
+        const rawTarget = (multMatch ? multMatch[1] : tok).trim();
+        const mult = multMatch ? Math.max(0.5, Number(multMatch[2].replace(",", ".")) || 1) : 1;
+        const digits = rawTarget.replace(/\D+/g, "");
+        out.push({
+          raw: tok,
+          target: rawTarget,
+          catwarId: digits && digits === rawTarget.replace(/\s+/g, "") ? digits : "",
+          multiplier: mult,
+        });
+      }
+      return out;
+    }
+
     async function initMod(moderator) {
       document.getElementById("mod-role-label").textContent = formatRoleLabel(moderator.role).toUpperCase();
       const reviewerLabel = `${moderator.nickname || "Персонал"} (#${moderator.catwar_id || ""})`;
 
       let activeTab = "pearls";
+      let medalSubtab = "issue";
       let boardsSubtab = "builder";
       let profilesView = "queue";
       let boardRequestsCache = [];
       let editingRequest = null;
       let activeSuffix = "";
 
+      let medalsCatalog = [...MEDAL_CATALOG_META];
+      let profilesById = new Map();
+      let profilesByCatwar = new Map();
+      let profilesByNick = new Map();
+      let medalLogsCache = [];
+      let medalRequestsCache = [];
+      let awardedSetByProfile = new Map();
+
       const listEl = document.getElementById("mod-list");
+      const medalsSubtabsEl = document.getElementById("medals-subtabs");
+      const medalToolbarEl = document.getElementById("medal-toolbar");
+      const medalBulkPanelEl = document.getElementById("medal-bulk-panel");
       const editorPanel = document.getElementById("board-editor-panel");
       const subtabsEl = document.getElementById("boards-subtabs");
       const profilesSubtabsEl = document.getElementById("profiles-subtabs");
+
+      const medalTitle = (slug) => MEDAL_META_MAP.get(slug)?.title || medalsCatalog.find((m) => m.slug === slug)?.title || slug;
+
+      const loadMedalMasterData = async () => {
+        const [catRows, profRows, logsRows, reqRows, legacyProg] = await Promise.all([
+          sbRest("medals_catalog?order=sort_order.asc,title.asc").catch(() => []),
+          sbRest("profiles?select=id,catwar_id,nickname&limit=1000").catch(() => []),
+          sbRest("medal_activity_logs?order=created_at.desc&limit=500").catch(() => []),
+          sbRest("medal_requests?order=created_at.desc&limit=500").catch(() => []),
+          sbRest("medal_progress?select=profile_id,medal_code,awarded").catch(() => []),
+        ]);
+
+        if (Array.isArray(catRows) && catRows.length) {
+          const map = new Map(MEDAL_CATALOG_META.map((m) => [m.slug, m]));
+          for (const r of catRows) {
+            if (!r?.slug) continue;
+            const prev = map.get(r.slug) || {};
+            map.set(r.slug, {
+              ...prev,
+              slug: r.slug,
+              title: r.title || prev.title || r.slug,
+              category: r.category || prev.category || "requirements",
+              thresholds: r.thresholds || prev.thresholds || null,
+              goal: Number(r.goal || prev.goal || 1),
+              scoring: Array.isArray(r.scoring_items) && r.scoring_items.length ? r.scoring_items : (prev.scoring || []),
+            });
+          }
+          medalsCatalog = [...map.values()];
+        }
+
+        profilesById = new Map();
+        profilesByCatwar = new Map();
+        profilesByNick = new Map();
+        for (const p of Array.isArray(profRows) ? profRows : []) {
+          profilesById.set(String(p.id), p);
+          if (p.catwar_id) profilesByCatwar.set(String(p.catwar_id), p);
+          if (p.nickname) profilesByNick.set(String(p.nickname).toLowerCase(), p);
+        }
+
+        medalLogsCache = Array.isArray(logsRows) ? logsRows : [];
+        medalRequestsCache = Array.isArray(reqRows) ? reqRows : [];
+
+        awardedSetByProfile = new Map();
+        const addAwarded = (pid, slug) => {
+          if (!pid || !slug) return;
+          const k = String(pid);
+          if (!awardedSetByProfile.has(k)) awardedSetByProfile.set(k, new Set());
+          awardedSetByProfile.get(k).add(String(slug));
+        };
+        for (const r of Array.isArray(legacyProg) ? legacyProg : []) {
+          if (r?.awarded) addAwarded(r.profile_id, r.medal_code);
+        }
+        for (const r of medalRequestsCache) {
+          if (r?.status === "approved") addAwarded(r.profile_id, r.medal_slug);
+        }
+        for (const r of medalLogsCache) {
+          if (r?.status !== "voided" && r?.activity_type === "medal_award") addAwarded(r.profile_id, r.medal_key);
+        }
+
+        const filterSel = document.getElementById("mw-medal-filter");
+        const prevFilter = filterSel.value || "all";
+        filterSel.innerHTML = `<option value="all">Все медали</option>` + medalsCatalog
+          .map((m) => `<option value="${esc(m.slug)}">${esc(m.title)}</option>`)
+          .join("");
+        if ([...filterSel.options].some((o) => o.value === prevFilter)) filterSel.value = prevFilter;
+      };
+
+      const populateBulkSelectors = () => {
+        const teamSel = document.getElementById("mw-bulk-team");
+        const medalSel = document.getElementById("mw-bulk-medal");
+        const reqSel = document.getElementById("mw-bulk-req");
+        const ptsInp = document.getElementById("mw-bulk-points");
+
+        const team = teamSel.value;
+        const filteredMedals = medalsCatalog.filter((m) => team === "all" || m.category === team);
+        const prevMedal = medalSel.value;
+        medalSel.innerHTML = filteredMedals
+          .map((m) => `<option value="${esc(m.slug)}">${esc(m.title)}</option>`)
+          .join("");
+        if (filteredMedals.some((m) => m.slug === prevMedal)) medalSel.value = prevMedal;
+
+        const curMedal = filteredMedals.find((m) => m.slug === medalSel.value) || filteredMedals[0];
+        const scoring = Array.isArray(curMedal?.scoring) && curMedal.scoring.length ? curMedal.scoring : ["Баллы за активность — 1"];
+        reqSel.innerHTML = scoring
+          .map((line, i) => `<option value="${i}" data-unit="${parseScoringUnit(line)}">${esc(line)}</option>`)
+          .join("");
+        ptsInp.value = String(parseScoringUnit(scoring[0]));
+      };
+
+      const computeAutoCandidates = () => {
+        const byPlayerMedal = new Map();
+        for (const r of medalLogsCache) {
+          if (r.status === "voided" || !r.profile_id || !r.medal_key || r.activity_type === "medal_award") continue;
+          const key = `${r.profile_id}::${r.medal_key}`;
+          const prev = byPlayerMedal.get(key) || { profile_id: r.profile_id, medal_key: r.medal_key, points: 0 };
+          prev.points += Number(r.points ?? r.qty ?? 0);
+          byPlayerMedal.set(key, prev);
+        }
+
+        const candidates = [];
+        for (const entry of byPlayerMedal.values()) {
+          const awarded = awardedSetByProfile.get(String(entry.profile_id));
+          if (awarded?.has(entry.medal_key)) continue;
+          const meta = MEDAL_META_MAP.get(entry.medal_key);
+          if (!meta) continue;
+
+          let reachedLabel = "";
+          if (meta.thresholds) {
+            if (entry.points >= meta.thresholds.I) reachedLabel = `I ст. (${entry.points}/${meta.thresholds.I})`;
+            else if (entry.points >= meta.thresholds.II) reachedLabel = `II ст. (${entry.points}/${meta.thresholds.II})`;
+            else if (entry.points >= meta.thresholds.III) reachedLabel = `III ст. (${entry.points}/${meta.thresholds.III})`;
+          } else if (meta.goal && entry.points >= meta.goal) {
+            reachedLabel = `Порог ${entry.points}/${meta.goal}`;
+          }
+          if (!reachedLabel) continue;
+
+          const prof = profilesById.get(String(entry.profile_id)) || {};
+          candidates.push({
+            kind: "auto",
+            id: `auto_${entry.profile_id}_${entry.medal_key}`,
+            profile_id: entry.profile_id,
+            catwar_id: prof.catwar_id || "",
+            nickname: prof.nickname || "Игрок",
+            medal_key: entry.medal_key,
+            points: entry.points,
+            label: reachedLabel,
+            created_at: new Date().toISOString(),
+          });
+        }
+        return candidates;
+      };
+
+      const matchesMedalFilters = (row) => {
+        const q = (document.getElementById("mw-search").value || "").trim().toLowerCase();
+        const medalFilter = document.getElementById("mw-medal-filter").value;
+        if (medalFilter !== "all" && row.medal_key !== medalFilter) return false;
+        if (q) {
+          const prof = profilesById.get(String(row.profile_id || "")) || {};
+          const hay = `${row.medal_key || ""} ${medalTitle(row.medal_key)} ${row.nickname || prof.nickname || ""} ${row.catwar_id || prof.catwar_id || ""} ${row.comment || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      };
+
+      const sortMedalRows = (rows) => {
+        const mode = document.getElementById("mw-sort").value;
+        const copy = [...rows];
+        if (mode === "player_asc") {
+          copy.sort((a, b) => {
+            const pa = profilesById.get(String(a.profile_id || "")) || {};
+            const pb = profilesById.get(String(b.profile_id || "")) || {};
+            return String(a.nickname || pa.nickname || a.catwar_id || "").localeCompare(String(b.nickname || pb.nickname || b.catwar_id || ""), "ru");
+          });
+        } else if (mode === "medal_asc") {
+          copy.sort((a, b) => medalTitle(a.medal_key).localeCompare(medalTitle(b.medal_key), "ru"));
+        } else if (mode === "points_desc") {
+          copy.sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+        } else {
+          copy.sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
+        }
+        return copy;
+      };
+
+      const renderGroupedOrFlat = (rows, renderRowHtml) => {
+        const groupBy = document.getElementById("mw-group-by").value;
+        if (groupBy === "none") {
+          listEl.innerHTML = rows.map(renderRowHtml).join("");
+          return;
+        }
+        const groups = new Map();
+        for (const r of rows) {
+          const prof = profilesById.get(String(r.profile_id || "")) || {};
+          const key = groupBy === "player"
+            ? String(r.profile_id || r.catwar_id || r.nickname || "unknown")
+            : String(r.medal_key || "unknown");
+          const title = groupBy === "player"
+            ? `${r.nickname || prof.nickname || "Игрок"} ${prof.catwar_id || r.catwar_id ? `(#${prof.catwar_id || r.catwar_id})` : ""}`
+            : medalTitle(r.medal_key);
+          if (!groups.has(key)) groups.set(key, { title, items: [] });
+          groups.get(key).items.push(r);
+        }
+        listEl.innerHTML = [...groups.values()].map((g) => `
+          <section class="medal-group-card">
+            <div class="medal-group-head">
+              <strong>${esc(g.title)}</strong>
+              <span class="badge badge-aqua">${g.items.length}</span>
+            </div>
+            <div style="display:grid;gap:8px;">${g.items.map(renderRowHtml).join("")}</div>
+          </section>
+        `).join("");
+      };
+
+      const awardMedalToPlayer = async ({ profileId, medalKey, requestId = null, note = "Выдано через медальерку" }) => {
+        const prof = profilesById.get(String(profileId)) || {};
+        if (requestId) {
+          await sbRest(`medal_requests?id=eq.${encodeURIComponent(requestId)}`, {
+            method: "PATCH",
+            body: { status: "approved", reviewed_by: reviewerLabel },
+          }).catch(() => {});
+          await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(requestId)}`, {
+            method: "PATCH",
+            body: { review_state: "verified" },
+          }).catch(() => {});
+        }
+        await sbRest("medal_progress", {
+          method: "POST",
+          body: { profile_id: profileId, medal_code: medalKey, awarded: true },
+        }).catch(() => {});
+        await sbRest("medal_activity_logs", {
+          method: "POST",
+          body: {
+            profile_id: profileId,
+            medal_key: medalKey,
+            activity_type: "medal_award",
+            qty: 1,
+            points: 0,
+            comment: `[ВЫДАНО] ${note} (${reviewerLabel})`,
+            status: "active",
+            review_state: "verified",
+          },
+        }).catch(() => {});
+        showNotice(`Медаль «${medalTitle(medalKey)}» выдана игроку ${prof.nickname || ""}.`, "is-ok");
+        await loadMedalMasterData();
+        renderCurrent();
+      };
+
+      const renderMedalsIssueQueue = async () => {
+        await loadMedalMasterData();
+        const pendingReqs = medalRequestsCache
+          .filter((r) => ["pending", "pending_request"].includes(String(r.status || "").toLowerCase()))
+          .map((r) => {
+            const prof = profilesById.get(String(r.profile_id || "")) || {};
+            return {
+              kind: "request",
+              id: r.id,
+              profile_id: r.profile_id,
+              catwar_id: prof.catwar_id || r.catwar_id || "",
+              nickname: prof.nickname || r.nickname || "Игрок",
+              medal_key: r.medal_slug || r.medal_key,
+              comment: r.comment || "",
+              created_at: r.created_at,
+            };
+          });
+
+        const logRequests = medalLogsCache
+          .filter((r) => r.status === "active" && r.review_state === "pending_request")
+          .filter((r) => !awardedSetByProfile.get(String(r.profile_id || ""))?.has(r.medal_key))
+          .map((r) => {
+            const prof = profilesById.get(String(r.profile_id || "")) || {};
+            return {
+              kind: "request",
+              id: r.id,
+              profile_id: r.profile_id,
+              catwar_id: prof.catwar_id || "",
+              nickname: prof.nickname || "Игрок",
+              medal_key: r.medal_key,
+              comment: r.comment || "",
+              created_at: r.created_at,
+            };
+          });
+
+        const autoRows = computeAutoCandidates();
+        const combined = sortMedalRows([...pendingReqs, ...logRequests, ...autoRows].filter(matchesMedalFilters));
+
+        if (!combined.length) {
+          listEl.innerHTML = `<div class="muted mono">Нет запросов или кандидатов на автовыдачу.</div>`;
+          return;
+        }
+
+        renderGroupedOrFlat(combined, (r) => {
+          const isAuto = r.kind === "auto";
+          return `
+            <article class="queue-item">
+              <div class="queue-meta">
+                <div>
+                  <span class="badge ${isAuto ? "badge-auto" : "badge-aqua"}">${isAuto ? "Автовыдача" : "Запрос"}</span>
+                  <strong>${esc(medalTitle(r.medal_key))}</strong>
+                  · ${esc(r.nickname)} ${renderCatwarId(r.catwar_id)}
+                  ${isAuto ? `<span class="badge">${esc(r.label)}</span>` : ""}
+                </div>
+                ${r.comment ? `<div class="muted" style="font-size:13px;">${esc(r.comment)}</div>` : ""}
+              </div>
+              <div class="queue-actions">
+                <button type="button" class="btn btn-aqua btn-sm mw-give" data-profile="${esc(r.profile_id)}" data-medal="${esc(r.medal_key)}" data-req="${isAuto ? "" : esc(r.id)}">Выдать</button>
+                ${!isAuto ? `<button type="button" class="btn btn-ghost btn-sm mw-reject" data-id="${esc(r.id)}" data-medal="${esc(r.medal_key)}">Отклонить</button>` : ""}
+              </div>
+            </article>
+          `;
+        });
+
+        listEl.querySelectorAll(".mw-give").forEach((btn) => btn.addEventListener("click", async () => {
+          try {
+            await awardMedalToPlayer({
+              profileId: btn.dataset.profile,
+              medalKey: btn.dataset.medal,
+              requestId: btn.dataset.req || null,
+            });
+          } catch (err) { showNotice(err.message, "is-bad"); }
+        }));
+
+        listEl.querySelectorAll(".mw-reject").forEach((btn) => btn.addEventListener("click", async () => {
+          const id = btn.dataset.id;
+          await sbRest(`medal_requests?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: { status: "rejected", reviewed_by: reviewerLabel } }).catch(() => {});
+          await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: { review_state: "rejected" } }).catch(() => {});
+          showNotice("Запрос отклонён.", "is-warn");
+          await loadMedalMasterData();
+          renderCurrent();
+        }));
+      };
+
+      const renderBulkPreview = () => {
+        const medalSlug = document.getElementById("mw-bulk-medal").value;
+        const reqSel = document.getElementById("mw-bulk-req");
+        const reqLabel = reqSel.options[reqSel.selectedIndex]?.textContent || "";
+        const unitPts = Number(document.getElementById("mw-bulk-points").value || 0);
+        const targets = parseBulkTargets(document.getElementById("mw-bulk-targets").value);
+
+        const rows = targets.map((t) => {
+          const prof = (t.catwarId && profilesByCatwar.get(t.catwarId)) || profilesByNick.get(t.target.toLowerCase()) || null;
+          const pts = Number((unitPts * t.multiplier).toFixed(2));
+          return { ...t, prof, pts };
+        });
+
+        const totalPts = Number(rows.reduce((s, r) => s + r.pts, 0).toFixed(2));
+        document.getElementById("mw-bulk-summary").textContent = `Записей: ${rows.length} · Сумма: ${totalPts} б.`;
+
+        const wrap = document.getElementById("mw-bulk-preview-wrap");
+        if (!rows.length) {
+          wrap.innerHTML = "";
+          return rows;
+        }
+        wrap.innerHTML = `
+          <table class="bulk-preview-table">
+            <thead><tr><th>Ввод</th><th>Профиль</th><th>Медаль</th><th>Требование</th><th>Баллы</th></tr></thead>
+            <tbody>
+              ${rows.map((r) => `
+                <tr>
+                  <td class="mono">${esc(r.raw)}</td>
+                  <td>${r.prof ? `${esc(r.prof.nickname)} ${renderCatwarId(r.prof.catwar_id)}` : `<span class="muted">Не найден в profiles</span>`}</td>
+                  <td>${esc(medalTitle(medalSlug))}</td>
+                  <td>${esc(reqLabel)}</td>
+                  <td class="mono"><strong>+${esc(r.pts)}</strong></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+        return rows;
+      };
+
+      const renderMedalsAwardsLog = async () => {
+        await loadMedalMasterData();
+        const reqEntries = medalRequestsCache
+          .filter((r) => ["approved", "rejected"].includes(String(r.status || "").toLowerCase()))
+          .map((r) => {
+            const prof = profilesById.get(String(r.profile_id || "")) || {};
+            return {
+              id: r.id,
+              profile_id: r.profile_id,
+              catwar_id: prof.catwar_id || "",
+              nickname: prof.nickname || "Игрок",
+              medal_key: r.medal_slug || r.medal_key,
+              status: r.status,
+              comment: r.comment || "",
+              reviewed_by: r.reviewed_by || "",
+              created_at: r.created_at,
+            };
+          });
+        const logAwards = medalLogsCache
+          .filter((r) => r.activity_type === "medal_award")
+          .map((r) => {
+            const prof = profilesById.get(String(r.profile_id || "")) || {};
+            return {
+              id: r.id,
+              profile_id: r.profile_id,
+              catwar_id: prof.catwar_id || "",
+              nickname: prof.nickname || "Игрок",
+              medal_key: r.medal_key,
+              status: r.status === "voided" ? "voided" : "approved",
+              comment: r.comment || "",
+              reviewed_by: r.voided_by || "",
+              created_at: r.created_at,
+            };
+          });
+
+        const rows = sortMedalRows([...reqEntries, ...logAwards].filter(matchesMedalFilters));
+        if (!rows.length) {
+          listEl.innerHTML = `<div class="muted mono">Лог выдачи медалей пуст.</div>`;
+          return;
+        }
+        renderGroupedOrFlat(rows, (r) => `
+          <article class="queue-item ${r.status === "voided" || r.status === "rejected" ? "is-voided" : ""}">
+            <div class="queue-meta">
+              <div><strong>${esc(medalTitle(r.medal_key))}</strong> · ${esc(r.nickname)} ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r.status))}</span></div>
+              ${r.comment ? `<div class="muted" style="font-size:13px;">${esc(r.comment)}</div>` : ""}
+              ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">${esc(r.reviewed_by)}</div>` : ""}
+            </div>
+            <div class="muted mono" style="font-size:11px;">${r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : ""}</div>
+          </article>
+        `);
+      };
+
+      const renderMedalsPointsLog = async () => {
+        await loadMedalMasterData();
+        const rows = sortMedalRows(
+          medalLogsCache
+            .filter((r) => r.activity_type !== "medal_award")
+            .map((r) => {
+              const prof = profilesById.get(String(r.profile_id || "")) || {};
+              return { ...r, nickname: prof.nickname || "Игрок", catwar_id: prof.catwar_id || "" };
+            })
+            .filter(matchesMedalFilters)
+        );
+        if (!rows.length) {
+          listEl.innerHTML = `<div class="muted mono">Лог выдачи баллов пуст.</div>`;
+          return;
+        }
+        renderGroupedOrFlat(rows, (r) => {
+          const idsText = Array.isArray(r.cat_ids_clean) && r.cat_ids_clean.length ? r.cat_ids_clean.join(", ") : (r.cat_ids_raw || "—");
+          const stateBadge = r.status === "voided" ? "Аннулировано" : (r.review_state === "verified" ? "Подтверждено" : "На проверке");
+          return `
+            <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
+              <div class="queue-meta">
+                <div>
+                  <strong>${esc(medalTitle(r.medal_key))}</strong> · ${esc(r.nickname)} ${renderCatwarId(r.catwar_id)}
+                  · <span class="badge">${esc(stateBadge)}</span>
+                  <span class="badge badge-aqua">+${esc(r.points ?? r.qty)} б.</span>
+                </div>
+                <div class="muted" style="font-size:13px;">Тип: ${esc(r.activity_type)}${r.location ? ` · Локация: ${esc(r.location)}` : ""} · ID: ${esc(idsText)}</div>
+                ${r.comment ? `<div class="muted" style="font-size:12px;">${esc(r.comment)}</div>` : ""}
+                ${r.voided_by ? `<div class="muted mono" style="font-size:11px;">Аннулировал: ${esc(r.voided_by)} (${esc(r.void_reason || "")})</div>` : ""}
+              </div>
+              <div class="queue-actions">
+                ${r.review_state !== "verified" && r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-verify" data-id="${esc(r.id)}">Подтвердить</button>` : ""}
+                ${r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-void" data-id="${esc(r.id)}">Аннулировать</button>` : ""}
+              </div>
+            </article>
+          `;
+        });
+
+        listEl.querySelectorAll(".m-verify").forEach((b) => b.addEventListener("click", async () => {
+          try {
+            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { review_state: "verified" } });
+            showNotice("Баллы подтверждены.", "is-ok");
+            renderCurrent();
+          } catch (err) { showNotice(err.message, "is-bad"); }
+        }));
+        listEl.querySelectorAll(".m-void").forEach((b) => b.addEventListener("click", async () => {
+          const reason = prompt("Причина аннулирования записи (строка останется в логе):") || "Ошибка отчёта";
+          try {
+            await sbRpc("void_medal_activity_log", { p_log_id: b.dataset.id, p_reviewer: reviewerLabel, p_reason: reason }).catch(async () => {
+              await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(b.dataset.id)}`, {
+                method: "PATCH",
+                body: { status: "voided", voided_by: reviewerLabel, void_reason: reason },
+              });
+            });
+            await sbRest(`medal_unique_items?source_log_id=eq.${encodeURIComponent(b.dataset.id)}`, {
+              method: "PATCH",
+              body: { is_voided: true },
+            }).catch(() => {});
+            showNotice("Запись аннулирована, баллы пересчитаны.", "is-warn");
+            renderCurrent();
+          } catch (err) { showNotice(err.message, "is-bad"); }
+        }));
+      };
 
       const loadShopStyles = async () => {
         const items = await sbRest(
@@ -634,51 +1326,6 @@
         }));
       };
 
-      const renderMedals = async () => {
-        const rows = await sbRest("medal_activity_logs?order=created_at.desc&limit=200").catch(() => []);
-        const items = Array.isArray(rows) ? rows : [];
-        if (!items.length) {
-          listEl.innerHTML = `<div class="muted mono">Записей по медалям нет.</div>`;
-          return;
-        }
-        listEl.innerHTML = items.map((r) => {
-          const idsText = Array.isArray(r.cat_ids_clean) && r.cat_ids_clean.length ? r.cat_ids_clean.join(", ") : (r.cat_ids_raw || "—");
-          return `
-            <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
-              <div class="queue-meta">
-                <div><strong>${esc(r.medal_key)}</strong> · <span class="badge">${esc(formatStatus(r.status))}</span> <span class="badge badge-aqua">${esc(r.points ?? r.qty)} очк.</span></div>
-                <div class="muted" style="font-size:13px;">Тип: ${esc(r.activity_type)}${r.location ? ` · Локация: ${esc(r.location)}` : ""} · ID: ${esc(idsText)}</div>
-                ${r.voided_by ? `<div class="muted mono" style="font-size:11px;">Аннулировал: ${esc(r.voided_by)} (${esc(r.void_reason || "")})</div>` : ""}
-              </div>
-              <div class="queue-actions">
-                ${r.review_state !== "verified" && r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-verify" data-id="${esc(r.id)}">Подтвердить</button>` : ""}
-                ${r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-void" data-id="${esc(r.id)}">Аннулировать</button>` : ""}
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        listEl.querySelectorAll(".m-verify").forEach((b) => b.addEventListener("click", async () => {
-          try {
-            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { review_state: "verified" } });
-            showNotice("Запись отмечена проверенной.", "is-ok");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-        listEl.querySelectorAll(".m-void").forEach((b) => b.addEventListener("click", async () => {
-          const reason = prompt("Причина аннулирования записи (строка останется в логе):") || "Ошибка отчёта";
-          try {
-            await sbRpc("void_medal_activity_log", { p_log_id: b.dataset.id, p_reviewer: reviewerLabel, p_reason: reason });
-            await sbRest(`medal_unique_items?source_log_id=eq.${encodeURIComponent(b.dataset.id)}`, {
-              method: "PATCH",
-              body: { is_voided: true },
-            }).catch(() => {});
-            showNotice("Запись аннулирована, прогресс пересчитан.", "is-warn");
-            renderCurrent();
-          } catch (err) { showNotice(err.message, "is-bad"); }
-        }));
-      };
-
       const renderBoardsList = async (mode) => {
         const rows = await sbRest("status_board_requests?order=created_at.desc&limit=200").catch(() => []);
         boardRequestsCache = Array.isArray(rows) ? rows : [];
@@ -913,20 +1560,34 @@
 
       const renderCurrent = async () => {
         hideNotice();
+        const isMedals = activeTab === "medals";
         const isBoards = activeTab === "boards";
         const isProfiles = activeTab === "profiles";
+
+        medalsSubtabsEl.style.display = isMedals ? "flex" : "none";
+        medalToolbarEl.style.display = isMedals && medalSubtab !== "points" ? "flex" : "none";
+        medalBulkPanelEl.style.display = isMedals && medalSubtab === "points" ? "" : "none";
+
         subtabsEl.style.display = isBoards ? "flex" : "none";
         profilesSubtabsEl.style.display = isProfiles ? "flex" : "none";
         editorPanel.style.display = isBoards && boardsSubtab === "builder" ? "" : "none";
-        listEl.style.display = isBoards && boardsSubtab === "builder" ? "none" : "grid";
+        listEl.style.display = (isBoards && boardsSubtab === "builder") || (isMedals && medalSubtab === "points") ? "none" : "grid";
 
         if (activeTab === "pearls") {
           listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
           return renderPearls();
         }
-        if (activeTab === "medals") {
+        if (isMedals) {
+          if (medalSubtab === "points") {
+            await loadMedalMasterData();
+            populateBulkSelectors();
+            renderBulkPreview();
+            return;
+          }
           listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
-          return renderMedals();
+          if (medalSubtab === "issue") return renderMedalsIssueQueue();
+          if (medalSubtab === "awards_log") return renderMedalsAwardsLog();
+          return renderMedalsPointsLog();
         }
         if (isBoards) {
           if (boardsSubtab === "builder") {
@@ -946,6 +1607,97 @@
           activeTab = btn.dataset.tab;
           renderCurrent();
         });
+      });
+
+      document.querySelectorAll("#medals-subtabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#medals-subtabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          medalSubtab = btn.dataset.medalSubtab;
+          renderCurrent();
+        });
+      });
+
+      ["mw-search", "mw-medal-filter", "mw-group-by", "mw-sort"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", () => {
+          if (activeTab !== "medals") return;
+          if (medalSubtab === "issue") renderMedalsIssueQueue();
+          else if (medalSubtab === "awards_log") renderMedalsAwardsLog();
+          else if (medalSubtab === "points_log") renderMedalsPointsLog();
+        });
+      });
+
+      document.getElementById("mw-bulk-team").addEventListener("change", () => {
+        populateBulkSelectors();
+        renderBulkPreview();
+      });
+      document.getElementById("mw-bulk-medal").addEventListener("change", () => {
+        const medal = medalsCatalog.find((m) => m.slug === document.getElementById("mw-bulk-medal").value);
+        const scoring = Array.isArray(medal?.scoring) && medal.scoring.length ? medal.scoring : ["Баллы за активность — 1"];
+        document.getElementById("mw-bulk-req").innerHTML = scoring
+          .map((line, i) => `<option value="${i}" data-unit="${parseScoringUnit(line)}">${esc(line)}</option>`)
+          .join("");
+        document.getElementById("mw-bulk-points").value = String(parseScoringUnit(scoring[0]));
+        renderBulkPreview();
+      });
+      document.getElementById("mw-bulk-req").addEventListener("change", () => {
+        const sel = document.getElementById("mw-bulk-req");
+        const unit = sel.options[sel.selectedIndex]?.dataset?.unit;
+        if (unit) document.getElementById("mw-bulk-points").value = String(unit);
+        renderBulkPreview();
+      });
+      document.getElementById("mw-bulk-points").addEventListener("input", renderBulkPreview);
+      document.getElementById("mw-bulk-targets").addEventListener("input", renderBulkPreview);
+      document.getElementById("mw-bulk-preview-btn").addEventListener("click", renderBulkPreview);
+      document.getElementById("mw-bulk-clear").addEventListener("click", () => {
+        document.getElementById("mw-bulk-targets").value = "";
+        document.getElementById("mw-bulk-comment").value = "";
+        document.getElementById("mw-bulk-location").value = "";
+        renderBulkPreview();
+      });
+
+      document.getElementById("mw-bulk-submit-btn").addEventListener("click", async () => {
+        const rows = renderBulkPreview();
+        const valid = rows.filter((r) => r.prof?.id);
+        if (!valid.length) {
+          showNotice("Не найдено ни одного игрока с профилем в базе.", "is-warn");
+          return;
+        }
+        const medalSlug = document.getElementById("mw-bulk-medal").value;
+        const reqSel = document.getElementById("mw-bulk-req");
+        const reqLabel = reqSel.options[reqSel.selectedIndex]?.textContent || "";
+        const location = document.getElementById("mw-bulk-location").value.trim() || null;
+        const commentBase = document.getElementById("mw-bulk-comment").value.trim();
+        const batchId = `batch_${Date.now()}`;
+
+        const btn = document.getElementById("mw-bulk-submit-btn");
+        btn.disabled = true;
+        try {
+          for (const r of valid) {
+            await sbRest("medal_activity_logs", {
+              method: "POST",
+              body: {
+                profile_id: r.prof.id,
+                medal_key: medalSlug,
+                activity_type: "bulk_staff_award",
+                location,
+                cat_ids_raw: r.raw,
+                qty: r.multiplier,
+                points: r.pts,
+                comment: `[${batchId}] ${reqLabel}${commentBase ? ` · ${commentBase}` : ""} (${reviewerLabel})`,
+                status: "active",
+                review_state: "verified",
+              },
+            });
+          }
+          showNotice(`Начислено записей: ${valid.length} (пакет ${batchId}).`, "is-ok");
+          document.getElementById("mw-bulk-targets").value = "";
+          renderBulkPreview();
+        } catch (err) {
+          showNotice(`Ошибка массовой отписи: ${err.message}`, "is-bad");
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       document.querySelectorAll("#boards-subtabs .tab-btn").forEach((btn) => {
