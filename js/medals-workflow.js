@@ -1,4 +1,4 @@
-import { sbRest, esc } from "./db.js";
+import { sbRest, esc } from "./db.js?v=11";
 
 export const MEDAL_SECTION_TITLES = {
   command: "Командные",
@@ -13,12 +13,14 @@ export function normalizeUniqueItemKeys(raw) {
   if (Array.isArray(raw)) {
     return [...new Set(raw.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean))];
   }
-  return [...new Set(
-    String(raw || "")
-      .split(/[,;\n/\\]+/)
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean)
-  )];
+  return [
+    ...new Set(
+      String(raw || "")
+        .split(/[,;\n/\\]+/)
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean)
+    ),
+  ];
 }
 
 export async function registerUniqueMedalItems({ profileId, medalSlug, itemKeys, sourceLogId = null }) {
@@ -56,8 +58,16 @@ export async function voidUniqueMedalItemsByLog(sourceLogId) {
   }).catch(() => {});
 }
 
-export async function submitMedalRequest({ profile, medal, proof, comment = "", targetId = null, uniqueKeys = [], qty = 1 }) {
-  const keys = normalizeUniqueItemKeys(uniqueKeys.length ? uniqueKeys : (targetId ? [targetId] : []));
+export async function submitMedalRequest({
+  profile,
+  medal,
+  proof,
+  comment = "",
+  targetId = null,
+  uniqueKeys = [],
+  qty = 1,
+}) {
+  const keys = normalizeUniqueItemKeys(uniqueKeys.length ? uniqueKeys : targetId ? [targetId] : []);
   const created = await sbRest("medal_requests", {
     method: "POST",
     prefer: "return=representation",
@@ -117,7 +127,7 @@ export async function renderProfileMedalIconsShelf(container, profileId) {
     if (!url) continue;
     const label = esc(m?.title || slug);
     icons.push(
-      `<img src="${esc(url)}" alt="${label}" title="${label}" loading="lazy" style="width:64px;height:64px;object-fit:contain;display:block;" onerror="this.remove();" />`
+      `<img src="${esc(url)}" alt="${label}" title="${label}" decoding="async" style="width:64px;height:64px;object-fit:contain;display:block;" onerror="this.remove();" />`
     );
   }
 
