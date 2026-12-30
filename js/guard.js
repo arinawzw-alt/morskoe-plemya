@@ -103,8 +103,9 @@ async function refreshUserSnapshot(user) {
         );
         wallet = Array.isArray(walletRows) && walletRows[0] ? walletRows[0] : null;
       } catch (err) {
+        const status = Number(err?.status || 0);
         const msg = String(err?.message || "");
-        if (msg.includes("404") || msg.includes("не готов") || msg.includes("PGRST205")) {
+        if (status === 404 || msg.includes("404") || msg.includes("не готов") || msg.includes("PGRST205")) {
           try {
             sessionStorage.setItem(WALLET_MISSING_KEY, "1");
           } catch {}
