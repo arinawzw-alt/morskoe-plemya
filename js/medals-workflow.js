@@ -39,8 +39,10 @@ export async function registerUniqueMedalItems({ profileId, medalSlug, itemKeys,
         },
       });
       inserted.push(k);
-    } catch {
-      duplicates.push(k);
+    } catch (err) {
+      if (err?.status === 409) {
+        duplicates.push(k);
+      }
     }
   }
   return { inserted, duplicates };
