@@ -1,13 +1,3 @@
-
-
-
-Арина Добрынина
-
-
-mod
-
-Экспортировать
-
 <!DOCTYPE html>
 <html lang="ru" data-theme="day">
 <head>
@@ -2035,4 +2025,136 @@ mod
       });
       document.getElementById("mw-bulk-medal").addEventListener("change", () => {
         const medal = medalsCatalog.find((m) => m.slug === document.getElementById("mw-bulk-medal").value);
-        const scoring = Array.isArray(medal?.scoring) && medal.scoring.length ? medal.scoring : ["Баллы за активность
+        const scoring = Array.isArray(medal?.scoring) && medal.scoring.length ? medal.scoring : ["Баллы за активность — 1"];
+        document.getElementById("mw-bulk-req").innerHTML = scoring
+          .map((line, i) => `<option value="${i}" data-unit="${parseScoringUnit(line)}">${esc(line)}</option>`)
+          .join("");
+        document.getElementById("mw-bulk-points").value = String(parseScoringUnit(scoring[0]));
+        renderBulkPreview();
+      });
+      document.getElementById("mw-bulk-req").addEventListener("change", () => {
+        const sel = document.getElementById("mw-bulk-req");
+        const unit = sel.options[sel.selectedIndex]?.dataset?.unit;
+        if (unit) document.getElementById("mw-bulk-points").value = String(unit);
+        renderBulkPreview();
+      });
+      document.getElementById("mw-bulk-points").addEventListener("input", renderBulkPreview);
+      document.getElementById("mw-bulk-coeff").addEventListener("change", renderBulkPreview);
+      document.getElementById("mw-bulk-targets").addEventListener("input", renderBulkPreview);
+      document.getElementById("mw-bulk-preview-btn").addEventListener("click", renderBulkPreview);
+      document.getElementById("mw-bulk-clear").addEventListener("click", () => {
+        document.getElementById("mw-bulk-targets").value = "";
+        document.getElementById("mw-bulk-comment").value = "";
+        document.getElementById("mw-bulk-location").value = "";
+        document.getElementById("mw-bulk-coeff").value = "1";
+        renderBulkPreview();
+      });
+
+      document.getElementById("mw-bulk-submit-btn").addEventListener("click", async () => {
+        const rows = renderBulkPreview();
+        const valid = rows.filter((r) => r.prof?.id);
+        if (!valid.length) {
+          showNotice("Не найдено ни одного игрока с профилем в базе.", "is-warn");
+          return;
+        }
+        const medalSlug = document.getElementById("mw-bulk-medal").value;
+        const reqSel = document.getElementById("mw-bulk-req");
+        const reqLabel = reqSel.options[reqSel.selectedIndex]?.textContent || "";
+        const location = document.getElementById("mw-bulk-location").value.trim() || null;
+        const commentBase = document.getElementById("mw-bulk-comment").value.trim();
+        const coeff = Number(document.getElementById("mw-bulk-coeff").value || 1);
+        const batchId = `batch_${Date.now()}`;
+
+        const btn = document.getElementById("mw-bulk-submit-btn");
+        btn.disabled = true;
+        try {
+          for (const r of valid) {
+            await sbRest("medal_activity_logs", {
+              method: "POST",
+              body: {
+                profile_id: r.prof.id,
+                medal_key: medalSlug,
+                activity_type: "bulk_staff_award",
+                location,
+                cat_ids_raw: r.raw,
+                qty: Number((r.multiplier * coeff).toFixed(2)),
+                points: r.pts,
+                comment: `[${batchId}] ${reqLabel} (x${coeff})${commentBase ? ` · ${commentBase}` : ""} (${reviewerLabel})`,
+                status: "active",
+                review_state: "verified",
+              },
+            });
+          }
+          showNotice(`Начислено записей: ${valid.length} (x${coeff}, пакет ${batchId}).`, "is-ok");
+          document.getElementById("mw-bulk-targets").value = "";
+          renderBulkPreview();
+        } catch (err) {
+          showNotice(`Ошибка массовой отписи: ${err.message}`, "is-bad");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("mw-guards-parse-btn").addEventListener("click", renderGuardsBetaPreview);
+      document.getElementById("mw-guards-coeff").addEventListener("change", renderGuardsBetaPreview);
+      document.getElementById("mw-guards-raw").addEventListener("input", renderGuardsBetaPreview);
+      document.getElementById("mw-guards-clear").addEventListener("click", () => {
+        document.getElementById("mw-guards-raw").value = "";
+        document.getElementById("mw-guards-comment").value = "";
+        document.getElementById("mw-guards-coeff").value = "1";
+        renderGuardsBetaPreview();
+      });
+
+      document.getElementById("mw-guards-apply-btn").addEventListener("click", async () => {
+        const rows = renderGuardsBetaPreview();
+        const valid = rows.filter((r) => r.prof?.id && r.points > 0);
+        if (!valid.length) {
+          showNotice("Нет распознанных строк по шаблонам стражей с профилем и баллами > 0.", "is-warn");
+          return;
+        }
+
+        const commentBase = document.getElementById("mw-guards-comment").value.trim();
+        const batchId = `guards_beta_${Date.now()}`;
+        const btn = document.getElementById("mw-guards-apply-btn");
+        btn.disabled = true;
+
+        try {
+          for (const r of valid) {
+            await sbRest("medal_activity_logs", {
+              method: "POST",
+              body: {
+                profile_id: r.prof.id,
+                medal_key: r.medal_key,
+                activity_type: "guards_blog_beta",
+                cat_ids_raw: r.rawName,
+                qty: r.qty,
+                points: r.points,
+                comment: `[${batchId}] ${r.blockTitle}: ${r.label} (x${r.coeff})${r.note ? ` · ${r.note}` : ""}${commentBase ? ` · ${commentBase}` : ""} (${reviewerLabel})`,
+                status: "active",
+                review_state: "verified",
+              },
+            });
+          }
+          showNotice(`Начислено по отчётам стражей: ${valid.length} (пакет ${batchId}).`, "is-ok");
+          document.getElementById("mw-guards-raw").value = "";
+          renderGuardsBetaPreview();
+        } catch (err) {
+          showNotice(`Ошибка начисления по отчётам: ${err.message}`, "is-bad");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.querySelectorAll("#boards-subtabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setBoardsSubtab(btn.dataset.subtab));
+      });
+
+      document.querySelectorAll("#profiles-subtabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setProfilesView(btn.dataset.profilesView));
+      });
+
+      renderCurrent();
+    }
+  </script>
+</body>
+</html>
