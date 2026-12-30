@@ -141,7 +141,6 @@
     }
     .search-clear.is-visible { display: inline-flex; align-items: center; justify-content: center; }
 
-    /* Две плашки рядом для выбора степенных / нестепенных медалей */
     .kind-switcher {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -184,21 +183,6 @@
     .kind-tile-sub {
       font-size: 12px;
       color: var(--ink-soft);
-    }
-    .kind-tile-count {
-      font-family: "IBM Plex Mono", ui-monospace, monospace;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--surface, #fff);
-      border: 1px solid var(--border);
-      white-space: nowrap;
-    }
-    .kind-tile.is-active .kind-tile-count {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: var(--accent-ink, #fff);
-      border-color: transparent;
     }
 
     .catalog-panel {
@@ -435,7 +419,6 @@
       <section class="surface-card">
         <div class="catalog-head">
           <h1>Медали племени</h1>
-          <span class="badge badge-aqua" id="medals-count">0 / 0</span>
         </div>
 
         <div class="summary-hero" id="active-participation-banner" title="Нажмите, чтобы посмотреть шкалу и засчитанные медали АУВЖП">
@@ -495,14 +478,12 @@
               <div class="kind-tile-title">Степенные медали</div>
               <div class="kind-tile-sub">Шкалы III · II · I степени</div>
             </div>
-            <span class="kind-tile-count" id="count-stepped">0</span>
           </button>
           <button type="button" class="kind-tile" data-kind="flat" role="tab" aria-selected="false">
             <div>
               <div class="kind-tile-title">Нестепенные медали</div>
               <div class="kind-tile-sub">Единая шкала выполнения</div>
             </div>
-            <span class="kind-tile-count" id="count-flat">0</span>
           </button>
         </div>
 
@@ -682,9 +663,9 @@
       {"slug":"zashchitniku_plemeni","title":"Защитнику племени","category":"requirements","category_raw":"Самоотпись","claim_type":"self","special_mode":"","is_stepped":false,"thresholds":null,"goal":9,"min_role":"Молодой воин","medal_ids":"3345","icon_id":"3345","description":"Набрать 9 баллов","scoring_items":["Руководство ЧС — 3","Слежка — 3","Капкан — 2","Помощь ЧС — 1"],"checklist":[],"sort_order":47},
       {"slug":"morskoy_volk","title":"Морской волк","category":"requirements","category_raw":"Нестепенные — За выполнение требований","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"3335","icon_id":"3335","description":"15 свободных активных охот","scoring_items":[],"checklist":[],"sort_order":48},
       {"slug":"za_podnyatie_boevogo_dukha_plemeni","title":"За поднятие боевого духа племени","category":"requirements","category_raw":"Нестепенные — За выполнение требований","claim_type":"self","special_mode":"","is_stepped":false,"thresholds":null,"goal":30,"min_role":"Котёнок","medal_ids":"3308","icon_id":"3308","description":"Набрать 30 баллов","scoring_items":["Малая/одиночная груша — 2","Большая груша — 1"],"checklist":[],"sort_order":49},
-      {"slug":"aktivistu_kotyachikh_otryadov","title":"Активисту котячьих отрядов","category":"squad_work","category_raw":"Работа в отрядах Острова Юности","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":100,"min_role":"Котёнок","medal_ids":"3313, 3314, 3315, 3316, 3317","icon_id":"3313","description":"а) 20 б. за нед.; б) 100 б. за время деятельности","scoring_items":[],"checklist":[],"sort_order":50},
-      {"slug":"aktivnomu_malku","title":"Активному мальку","category":"squad_work","category_raw":"Работа в отрядах Острова Юности","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":50,"min_role":"Котёнок","medal_ids":"3318","icon_id":"3318","description":"Набрать 50 баллов","scoring_items":[],"checklist":[],"sort_order":51},
-      {"slug":"za_pobedu_v_kotyachikh_sorevnovaniyakh","title":"За победу в котячьих соревнованиях","category":"squad_work","category_raw":"Работа в отрядах Острова Юности","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Котёнок","medal_ids":"3319","icon_id":"3319","description":"Участник победившего / активист проигравшего отряда","scoring_items":[],"checklist":[],"sort_order":52},
+      {"slug":"aktivistu_kotyachikh_otryadov","title":"Активисту котячьих отрядов","category":"squad_work","category_raw":"Остров Юности","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":100,"min_role":"Котёнок","medal_ids":"3313, 3314, 3315, 3316, 3317","icon_id":"3313","description":"а) 20 б. за нед.; б) 100 б. за время деятельности","scoring_items":[],"checklist":[],"sort_order":50},
+      {"slug":"aktivnomu_malku","title":"Активному мальку","category":"squad_work","category_raw":"Остров Юности","claim_type":"self","special_mode":"","is_stepped":false,"thresholds":null,"goal":50,"min_role":"Котёнок","medal_ids":"3318","icon_id":"3318","description":"Набрать 50 баллов","scoring_items":[],"checklist":[],"sort_order":51},
+      {"slug":"za_pobedu_v_kotyachikh_sorevnovaniyakh","title":"За победу в котячьих соревнованиях","category":"squad_work","category_raw":"Остров Юности","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Котёнок","medal_ids":"3319","icon_id":"3319","description":"Участник победившего / активист проигравшего отряда","scoring_items":[],"checklist":[],"sort_order":52},
       {"slug":"za_razrabotku_sorevnovaniy","title":"За разработку соревнований","category":"merit","category_raw":"Нестепенные — За заслуги перед племенем","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"3309","icon_id":"3309","description":"Активное участие в разработке соревнования","scoring_items":[],"checklist":[],"sort_order":53},
       {"slug":"kuratoru","title":"Куратору","category":"merit","category_raw":"Нестепенные — За заслуги перед племенем","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"3310","icon_id":"3310","description":"Завершение срока кураторства","scoring_items":[],"checklist":[],"sort_order":54},
       {"slug":"za_organizatsiyu_meropriyatiy","title":"За организацию мероприятий","category":"merit","category_raw":"Нестепенные — За заслуги перед племенем","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"3325","icon_id":"3325","description":"Организация мероприятия острова Веселья","scoring_items":[],"checklist":[],"sort_order":55},
@@ -692,6 +673,47 @@
       {"slug":"za_aktivnyy_vklad_v_obshchee_delo","title":"За активный вклад в общее дело","category":"merit","category_raw":"Нестепенные — За заслуги перед племенем","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Котёнок","medal_ids":"3321","icon_id":"3321","description":"Помощь соплеменникам в сайтовом событии","scoring_items":[],"checklist":[],"sort_order":57},
       {"slug":"za_vydayushchiesya_zaslugi_pered_plemenem","title":"За выдающиеся заслуги перед племенем","category":"merit","category_raw":"Нестепенные — За заслуги перед племенем","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"627","icon_id":"627","description":"Выдающиеся заслуги перед племенем","scoring_items":[],"checklist":[],"sort_order":58}
     ];
+
+    function normalizeTitleKey(title) {
+      return String(title || "")
+        .toLowerCase()
+        .replace(/ё/g, "е")
+        .replace(/[^a-zа-я0-9]+/gi, " ")
+        .trim();
+    }
+
+    function normalizeMedalIdsKey(medal) {
+      const ids = String(medal?.medal_ids || medal?.icon_id || "")
+        .split(/[,;\s]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .sort();
+      return ids.join(",");
+    }
+
+    function dedupeCatalog(items) {
+      const seenSlugs = new Set();
+      const seenTitles = new Set();
+      const seenIds = new Set();
+      const result = [];
+
+      for (const m of items) {
+        if (!m) continue;
+        const slugKey = String(m.slug || "").trim().toLowerCase();
+        const titleKey = normalizeTitleKey(m.title);
+        const idsKey = normalizeMedalIdsKey(m);
+
+        if (slugKey && seenSlugs.has(slugKey)) continue;
+        if (titleKey && seenTitles.has(titleKey)) continue;
+        if (idsKey && seenIds.has(idsKey)) continue;
+
+        if (slugKey) seenSlugs.add(slugKey);
+        if (titleKey) seenTitles.add(titleKey);
+        if (idsKey) seenIds.add(idsKey);
+        result.push(m);
+      }
+      return result;
+    }
 
     function getMedalIconUrl(medal) {
       if (medal?.icon_url) return String(medal.icon_url);
@@ -851,16 +873,13 @@
           sbRest("medals_catalog?order=sort_order.asc,title.asc").catch(() => []),
           loadProgressMap(profile.id),
         ]);
-        const base = Array.isArray(medalsRows) && medalsRows.length ? medalsRows : FULL_CATALOG.slice();
-        const bySlug = new Map(base.map((m) => [String(m.slug), m]));
-        for (const fallback of FULL_CATALOG) {
-          if (!bySlug.has(fallback.slug)) bySlug.set(fallback.slug, fallback);
-        }
-        catalog = [...bySlug.values()].sort((a, b) => Number(a.sort_order || 999) - Number(b.sort_order || 999));
+        const remoteRows = Array.isArray(medalsRows) ? medalsRows : [];
+        const merged = dedupeCatalog([...remoteRows, ...FULL_CATALOG]);
+        catalog = merged.sort((a, b) => Number(a.sort_order || 999) - Number(b.sort_order || 999));
         progressMap = loadedProgress;
       } catch (err) {
         catalogError = err?.message || String(err);
-        catalog = FULL_CATALOG.slice();
+        catalog = dedupeCatalog(FULL_CATALOG);
       }
 
       let activeFilter = "all";
@@ -873,9 +892,6 @@
       const canMod = isStaffUser(profile);
 
       const catalogRoot = document.getElementById("medals-catalog-root");
-      const countStepped = document.getElementById("count-stepped");
-      const countFlat = document.getElementById("count-flat");
-      const countEl = document.getElementById("medals-count");
 
       const claimBackdrop = document.getElementById("claim-backdrop");
       const claimForm = document.getElementById("medal-claim-form");
@@ -1180,10 +1196,6 @@
         const stepped = filtered.filter((m) => isSteppedMedal(m));
         const flat = filtered.filter((m) => !isSteppedMedal(m));
 
-        countStepped.textContent = String(stepped.length);
-        countFlat.textContent = String(flat.length);
-        countEl.textContent = `${filtered.length} / ${catalogWithoutSummary.length}`;
-
         document.querySelectorAll("#kind-switcher .kind-tile").forEach((tile) => {
           const isAct = tile.dataset.kind === activeKind;
           tile.classList.toggle("is-active", isAct);
@@ -1207,8 +1219,8 @@
               { key: "other", title: MEDAL_SECTION_TITLES.other },
             ]
           : [
-              { key: "requirements", title: MEDAL_SECTION_TITLES.requirements },
               { key: "squad_work", title: MEDAL_SECTION_TITLES.squad_work },
+              { key: "requirements", title: MEDAL_SECTION_TITLES.requirements },
               { key: "merit", title: MEDAL_SECTION_TITLES.merit },
               { key: "command", title: MEDAL_SECTION_TITLES.command },
               { key: "island", title: MEDAL_SECTION_TITLES.island },
@@ -1223,11 +1235,8 @@
 
         const navHtml = `
           <div class="sub-nav">
-            <button type="button" class="sub-nav-btn ${subFilter === "all" ? "is-active" : ""}" data-sub="all">Все (${items.length})</button>
-            ${availableSubs.map((sub) => {
-              const cnt = items.filter((m) => normalizeCategoryKey(m) === sub.key).length;
-              return `<button type="button" class="sub-nav-btn ${subFilter === sub.key ? "is-active" : ""}" data-sub="${sub.key}">${esc(sub.title)} (${cnt})</button>`;
-            }).join("")}
+            <button type="button" class="sub-nav-btn ${subFilter === "all" ? "is-active" : ""}" data-sub="all">Все</button>
+            ${availableSubs.map((sub) => `<button type="button" class="sub-nav-btn ${subFilter === sub.key ? "is-active" : ""}" data-sub="${sub.key}">${esc(sub.title)}</button>`).join("")}
           </div>
         `;
 
@@ -1237,7 +1246,7 @@
             const list = items.filter((m) => normalizeCategoryKey(m) === sub.key);
             return `
               <div class="sub-block" id="sub-${activeKind}-${sub.key}">
-                <div class="sub-title mono">${esc(sub.title)} · ${list.length}</div>
+                <div class="sub-title mono">${esc(sub.title)}</div>
                 <div class="medals-grid">${list.map(renderCard).join("")}</div>
               </div>
             `;
