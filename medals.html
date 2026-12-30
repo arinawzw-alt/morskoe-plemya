@@ -271,7 +271,6 @@
       border-color: var(--border, rgba(90, 75, 95, 0.14));
     }
 
-    /* Красивая подсветка выданных медалей */
     .medal-card.is-awarded {
       background:
         radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent, #e39bb2) 22%, transparent), transparent 68%),
@@ -723,14 +722,10 @@
 
     const FULL_CATALOG = [
       {"slug":"za_aktivnoe_uchastie_v_zhizni_plemeni","title":"За активное участие в жизни племени","category":"requirements","claim_type":"auto","special_mode":"","is_stepped":false,"thresholds":null,"goal":20,"min_role":"Молодой воин","medal_ids":"3256","icon_id":"3256","description":"Набрать 20 баллов по сумме выданных медалей (детские медали не засчитываются; от должности «Молодой воин»).","scoring_items":[],"sort_order":1},
-
-      /* Степенные — Командные (ответственные) */
       {"slug":"aktivistu_komandy_issledovateley","title":"Активисту команды исследователей","category":"command","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":180,"II":120,"III":60},"goal":180,"min_role":"Ученик","medal_ids":"3259, 3258, 3257","icon_id":"3259","description":"I ст. — 180, II ст. — 120, III ст. — 60 баллов","scoring_items":["Сбор комка — 0,5","Сбор гнезда — 1","Караул (30 минут) — 1,5","Утиный поход (2 захода) — 2,5","Участие в паутиннике — 2","Сбор паутинника — 1","Урок, обход — 3","Рейд за кроликами — 5","Новая карта — 5","Участие в нейтральном патруле — 2","Сбор нейтрального патруля — 1"],"sort_order":2},
       {"slug":"aktivistu_komandy_sobirateley","title":"Активисту команды собирателей","category":"command","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":240,"II":160,"III":80},"goal":240,"min_role":"Ученик","medal_ids":"3265, 3264, 3263","icon_id":"3265","description":"I ст. — 240, II ст. — 160, III ст. — 80 баллов","scoring_items":["Травник, Мховник, Веточник — 1","Охота, Мышник — 2","Урок — 3","Рейд на бананы — 5","Охотничьи состязания — 10"],"sort_order":3},
       {"slug":"aktivistu_komandy_strazhey","title":"Активисту команды стражей","category":"command","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":120,"II":80,"III":40},"goal":120,"min_role":"Ученик","medal_ids":"3268, 3267, 3266","icon_id":"3268","description":"I ст. — 120, II ст. — 80, III ст. — 40 баллов","scoring_items":["Рейд на ястреба — 10","Организация и участие в тренировке ЧС — 5","Урок — 3","Сбор секторов — 2","Ведение догонялок — 2","Участие в догонялках — 1","Участие в секторах — 1","Помощь в уроке — 1","Помощник на ИС — 1"],"sort_order":4},
       {"slug":"aktivistu_komandy_nadezhd","title":"Активисту команды надежд","category":"command","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":90,"II":60,"III":30},"goal":90,"min_role":"Молодой воин","medal_ids":"3271, 3270, 3269","icon_id":"3271","description":"I ст. — 90, II ст. — 60, III ст. — 30 баллов","scoring_items":["Проведение урока, вечера легенд — 2","Проведение лекции — 3","Опрос родителя или котёнка — 0,5","Поход к Беатрис (ведущий) — 2","Поход к Беатрис (сопровождающий) — 1","Прослушивание легенды/лекции/урока (молодой воин+) — 1","Написанная и одобренная сказка/легенда — 5","Принятие испытания у котёнка — 2"],"sort_order":5},
-
-      /* Степенные — Островные */
       {"slug":"aktivistu_boevogo_ostrova","title":"Активисту Боевого острова","category":"island","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":60,"II":40,"III":20},"goal":60,"min_role":"Котёнок","medal_ids":"3882, 3881, 3880","icon_id":"3882","description":"I ст. — 60, II ст. — 40, III ст. — 20 баллов (от 6 лун)","scoring_items":["1 час активного боя/тренировки — 1","1 час ведения активного боя — 2","Проведение турнира — 3","Участие в турнире — 2"],"sort_order":6},
       {"slug":"treneru_yunykh_kogtey","title":"Тренеру Юных Когтей","category":"island","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":15,"II":10,"III":5},"goal":15,"min_role":"Молодой воин","medal_ids":"3885, 3884, 3883","icon_id":"3885","description":"I ст. — 15, II ст. — 10, III ст. — 5 баллов (внутри Боевого острова)","scoring_items":["1 час тренировки — 1","Рекомендация — 0,5"],"sort_order":7},
       {"slug":"treneru_shkurodyorov","title":"Тренеру Шкуродёров","category":"island","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":15,"II":10,"III":5},"goal":15,"min_role":"Молодой воин","medal_ids":"3888, 3887, 3886","icon_id":"3888","description":"I ст. — 15, II ст. — 10, III ст. — 5 баллов (внутри Боевого острова)","scoring_items":["1 час тренировки — 1","Рекомендация — 0,5"],"sort_order":8},
@@ -739,39 +734,29 @@
       {"slug":"aktivistu_ostrova_yunosti","title":"Активисту острова юности","category":"island","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":90,"II":60,"III":30},"goal":90,"min_role":"Молодой воин","medal_ids":"3277, 3276, 3275","icon_id":"3277","description":"I ст. — 90, II ст. — 60, III ст. — 30 баллов","scoring_items":["Час игры — 2","Еженедельное задание — 1","Разработка мероприятия — 7"],"sort_order":11},
       {"slug":"aktivistu_ostrova_poryadka","title":"Активисту острова порядка","category":"island","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":120,"II":80,"III":40},"goal":120,"min_role":"Котёнок","medal_ids":"3280, 3279, 3278","icon_id":"3280","description":"I ст. — 120, II ст. — 80, III ст. — 40 баллов","scoring_items":["Надбавка за сбор охран — 0,5","Перенос ресурса с общих клеток СПб — 0,5","Чистка кучи с дичью — 1","Пассивная охрана (30 мин) — 1","Чистка северного побережья — 1","Активная охрана (30 мин) — 2"],"sort_order":12},
       {"slug":"aktivistu_ostrova_pamyati","title":"Активисту острова памяти","category":"island","claim_type":"request","special_mode":"","is_stepped":true,"thresholds":{"I":20,"II":10,"III":5},"goal":20,"min_role":"Ученик","medal_ids":"3283, 3282, 3281","icon_id":"3283","description":"I ст. — 20, II ст. — 10, III ст. — 5 баллов","scoring_items":["1 отпись — 1"],"sort_order":13},
-
-      /* Степенные — За добычу ресурсов (самоотпись) */
       {"slug":"dobytchiku_trav","title":"Добытчику трав","category":"resource","claim_type":"self","special_mode":"","is_stepped":true,"thresholds":{"I":160,"II":100,"III":40},"goal":160,"min_role":"Котёнок","medal_ids":"3295, 3294, 3293","icon_id":"3295","description":"I ст. — 160, II ст. — 100, III ст. — 40 целительских ресурсов","scoring_items":["Травы — 1","Мыши — 1","Северное побережье — 0,5"],"sort_order":14},
       {"slug":"dobytchiku_korallov","title":"Добытчику кораллов","category":"resource","claim_type":"self","special_mode":"","is_stepped":true,"thresholds":{"I":45,"II":30,"III":15},"goal":45,"min_role":"Котёнок","medal_ids":"3287, 3288, 3289","icon_id":"3287","description":"I ст. — 45, II ст. — 30, III ст. — 15 ресурсов на плавательные умения","scoring_items":["Ракушки — 2"],"sort_order":15},
       {"slug":"istrebitelyu_paukov","title":"Истребителю пауков","category":"resource","claim_type":"self","special_mode":"","is_stepped":true,"thresholds":{"I":25,"II":15,"III":7},"goal":25,"min_role":"Котёнок","medal_ids":"3286, 3285, 3284","icon_id":"3286","description":"I ст. — 25, II ст. — 15, III ст. — 7 паутины","scoring_items":["Паутина — 1"],"sort_order":16},
       {"slug":"dobytchiku_perev","title":"Добытчику перьев","category":"resource","claim_type":"self","special_mode":"","is_stepped":true,"thresholds":{"I":30,"II":20,"III":10},"goal":30,"min_role":"Котёнок","medal_ids":"3292, 3291, 3290","icon_id":"3292","description":"I ст. — 30, II ст. — 20, III ст. — 10 перьев","scoring_items":["Перо — 1"],"sort_order":17},
       {"slug":"dobytchiku_redkostey","title":"Добытчику редкостей","category":"resource","claim_type":"self","special_mode":"","is_stepped":true,"thresholds":{"I":15,"II":8,"III":3},"goal":15,"min_role":"Котёнок","medal_ids":"3298, 3297, 3296","icon_id":"3298","description":"I ст. — 15, II ст. — 8, III ст. — 3 балла","scoring_items":["Уникальный предмет — 5","Бафф — 3","Ракушки — 2"],"sort_order":18},
       {"slug":"istrebitelyu_zhivotnykh","title":"Истребителю животных","category":"resource","claim_type":"self","special_mode":"","is_stepped":true,"thresholds":{"I":400,"II":250,"III":100},"goal":400,"min_role":"Ученик","medal_ids":"3301, 3300, 3299","icon_id":"3301","description":"I ст. — 400, II ст. — 250, III ст. — 100 дичи","scoring_items":["Добыча — 1","Северное побережье — 0,5","Фруктовая смесь — 3"],"sort_order":19},
-
-      /* Степенные — За выполнение требований */
       {"slug":"chistilshchiku","title":"Чистильщику","category":"requirements","claim_type":"self","special_mode":"clean_location","is_stepped":true,"thresholds":{"I":450,"II":300,"III":150},"goal":450,"min_role":"Котёнок","medal_ids":"3304, 3303, 3302","icon_id":"3304","description":"I ст. — 450, II ст. — 300, III ст. — 150 оффнутых в палатки","scoring_items":["Перенос в палатки — 1"],"sort_order":20},
       {"slug":"luchshemu_boytsu","title":"Лучшему бойцу","category":"requirements","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":9,"II":6,"III":3},"goal":9,"min_role":"Ученик","medal_ids":"3307, 3306, 3305","icon_id":"3307","description":"I ст. — 9, II ст. — 6, III ст. — 3 балла","scoring_items":["Участие в турнире — 1","Призовое место — 3"],"sort_order":21},
       {"slug":"issledovatelyu_glubin","title":"Исследователю глубин","category":"requirements","claim_type":"staff","special_mode":"","is_stepped":true,"thresholds":{"I":70,"II":40,"III":20},"goal":70,"min_role":"Ученик","medal_ids":"3262, 3261, 3260","icon_id":"3262","description":"I ст. — 70, II ст. — 40, III ст. — 20 баллов","scoring_items":["Обход Дальних Вод — 3","Заход в утином походе — 2"],"sort_order":22},
-
-      /* Нестепенные — За работу в отрядах Острова Юности */
       {"slug":"aktivistu_kotyachikh_otryadov","title":"Активисту котячьих отрядов","category":"squad_work","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":100,"min_role":"Котёнок","medal_ids":"3313, 3314, 3315, 3316, 3317","icon_id":"3313","description":"а) 20 б. за нед. (отряд 150+); б) 100 б. за время деятельности","scoring_items":[],"sort_order":23},
       {"slug":"aktivnomu_malku","title":"Активному мальку","category":"squad_work","claim_type":"self","special_mode":"","is_stepped":false,"thresholds":null,"goal":50,"min_role":"Котёнок","medal_ids":"3318","icon_id":"3318","description":"Набрать 50 баллов","scoring_items":[],"sort_order":24},
       {"slug":"za_pobedu_v_kotyachikh_sorevnovaniyakh","title":"За победу в котячьих соревнованиях","category":"squad_work","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Котёнок","medal_ids":"3319","icon_id":"3319","description":"Участник победившего / активист проигравшего отряда или 3× активист Юности","scoring_items":[],"sort_order":25},
-
-      /* Нестепенные — За выполнение требований */
       {"slug":"za_tvorchestvo","title":"За творчество","category":"requirements","claim_type":"self","special_mode":"","is_stepped":false,"thresholds":null,"goal":40,"min_role":"Котёнок","medal_ids":"3327","icon_id":"3327","description":"Набрать 40 баллов","scoring_items":["Отрисовка клона — 2","Скин предмета — 1","Новый предмет — 3","Рисунок в блог — 4","Шапка в блог — 7","Новый фон — 10","Костюм бота/актёра — 3"],"sort_order":26},
       {"slug":"podvodnaya_lodka","title":"Подводная лодка","category":"requirements","claim_type":"self","special_mode":"submarine","is_stepped":false,"thresholds":null,"goal":50,"min_role":"Молодой воин","medal_ids":"3330","icon_id":"3330","description":"50 баллов (5 разных котят)","scoring_items":["Заход на дно — 1","30 мин на скалах — 1","30 мин бабочки — 1"],"sort_order":27},
       {"slug":"nadziratelyu","title":"Надзирателю","category":"requirements","claim_type":"self","special_mode":"","is_stepped":false,"thresholds":null,"goal":7,"min_role":"Молодой воин","medal_ids":"3337","icon_id":"3337","description":"Набрать 7 баллов","scoring_items":["Переходящий — 3","Изгнанник / гость 4+ дней — 2","Нарушитель ОП / гость до 3 дней — 1"],"sort_order":28},
       {"slug":"zashchitniku_plemeni","title":"Защитнику племени","category":"requirements","claim_type":"self","special_mode":"","is_stepped":false,"thresholds":null,"goal":9,"min_role":"Молодой воин","medal_ids":"3345","icon_id":"3345","description":"Набрать 9 баллов","scoring_items":["Руководство ЧС / слежка — 3","Капкан — 2","Помощь ЧС — 1","Участие в казни — 2"],"sort_order":29},
       {"slug":"za_podnyatie_boevogo_dukha_plemeni","title":"За поднятие боевого духа племени","category":"requirements","claim_type":"self","special_mode":"","is_stepped":false,"thresholds":null,"goal":30,"min_role":"Котёнок","medal_ids":"3308","icon_id":"3308","description":"Набрать 30 баллов","scoring_items":["Малая/одиночная груша — 2","Большая груша — 1"],"sort_order":30},
-
       {"slug":"delu_vremya_potekhe_ekhekhe","title":"Делу – время, потехе – ехехе","category":"requirements","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":30,"min_role":"Котёнок","medal_ids":"4693","icon_id":"4693","description":"Набрать 30 баллов","scoring_items":["Поздравление — 2","Игра острова Веселья — 7"],"sort_order":31},
       {"slug":"pomoshchniku_tselitelya","title":"Помощнику целителя","category":"requirements","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Ученик","medal_ids":"3312","icon_id":"3312","description":"100 мероприятий и 5 охот на мышей","scoring_items":[],"sort_order":32},
       {"slug":"na_strazhe_poryadka","title":"На страже порядка","category":"requirements","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":50,"min_role":"Котёнок","medal_ids":"1477","icon_id":"1477","description":"50 баллов за охранные мероприятия","scoring_items":["Активная охрана (30 мин) — 2","Пассивная охрана (30 мин) — 1"],"sort_order":33},
       {"slug":"zastryal_v_detstve","title":"Застрял в детстве","category":"requirements","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"3328","icon_id":"3328","description":"10 лекций и 5 сказок","scoring_items":[],"sort_order":34},
       {"slug":"znatoku_legend","title":"Знатоку легенд","category":"requirements","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":20,"min_role":"Молодой воин","medal_ids":"3324","icon_id":"3324","description":"Рассказать 20 сказок","scoring_items":[],"sort_order":35},
       {"slug":"molniya","title":"Молния","category":"requirements","claim_type":"staff","special_mode":"","is_stepped":false,"thresholds":null,"goal":8,"min_role":"Ученик","medal_ids":"3329","icon_id":"3329","description":"8 побед в догонялках","scoring_items":[],"sort_order":36},
-
       {"slug":"boytsu_yunykh_kogtey_shkurodyorov_iskusnykh_khishchnikov","title":"Бойцу Юных Когтей/Шкуродёров/Искусных Хищников","category":"requirements","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Ученик","medal_ids":"3879, 3878, 3877","icon_id":"3879","description":"Соответствие рангу + 15 ч активного боя","scoring_items":[],"sort_order":37},
       {"slug":"bravomu_voinu","title":"Бравому воину","category":"requirements","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Котёнок","medal_ids":"3336","icon_id":"3336","description":"Макс. уровень Боевых умений + контрольное задание","scoring_items":[],"sort_order":38},
       {"slug":"sledopyt","title":"Следопыт","category":"requirements","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Котёнок","medal_ids":"5506","icon_id":"5506","description":"Макс. уровень Нюха + контрольное задание","scoring_items":[],"sort_order":39},
@@ -788,8 +773,6 @@
       {"slug":"starshim_voinam_za_pomoshch_v_organizatsii_raboty_plemeni","title":"Старшим воинам за помощь в организации работы племени","category":"requirements","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":10,"min_role":"Старший воин","medal_ids":"3338","icon_id":"3338","description":"10 баллов, ОБК и ветка на ОБК","scoring_items":["ОБК — 2","Ветка ОБК — 1","Испытание — 1"],"sort_order":50},
       {"slug":"za_pomoshch_v_organizatsii_raboty_plemeni","title":"За помощь в организации работы племени","category":"requirements","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин / Воин","medal_ids":"3339","icon_id":"3339","description":"Актив в команде или на острове","scoring_items":[],"sort_order":51},
       {"slug":"morskoy_volk","title":"Морской волк","category":"requirements","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"3335","icon_id":"3335","description":"15 свободных активных охот","scoring_items":[],"sort_order":52},
-
-      /* Нестепенные — За заслуги перед племенем (по запросу) */
       {"slug":"za_razrabotku_sorevnovaniy","title":"За разработку соревнований","category":"merit","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"3309","icon_id":"3309","description":"Активное участие в разработке соревнования","scoring_items":[],"sort_order":53},
       {"slug":"kuratoru","title":"Куратору","category":"merit","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"3310","icon_id":"3310","description":"Завершение срока кураторства","scoring_items":[],"sort_order":54},
       {"slug":"za_organizatsiyu_meropriyatiy","title":"За организацию мероприятий","category":"merit","claim_type":"request","special_mode":"","is_stepped":false,"thresholds":null,"goal":1,"min_role":"Молодой воин","medal_ids":"3325","icon_id":"3325","description":"Организация мероприятия острова Веселья","scoring_items":[],"sort_order":55},
@@ -958,33 +941,32 @@
       const awardedSet = new Set();
       if (!profileId) return { map, awardedSet };
 
-      const [progTableRows, legacyProg, approvedReqs] = await Promise.all([
-        sbRest(`profile_medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,total_points`).catch(() => null),
-        sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_code,points,awarded`).catch(() => []),
+      const [logsRows, legacyProg, approvedReqs] = await Promise.all([
+        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,points,qty,status,activity_type`).catch(() => []),
+        sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_code,awarded`).catch(() => []),
         sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
       ]);
 
-      if (Array.isArray(progTableRows) && progTableRows.length) {
-        for (const r of progTableRows) {
-          map.set(String(r.medal_key), Number(r.total_points || 0));
-        }
+      const sums = new Map();
+      for (const r of Array.isArray(logsRows) ? logsRows : []) {
+        if (!r?.medal_key || r.status === "voided" || r.activity_type === "medal_award") continue;
+        const key = String(r.medal_key);
+        const pts = Number(r.points ?? r.qty ?? 0);
+        sums.set(key, Number(((sums.get(key) || 0) + pts).toFixed(2)));
+      }
+      for (const [key, pts] of sums.entries()) {
+        map.set(key, pts);
       }
 
       for (const r of Array.isArray(legacyProg) ? legacyProg : []) {
         if (!r?.medal_code) continue;
         const key = String(r.medal_code);
         if (r.awarded) awardedSet.add(key);
-        if (!map.has(key)) {
-          const pts = Number(r.points ?? (r.awarded ? 1 : 0));
-          map.set(key, pts);
-        }
       }
 
       for (const r of Array.isArray(approvedReqs) ? approvedReqs : []) {
         if (!r?.medal_slug) continue;
-        const key = String(r.medal_slug);
-        awardedSet.add(key);
-        map.set(key, Math.max(Number(map.get(key) || 0), 1));
+        awardedSet.add(String(r.medal_slug));
       }
 
       return { map, awardedSet };
@@ -1186,6 +1168,16 @@
         }
       };
 
+      const loadLogs = async (slug) => {
+        logsList.innerHTML = `<div class="muted mono">Загружаем…</div>`;
+        const rows = await sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profile.id)}&medal_key=eq.${encodeURIComponent(slug)}&order=created_at.desc&limit=15`).catch(() => []);
+        if (!rows?.length) { logsList.innerHTML = `<div class="muted" style="margin-top:6px;">Записей пока нет.</div>`; return; }
+        logsList.innerHTML = rows.map((r) => {
+          const stateLabel = r.status === "voided" ? "аннулировано" : (r.review_state === "verified" ? "подтверждено" : (r.review_state || "на проверке"));
+          return `<div class="log-row ${r.status === "voided" ? "is-voided" : ""}"><span><strong class="mono">+${esc(r.points || 0)} б.</strong> ${esc(r.comment || "")}</span><span class="muted mono">${esc(stateLabel)}</span></div>`;
+        }).join("");
+      };
+
       const openModal = (medal, mode = "report") => {
         if (!medal) return;
         const isSummary = isSummaryMedal(medal);
@@ -1256,13 +1248,6 @@
         currentMode = "report";
         applyModalModeUi(selected, currentMode);
       });
-
-      const loadLogs = async (slug) => {
-        logsList.innerHTML = `<div class="muted mono">Загружаем…</div>`;
-        const rows = await sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profile.id)}&medal_key=eq.${encodeURIComponent(slug)}&order=created_at.desc&limit=10`).catch(() => []);
-        if (!rows?.length) { logsList.innerHTML = `<div class="muted" style="margin-top:6px;">Записей пока нет.</div>`; return; }
-        logsList.innerHTML = rows.map((r) => `<div class="log-row ${r.status === "voided" ? "is-voided" : ""}"><span><strong class="mono">+${esc(r.points || 0)} б.</strong> ${esc(r.comment || "")}</span><span class="muted mono">${esc(r.status || "active")}</span></div>`).join("");
-      };
 
       toggleLogsBtn.addEventListener("click", async () => {
         const next = logsBox.style.display === "none";
