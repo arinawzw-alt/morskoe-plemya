@@ -487,7 +487,6 @@
     import { requireAuth, renderChrome } from "./js/guard.js?v=11";
     import { sbRest, uploadAvatarFile, uploadBoardBlob, esc } from "./js/db.js?v=11";
     import { setSession } from "./js/config.js?v=11";
-    import { renderProfileMedalIconsShelf } from "./js/medals-workflow.js?v=11";
 
     const BOARD_KEYS = ["youth", "teams", "islands"];
     const BOARD_TITLES = {
@@ -1009,7 +1008,6 @@
       } catch {}
 
       await loadIssuedBoards(profile);
-      await renderProfileMedalIconsShelf(document.getElementById("profile-medals-shelf"), profile.id);
 
       const avatarFileInput = document.getElementById("avatar-file");
       document.getElementById("choose-avatar-btn").addEventListener("click", () => avatarFileInput.click());
