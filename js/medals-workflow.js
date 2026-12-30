@@ -17,25 +17,35 @@ export const CLAIM_TYPE_LABELS = {
   other: "Иные",
 };
 
+const YOUTH_SQUAD_SLUGS = new Set([
+  "aktivistu_kotyachikh_otryadov",
+  "aktivnomu_malku",
+  "za_pobedu_v_kotyachikh_sorevnovaniyakh",
+]);
+
 export function normalizeCategoryKey(medal) {
-  const raw = String(medal?.category || medal?.section || "").trim().toLowerCase();
-  if (["command", "командные"].includes(raw)) return "command";
-  if (["island", "островные"].includes(raw)) return "island";
-  if (["resource", "resources", "за добычу ресурсов", "за добычу"].includes(raw)) return "resource";
-  if (["requirements", "за выполнение требований", "за выполнение"].includes(raw)) return "requirements";
+  const slug = String(medal?.slug || "").trim().toLowerCase();
+  if (YOUTH_SQUAD_SLUGS.has(slug)) return "squad_work";
+
+  const raw = String(medal?.category || medal?.section || medal?.category_raw || "")
+    .trim()
+    .toLowerCase();
+
   if (
-    [
-      "squad_work",
-      "youth_squad",
-      "youth_island",
-      "работа в отрядах",
-      "за работу в отрядах",
-      "за работу в отрядах острова юности",
-    ].includes(raw)
+    raw.includes("остров юности") ||
+    raw.includes("котячьих отряд") ||
+    raw.includes("squad_work") ||
+    raw.includes("youth_squad") ||
+    raw.includes("youth_island") ||
+    raw.includes("работа в отрядах")
   ) {
     return "squad_work";
   }
-  if (["merit", "за заслуги перед племенем", "заслуги"].includes(raw)) return "merit";
+  if (raw.includes("command") || raw.includes("командн")) return "command";
+  if (raw.includes("island") || raw.includes("островн")) return "island";
+  if (raw.includes("resource") || raw.includes("добыч")) return "resource";
+  if (raw.includes("requirement") || raw.includes("требован")) return "requirements";
+  if (raw.includes("merit") || raw.includes("заслуг")) return "merit";
   return "other";
 }
 
