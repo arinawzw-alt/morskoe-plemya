@@ -136,8 +136,14 @@
     }
     .search-clear.is-visible { display: inline-flex; align-items: center; justify-content: center; }
 
+    #medals-catalog-root {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
     details.catalog-group {
-      margin-top: 18px;
+      margin-top: 0;
       border-radius: 24px;
       border: 1px solid var(--border, rgba(90, 75, 95, 0.16));
       background: var(--surface-soft, #f7f2f5);
@@ -390,7 +396,7 @@
           <img
             src="./medals/3256.png"
             alt="За активное участие в жизни племени"
-            loading="lazy"
+            decoding="async"
             onerror="this.outerHTML='<div class=\'art-fallback\'>3256</div>';"
           />
           <div style="min-width:0;">
@@ -554,8 +560,8 @@
   </div>
 
   <script type="module">
-    import { requireAuth, renderChrome } from "./js/guard.js";
-    import { sbRest, esc } from "./js/db.js";
+    import { requireAuth, renderChrome } from "./js/guard.js?v=11";
+    import { sbRest, esc } from "./js/db.js?v=11";
 
     const user = requireAuth();
     if (user) {
@@ -592,7 +598,7 @@
       const url = getMedalIconUrl(medal);
       const idPart = idAttr ? ` id="${esc(idAttr)}"` : "";
       if (!url) return `<div${idPart} class="${cls} art-fallback">Арт</div>`;
-      return `<img${idPart} class="${cls}" src="${esc(url)}" alt="${esc(medal?.title || "Медаль")}" loading="lazy" onerror="this.outerHTML='<div class=\\'${cls} art-fallback\\'>Арт</div>';" />`;
+      return `<img${idPart} class="${cls}" src="${esc(url)}" alt="${esc(medal?.title || "Медаль")}" decoding="async" onerror="this.outerHTML='<div class=\\'${cls} art-fallback\\'>Арт</div>';" />`;
     }
 
     function isSteppedMedal(medal) {
@@ -692,18 +698,54 @@
       return ["creator", "создатель", "admin", "moderator", "модер", "commander", "head"].some((k) => role.includes(k));
     }
 
+    async function loadProgressMap(profileId) {
+      const map = new Map();
+      if (!profileId) return map;
+
+      const progTableRows = await sbRest(
+        `profile_medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,total_points`
+      ).catch(() => null);
+
+      if (Array.isArray(progTableRows) && progTableRows.length) {
+        for (const r of progTableRows) {
+          map.set(String(r.medal_key), Number(r.total_points || 0));
+        }
+        return map;
+      }
+
+      const [legacyProg, approvedReqs] = await Promise.all([
+        sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_code,points,awarded`).catch(() => []),
+        sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
+      ]);
+
+      for (const r of Array.isArray(legacyProg) ? legacyProg : []) {
+        if (!r?.medal_code) continue;
+        const key = String(r.medal_code);
+        const pts = Number(r.points ?? (r.awarded ? 1 : 0));
+        map.set(key, Math.max(Number(map.get(key) || 0), pts));
+      }
+
+      for (const r of Array.isArray(approvedReqs) ? approvedReqs : []) {
+        if (!r?.medal_slug) continue;
+        const key = String(r.medal_slug);
+        map.set(key, Math.max(Number(map.get(key) || 0), 1));
+      }
+
+      return map;
+    }
+
     async function initMedals(profile) {
       let catalog = [];
       let progressMap = new Map();
       let catalogError = "";
 
       try {
-        const [medalsRows, progRows] = await Promise.all([
+        const [medalsRows, loadedProgress] = await Promise.all([
           sbRest("medals_catalog?order=sort_order.asc,title.asc").catch(() => []),
-          sbRest(`profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`).catch(() => []),
+          loadProgressMap(profile.id),
         ]);
         catalog = Array.isArray(medalsRows) && medalsRows.length ? medalsRows : FULL_CATALOG.slice();
-        for (const r of progRows || []) progressMap.set(String(r.medal_key), Number(r.total_points || 0));
+        progressMap = loadedProgress;
       } catch (err) {
         catalogError = err?.message || String(err);
         catalog = FULL_CATALOG.slice();
@@ -1065,8 +1107,11 @@
         countFlat.textContent = String(flat.length);
         countEl.textContent = `${filtered.length} / ${catalogWithoutSummary.length}`;
 
-        groupStepped.open = stepped.length > 0;
-        groupFlat.open = flat.length > 0;
+        const hasActiveQuery = Boolean(searchQuery.trim() || activeFilter !== "all" || activeSection !== "all");
+        if (hasActiveQuery) {
+          groupStepped.open = stepped.length > 0;
+          groupFlat.open = flat.length > 0;
+        }
 
         bodyStepped.innerHTML = renderSubSections(stepped, true);
         bodyFlat.innerHTML = renderSubSections(flat, false);
@@ -1237,8 +1282,7 @@
             });
           }
 
-          const progRows = await sbRest(`profile_medal_progress?profile_id=eq.${encodeURIComponent(profile.id)}&select=medal_key,total_points`).catch(() => []);
-          progressMap = new Map((progRows || []).map((r) => [String(r.medal_key), Number(r.total_points || 0)]));
+          progressMap = await loadProgressMap(profile.id);
           refreshSummary();
           renderCatalog();
           if (logsBox.style.display !== "none") await loadLogs(selected.slug);
@@ -1259,3 +1303,4 @@
   </script>
 </body>
 </html>
+```[cite: 14, 15]
