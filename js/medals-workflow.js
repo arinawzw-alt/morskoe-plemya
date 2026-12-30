@@ -42,9 +42,7 @@ export async function registerUniqueMedalItems({ profileId, medalSlug, itemKeys,
       });
       inserted.push(k);
     } catch (err) {
-      if (err?.status === 409) {
-        duplicates.push(k);
-      }
+      if (err?.status === 409) duplicates.push(k);
     }
   }
   return { inserted, duplicates };
@@ -95,23 +93,43 @@ export async function submitMedalRequest({
   return { requestId: reqId, dedup };
 }
 
-export async function renderProfileMedalIconsShelf(container, profileId) {
-  if (!container || !profileId) return;
+export async function fetchAwardedMedalSlugs(profileId) {
+  const slugs = new Set();
+  if (!profileId) return slugs;
 
-  const [progRows, reqRows, catRows] = await Promise.all([
+  const [progRows, reqRows, profileProgRows] = await Promise.all([
     sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&awarded=eq.true&select=medal_code`).catch(() => []),
     sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
-    sbRest("medals_catalog?select=slug,title,icon_url,medal_ids,icon_id").catch(() => []),
+    sbRest(`profile_medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,awarded,is_awarded,total_points`).catch(() => []),
   ]);
 
-  const slugs = new Set();
   for (const r of Array.isArray(progRows) ? progRows : []) {
     if (r?.medal_code) slugs.add(String(r.medal_code));
   }
   for (const r of Array.isArray(reqRows) ? reqRows : []) {
     if (r?.medal_slug) slugs.add(String(r.medal_slug));
   }
-  if (!slugs.size) return;
+  for (const r of Array.isArray(profileProgRows) ? profileProgRows : []) {
+    if (!r?.medal_key) continue;
+    if (r.awarded === true || r.is_awarded === true || Number(r.total_points || 0) >= 1) {
+      slugs.add(String(r.medal_key));
+    }
+  }
+  return slugs;
+}
+
+export async function renderProfileMedalIconsShelf(container, profileId) {
+  if (!container || !profileId) return;
+
+  const [slugs, catRows] = await Promise.all([
+    fetchAwardedMedalSlugs(profileId),
+    sbRest("medals_catalog?select=slug,title,icon_url,medal_ids,icon_id").catch(() => []),
+  ]);
+
+  if (!slugs.size) {
+    container.innerHTML = `<div class="muted" style="font-size:13px;">Выданных медалей пока нет.</div>`;
+    return;
+  }
 
   const catMap = new Map((Array.isArray(catRows) ? catRows : []).map((m) => [String(m.slug), m]));
   const icons = [];
@@ -127,7 +145,10 @@ export async function renderProfileMedalIconsShelf(container, profileId) {
     if (!url) continue;
     const label = esc(m?.title || slug);
     icons.push(
-      `<img src="${esc(url)}" alt="${label}" title="${label}" decoding="async" style="width:64px;height:64px;object-fit:contain;display:block;" onerror="this.remove();" />`
+      `<div title="${label}" style="display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:8px 10px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--border);min-width:84px;">
+        <img src="${esc(url)}" alt="${label}" decoding="async" style="width:56px;height:56px;object-fit:contain;display:block;" onerror="this.closest('div').remove();" />
+        <span style="font-size:11px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${label}</span>
+      </div>`
     );
   }
 
@@ -136,7 +157,7 @@ export async function renderProfileMedalIconsShelf(container, profileId) {
   container.className = "";
   container.style.display = "flex";
   container.style.flexWrap = "wrap";
-  container.style.gap = "12px";
+  container.style.gap = "10px";
   container.style.alignItems = "center";
   container.innerHTML = icons.join("");
 }
