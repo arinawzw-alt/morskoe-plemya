@@ -1,3 +1,13 @@
+
+
+
+Арина Добрынина
+
+
+mod
+
+Экспортировать
+
 <!DOCTYPE html>
 <html lang="ru" data-theme="day">
 <head>
@@ -19,8 +29,24 @@
       gap: 12px;
       align-items: center;
     }
-    .queue-meta { display: grid; gap: 4px; min-width: 0; flex: 1 1 320px; }
+    .queue-meta { display: grid; gap: 5px; min-width: 0; flex: 1 1 320px; }
     .queue-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .queue-head-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      align-items: center;
+    }
+    .queue-comment {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      word-break: break-word;
+    }
+    .queue-submeta {
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
     .board-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
     .board-thumb-card {
       display: grid;
@@ -136,6 +162,14 @@
       gap: 12px;
       margin-bottom: 14px;
     }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
     .bulk-preview-table {
       width: 100%;
       border-collapse: collapse;
@@ -152,6 +186,19 @@
       border-color: rgba(88, 178, 155, 0.55);
       color: var(--ink);
     }
+    .notice-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+    .notice-banner.is-ok { display: flex; background: rgba(88, 178, 155, 0.16); border: 1px solid rgba(88, 178, 155, 0.45); }
+    .notice-banner.is-warn { display: flex; background: rgba(230, 175, 85, 0.16); border: 1px solid rgba(230, 175, 85, 0.45); }
+    .notice-banner.is-bad { display: flex; background: rgba(217, 100, 100, 0.16); border: 1px solid rgba(217, 100, 100, 0.45); }
   </style>
 </head>
 <body>
@@ -199,8 +246,8 @@
           </select>
           <select id="mw-group-by">
             <option value="none">Без группировки</option>
-            <option value="player">Сортировка/группа: по игроку</option>
-            <option value="medal">Сортировка/группа: по медали</option>
+            <option value="player">Группа: по игроку</option>
+            <option value="medal">Группа: по медали</option>
           </select>
           <select id="mw-sort">
             <option value="newest">Сначала новые</option>
@@ -214,7 +261,7 @@
           <div class="section-head" style="margin-bottom:0;padding-bottom:8px;">
             <div>
               <h3 style="margin:0;">Массовая выдача баллов</h3>
-              <div class="status-note">Выберите команду/раздел, медаль и требование, укажите список ID/ников (можно с <code>×2</code> или <code>:2</code>)</div>
+              <div class="status-note">Выберите раздел, медаль и требование, укажите список ID/ников (можно с <code>x2</code> или <code>:2</code>)</div>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" id="mw-bulk-clear">Очистить</button>
           </div>
@@ -238,7 +285,7 @@
             </div>
           </div>
 
-          <div class="grid-2">
+          <div class="grid-3">
             <div>
               <label for="mw-bulk-req">Требование / норматив</label>
               <select id="mw-bulk-req"></select>
@@ -246,6 +293,15 @@
             <div>
               <label for="mw-bulk-points">Баллов за 1 единицу</label>
               <input id="mw-bulk-points" type="number" step="0.5" value="1" />
+            </div>
+            <div>
+              <label for="mw-bulk-coeff">Коэффициент (множитель)</label>
+              <select id="mw-bulk-coeff">
+                <option value="1" selected>x1</option>
+                <option value="1.5">x1.5</option>
+                <option value="2">x2</option>
+                <option value="3">x3</option>
+              </select>
             </div>
           </div>
 
@@ -261,17 +317,59 @@
             </div>
             <div>
               <label for="mw-bulk-comment">Комментарий к пакету</label>
-              <input id="mw-bulk-comment" placeholder="Например, Рейд 30.12, отчёт #12" />
+              <input id="mw-bulk-comment" placeholder="Например, Рейд 30.12, отчёт 12" />
             </div>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn btn-ghost btn-sm" id="mw-bulk-preview-btn">Обновить предпросмотр</button>
             <button type="button" class="btn btn-aqua btn-sm" id="mw-bulk-submit-btn">Начислить всем</button>
-            <span class="status-note mono" id="mw-bulk-summary">Записей: 0 · Сумма: 0 б.</span>
+            <span class="status-note mono" id="mw-bulk-summary">Записей: 0 · Сумма: 0 б. (x1)</span>
           </div>
 
           <div id="mw-bulk-preview-wrap" style="overflow:auto;"></div>
+        </div>
+
+        <div class="bulk-panel" id="medal-guards-beta-panel" style="display:none;">
+          <div class="section-head" style="margin-bottom:0;padding-bottom:8px;">
+            <div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <h3 style="margin:0;">Автоподсчёт по отчётам с блога</h3>
+                <span class="badge badge-auto">BETA · Стражи</span>
+              </div>
+              <div class="status-note">Вставьте обычный текст отчётов стражей (без BBCode). Комментарии не по шаблонам и «Свободная активная охота» автоматически отбрасываются.</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="mw-guards-clear">Очистить</button>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="mw-guards-coeff">Коэффициент события</label>
+              <select id="mw-guards-coeff">
+                <option value="1" selected>x1 (обычный день)</option>
+                <option value="1.5">x1.5</option>
+                <option value="2">x2 (праздничный / двойной)</option>
+                <option value="3">x3</option>
+              </select>
+            </div>
+            <div>
+              <label for="mw-guards-comment">Комментарий к пакету (необязательно)</label>
+              <input id="mw-guards-comment" placeholder="Например, Отчёты стражей за 31.12" />
+            </div>
+          </div>
+
+          <div>
+            <label for="mw-guards-raw">Текст отчётов с блога</label>
+            <textarea id="mw-guards-raw" rows="8" placeholder="Стражи. Урок&#10;Время: 19:00&#10;Тема: Нарушители&#10;Проводящий: Лоскут (Львиная)&#10;Помощник(и): Фырканье&#10;Участники: Гагарочка, Воронка"></textarea>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-ghost btn-sm" id="mw-guards-parse-btn">Разобрать и посчитать</button>
+            <button type="button" class="btn btn-aqua btn-sm" id="mw-guards-apply-btn">Начислить по отчётам</button>
+            <span class="status-note mono" id="mw-guards-summary">Строк: 0 · Готово: 0 · Сумма: 0 б.</span>
+          </div>
+
+          <div id="mw-guards-preview-wrap" style="overflow:auto;"></div>
         </div>
 
         <div class="board-editor-panel" id="board-editor-panel" style="display:none;">
@@ -393,10 +491,10 @@
     const BOARD_LOG_STORAGE_KEY = "morskoe_board_review_logs_v1";
 
     const MEDAL_CATALOG_META = [
-      { slug: "aktivistu_komandy_issledovateley", title: "Активисту команды исследователей", category: "command", thresholds: { III: 60, II: 120, I: 180 }, goal: 180, scoring: ["Сбор комка — 0,5", "Сбор гнезда — 1", "Караул (30 минут) — 1,5", "Утиный поход (2 захода) — 2,5", "Участие в паутиннике — 2", "Сбор паутинника — 1", "Урок, обход — 3", "Рейд за кроликами — 5", "Новая карта — 5", "Участие в нейтральном патруле — 2", "Сбор нейтрального патруля — 1"] },
-      { slug: "aktivistu_komandy_sobirateley", title: "Активисту команды собирателей", category: "command", thresholds: { III: 80, II: 160, I: 240 }, goal: 240, scoring: ["Травник, Мховник, Веточник — 1", "Охота, Мышник — 2", "Урок — 3", "Рейд на бананы — 5", "Охотничьи состязания — 10"] },
+      { slug: "aktivistu_komandy_issledovateley", title: "Активисту команды исследователей", category: "command", thresholds: { III: 60, II: 120, I: 180 }, goal: 180, scoring: ["Сбор комка — 0,5", "Сбор гнезда — 1", "Караул (30 минут) — 1,5", "Утиный поход (2 захода) — 2,5", "Участие в паутиннике — 2", "Сбор паутинника — 1", "Урок — 3", "Обход — 3", "Рейд за кроликами — 5", "Новая карта — 5", "Участие в нейтральном патруле — 2", "Сбор нейтрального патруля — 1"] },
+      { slug: "aktivistu_komandy_sobirateley", title: "Активисту команды собирателей", category: "command", thresholds: { III: 80, II: 160, I: 240 }, goal: 240, scoring: ["Травник — 1", "Мховник — 1", "Веточник — 1", "Охота — 2", "Мышник — 2", "Урок — 3", "Рейд на бананы — 5", "Охотничьи состязания — 10"] },
       { slug: "aktivistu_komandy_strazhey", title: "Активисту команды стражей", category: "command", thresholds: { III: 40, II: 80, I: 120 }, goal: 120, scoring: ["Рейд на ястреба — 10", "Организация и участие в тренировке ЧС — 5", "Урок — 3", "Сбор секторов — 2", "Ведение догонялок — 2", "Участие в догонялках — 1", "Участие в секторах — 1", "Помощь в уроке — 1", "Помощник на ИС — 1"] },
-      { slug: "aktivistu_komandy_nadezhd", title: "Активисту команды надежд", category: "command", thresholds: { III: 30, II: 60, I: 90 }, goal: 90, scoring: ["Проведение урока, вечера легенд — 2", "Проведение лекции — 3", "Опрос родителя или котёнка — 0,5", "Поход к Беатрис (ведущий) — 2", "Поход к Беатрис (сопровождающий) — 1", "Прослушивание легенды/лекции/урока — 1", "Написанная и одобренная сказка/легенда — 5", "Принятие испытания у котёнка — 2"] },
+      { slug: "aktivistu_komandy_nadezhd", title: "Активисту команды надежд", category: "command", thresholds: { III: 30, II: 60, I: 90 }, goal: 90, scoring: ["Проведение урока — 2", "Проведение вечера легенд — 2", "Проведение лекции — 3", "Опрос родителя или котёнка — 0,5", "Поход к Беатрис (ведущий) — 2", "Поход к Беатрис (сопровождающий) — 1", "Прослушивание легенды/лекции/урока — 1", "Написанная и одобренная сказка/легенда — 5", "Принятие испытания у котёнка — 2"] },
       { slug: "aktivistu_boevogo_ostrova", title: "Активисту Боевого острова", category: "island", thresholds: { III: 20, II: 40, I: 60 }, goal: 60, scoring: ["1 час активного боя/тренировки — 1", "1 час ведения активного боя — 2", "Проведение турнира — 3", "Участие в турнире — 2"] },
       { slug: "aktivistu_ostrova_veselya", title: "Активисту острова веселья", category: "island", thresholds: { III: 30, II: 60, I: 90 }, goal: 90, scoring: ["Поздравление соплеменника — 3", "Разработка мероприятия — 5", "Участие в качестве актёра — 3", "Проведение игры — 5", "Создание/редактирование блогов — 5", "Диалоги для ботов/актёров — 7"] },
       { slug: "aktivistu_ostrova_yunosti", title: "Активисту острова юности", category: "island", thresholds: { III: 30, II: 60, I: 90 }, goal: 90, scoring: ["Час игры — 2", "Еженедельное задание — 1", "Разработка мероприятия — 7"] },
@@ -416,7 +514,7 @@
       { slug: "za_tvorchestvo", title: "За творчество", category: "requirements", goal: 40, scoring: ["Отрисовка клона — 2", "Скин предмета — 1", "Новый предмет — 3", "Рисунок в блог — 4", "Шапка в блог — 7", "Новый фон — 10", "Костюм бота/актёра — 3"] },
       { slug: "podvodnaya_lodka", title: "Подводная лодка", category: "requirements", goal: 50, scoring: ["Заход на дно — 1", "30 мин на скалах — 1", "30 мин бабочки — 1"] },
       { slug: "nadziratelyu", title: "Надзирателю", category: "requirements", goal: 7, scoring: ["Переходящий — 3", "Изгнанник / гость 4+ дней — 2", "Нарушитель ОП / гость до 3 дней — 1"] },
-      { slug: "zashchitniku_plemeni", title: "Защитнику племени", category: "requirements", goal: 9, scoring: ["Руководство ЧС / слежка — 3", "Капкан — 2", "Помощь ЧС — 1", "Участие в казни — 2"] },
+      { slug: "zashchitniku_plemeni", title: "Защитнику племени", category: "requirements", goal: 9, scoring: ["Руководство ЧС — 3", "Слежка — 3", "Капкан — 2", "Помощь ЧС — 1", "Участие в казни — 2"] },
       { slug: "za_podnyatie_boevogo_dukha_plemeni", title: "За поднятие боевого духа племени", category: "requirements", goal: 30, scoring: ["Малая/одиночная груша — 2", "Большая груша — 1"] },
       { slug: "delu_vremya_potekhe_ekhekhe", title: "Делу – время, потехе – ехехе", category: "requirements", goal: 30, scoring: ["Поздравление — 2", "Игра острова Веселья — 7"] },
       { slug: "na_strazhe_poryadka", title: "На страже порядка", category: "requirements", goal: 50, scoring: ["Активная охрана (30 мин) — 2", "Пассивная охрана (30 мин) — 1"] },
@@ -426,6 +524,29 @@
       { slug: "starshim_voinam_za_pomoshch_v_organizatsii_raboty_plemeni", title: "Старшим воинам за помощь в организации работы племени", category: "requirements", goal: 10, scoring: ["ОБК — 2", "Ветка ОБК — 1", "Испытание — 1"] },
     ];
     const MEDAL_META_MAP = new Map(MEDAL_CATALOG_META.map((m) => [m.slug, m]));
+
+    const GUARDS_BETA_ROLES = new Set(["creator", "guardian", "commander"]);
+    const GUARDS_RATES = {
+      lessonLead: { medal_key: "aktivistu_komandy_strazhey", label: "Урок (проводящий)", unit: 3 },
+      lessonHelper: { medal_key: "aktivistu_komandy_strazhey", label: "Помощь в уроке", unit: 1 },
+      sectorsLead: { medal_key: "aktivistu_komandy_strazhey", label: "Сбор секторов", unit: 2 },
+      sectorsPart: { medal_key: "aktivistu_komandy_strazhey", label: "Участие в секторах", unit: 1 },
+      tagLead: { medal_key: "aktivistu_komandy_strazhey", label: "Ведение догонялок", unit: 2 },
+      tagPart: { medal_key: "aktivistu_komandy_strazhey", label: "Участие в догонялках", unit: 1 },
+      dogLead: { medal_key: "aktivistu_komandy_strazhey", label: "Организация и участие в тренировке ЧС", unit: 5 },
+      dogWatch: { medal_key: "aktivistu_komandy_strazhey", label: "Слежка / тренировка ЧС", unit: 5 },
+      examHelper: { medal_key: "aktivistu_komandy_strazhey", label: "Помощник на ИС", unit: 1 },
+      hawkRaid: { medal_key: "aktivistu_komandy_strazhey", label: "Рейд на ястреба", unit: 10 },
+    };
+
+    const ALLOWED_GUARD_TEMPLATES = [
+      /^стражи\.\s*(?:внеплановый\s+)?урок$/i,
+      /^стражи\.\s*сектора$/i,
+      /^стражи\.\s*догонялки$/i,
+      /^стражи\.\s*собака$/i,
+      /^стражи\.\s*испытание$/i,
+      /^стражи\.\s*рейд на ястреба$/i,
+    ];
 
     const staffUser = requireAuth({ staffOnly: true });
     if (staffUser) {
@@ -440,15 +561,20 @@
 
     function showNotice(text, kind = "") {
       const el = document.getElementById("mod-notice");
-      el.style.display = "block";
+      el.style.display = "flex";
       el.className = `notice-banner ${kind}`;
-      el.textContent = text;
+      el.innerHTML = `<span>${esc(text)}</span><button type="button" class="btn btn-ghost btn-sm" id="mod-notice-close">×</button>`;
+      document.getElementById("mod-notice-close")?.addEventListener("click", hideNotice);
     }
 
     function hideNotice() {
       const el = document.getElementById("mod-notice");
       el.style.display = "none";
-      el.textContent = "";
+      el.innerHTML = "";
+    }
+
+    function stripRequestTag(comment) {
+      return String(comment || "").replace(/^\[ЗАПРОС МЕДАЛИ\]\s*/i, "").trim();
     }
 
     function catwarProfileUrl(catwarId) {
@@ -457,11 +583,18 @@
     }
 
     function renderCatwarId(catwarId) {
-      const href = catwarProfileUrl(catwarId);
+      const cleanId = String(catwarId ?? "").replace(/\D+/g, "");
+      const href = catwarProfileUrl(cleanId);
       if (href) {
-        return `<a class="muted mono id-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">#${esc(catwarId)}</a>`;
+        return `<a class="muted mono id-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(cleanId)}</a>`;
       }
-      return `<span class="muted mono">#${esc(catwarId || "—")}</span>`;
+      return `<span class="muted mono">${esc(catwarId || "—")}</span>`;
+    }
+
+    function formatDateShort(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
     function canvasToDataUrl(canvas) {
@@ -550,9 +683,177 @@
       return out;
     }
 
+    function canUseGuardsBeta(profile) {
+      const role = String(profile?.role || "").toLowerCase();
+      const squad = String(profile?.squad || profile?.team || "").toLowerCase();
+      return GUARDS_BETA_ROLES.has(role) || squad.includes("страж") || squad.includes("guard");
+    }
+
+    function cleanGuardsDump(raw) {
+      return String(raw || "")
+        .replace(/\[\/?[a-zа-я0-9*=:#\s-]+\]/gi, "")
+        .replace(/[\u200b-\u200d\ufeff\u2800]/g, " ")
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .filter((line) => {
+          const t = line.trim();
+          if (!t) return true;
+          if (/^#\d+\s+/i.test(t)) return false;
+          if (/^жалоба$/i.test(t)) return false;
+          if (/^\d{1,2}\.\d{1,2}(?:\.\d{2,4})?$/.test(t)) return false;
+          return true;
+        })
+        .join("\n");
+    }
+
+    function isEmptyFieldValue(val) {
+      const v = String(val || "").trim().toLowerCase();
+      return !v || v === "-" || v === "—" || v === "нет" || v === "нету";
+    }
+
+    function isGuardTemplateTitle(title) {
+      const clean = String(title || "").replace(/\.+$/, "").trim();
+      return ALLOWED_GUARD_TEMPLATES.some((re) => re.test(clean));
+    }
+
+    function splitNamesList(raw) {
+      return String(raw || "")
+        .split(/[,;]+/)
+        .map((s) => s.replace(/\[[^\]]*\]/g, "").trim())
+        .filter((s) => s && !isEmptyFieldValue(s));
+    }
+
+    function parseNameAndCount(token, fallback = 1) {
+      const clean = String(token || "").trim();
+      const m = clean.match(/^(.*?)(?:\(([^)]*)\))?$/);
+      const name = (m ? m[1] : clean).trim();
+      const inside = (m?.[2] || "").toLowerCase();
+      const numMatch = inside.match(/([0-9]+(?:[.,][0-9]+)?)/);
+      let count = numMatch ? Number(numMatch[1].replace(",", ".")) : fallback;
+      if (inside.includes("трёхлап") || inside.includes("трехлап")) {
+        count = Math.max(count, 2);
+      }
+      return { name, count: Number.isFinite(count) && count > 0 ? count : fallback };
+    }
+
+    function parseTagParticipants(raw) {
+      const out = [];
+      const parts = String(raw || "").split(/[,;]+/);
+      for (const part of parts) {
+        const clean = part.trim();
+        if (!clean) continue;
+        const roundMatch = clean.match(/\[(\d+)\s*раунд[^\]]*\]\s*:?\s*(.+)$/i);
+        if (roundMatch) {
+          out.push({ name: roundMatch[2].trim(), count: Number(roundMatch[1]) || 1, note: `${roundMatch[1]} раунд.` });
+        } else {
+          out.push({ name: clean.replace(/\[[^\]]*\]/g, "").trim(), count: 1, note: "" });
+        }
+      }
+      return out.filter((x) => x.name && !isEmptyFieldValue(x.name));
+    }
+
+    function parseGuardsReports(rawText) {
+      const text = cleanGuardsDump(rawText).trim();
+      if (!text) return { entries: [], skipped: 0 };
+
+      const headerRegex = /^(Стражи\.\s*(?:(?:Внеплановый\s+)?Урок|Сектора|Догонялки\.?|Собака\.?|Испытание|Рейд на ястреба)|Свободная активная охота\.?)/gim;
+      const matches = [...text.matchAll(headerRegex)];
+      if (!matches.length) return { entries: [], skipped: 0 };
+
+      const entries = [];
+      let skipped = 0;
+
+      const pushEntry = (blockTitle, rawName, rateKey, qty = 1, extraNote = "") => {
+        const { name, count } = parseNameAndCount(rawName, qty);
+        if (!name || isEmptyFieldValue(name)) return;
+        const rate = GUARDS_RATES[rateKey];
+        entries.push({
+          blockTitle,
+          rawName: name,
+          medal_key: rate ? rate.medal_key : "aktivistu_komandy_strazhey",
+          label: rate ? rate.label : "Отметка в отчёте",
+          unit: rate ? rate.unit : 0,
+          qty: Number((count * qty).toFixed(2)),
+          note: extraNote,
+        });
+      };
+
+      for (let i = 0; i < matches.length; i++) {
+        const start = matches[i].index;
+        const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+        const block = text.slice(start, end).trim();
+        const title = matches[i][1].replace(/\.+$/, "").trim();
+
+        if (!isGuardTemplateTitle(title)) {
+          skipped += 1;
+          continue;
+        }
+
+        const fields = {};
+        for (const line of block.split("\n").slice(1)) {
+          const t = line.trim();
+          if (!t) continue;
+          const m = t.match(/^([А-ЯЁа-яё()/.\s-]+?)\s*:\s*(.*)$/);
+          if (m) fields[m[1].trim().toLowerCase()] = m[2].trim();
+        }
+
+        if (/урок/i.test(title)) {
+          if (!isEmptyFieldValue(fields["проводящий"])) {
+            pushEntry(title, fields["проводящий"], "lessonLead", 1, fields["тема"] || "");
+          }
+          const helpers = fields["помощник(и)"] ?? fields["помощники"] ?? "";
+          if (!isEmptyFieldValue(helpers)) {
+            for (const h of splitNamesList(helpers)) {
+              pushEntry(title, h, "lessonHelper", 1, fields["тема"] || "");
+            }
+          }
+        } else if (/сектора/i.test(title)) {
+          const lead = fields["собрал"] ?? fields["собрала"] ?? "";
+          if (!isEmptyFieldValue(lead)) pushEntry(title, lead, "sectorsLead", 1);
+          for (const u of splitNamesList(fields["участники"] || "")) {
+            pushEntry(title, u, "sectorsPart", 1);
+          }
+        } else if (/догонялки/i.test(title)) {
+          const lead = fields["собрал"] ?? fields["собрала"] ?? "";
+          if (!isEmptyFieldValue(lead)) pushEntry(title, lead, "tagLead", 1);
+          const rawParticipants = fields["участники"] || "";
+          const multiRound = rawParticipants.match(/\[(\d+)\s*раунд[^\]]*\]\s*:?\s*(.+)/i);
+          if (multiRound) {
+            const rounds = Number(multiRound[1]) || 1;
+            for (const u of splitNamesList(multiRound[2])) {
+              pushEntry(title, u, "tagPart", rounds, `${rounds} раунд.`);
+            }
+          } else {
+            for (const u of parseTagParticipants(rawParticipants)) {
+              pushEntry(title, u.name, "tagPart", u.count, u.note);
+            }
+          }
+        } else if (/собака/i.test(title)) {
+          if (!isEmptyFieldValue(fields["руководил"])) pushEntry(title, fields["руководил"], "dogLead", 1, fields["дата"] || "");
+          if (!isEmptyFieldValue(fields["следил"])) pushEntry(title, fields["следил"], "dogWatch", 1, fields["дата"] || "");
+        } else if (/испытание/i.test(title)) {
+          if (!isEmptyFieldValue(fields["принимал"])) pushEntry(title, fields["принимал"], "examHelper", 1, "ИС");
+          const helpers = fields["участники"] || "";
+          if (!isEmptyFieldValue(helpers)) {
+            for (const h of splitNamesList(helpers)) {
+              pushEntry(title, h, "examHelper", 1, "ИС");
+            }
+          }
+        } else if (/рейд на ястреба/i.test(title)) {
+          const members = [
+            ...splitNamesList(fields["ведущий"] || ""),
+            ...splitNamesList(fields["участники"] || ""),
+          ];
+          for (const m of members) pushEntry(title, m, "hawkRaid", 1, fields["дата"] || "");
+        }
+      }
+
+      return { entries, skipped };
+    }
+
     async function initMod(moderator) {
       document.getElementById("mod-role-label").textContent = formatRoleLabel(moderator.role).toUpperCase();
-      const reviewerLabel = `${moderator.nickname || "Персонал"} (#${moderator.catwar_id || ""})`;
+      const reviewerLabel = `${moderator.nickname || "Персонал"} (${moderator.catwar_id || ""})`;
 
       let activeTab = "pearls";
       let medalSubtab = "issue";
@@ -574,11 +875,21 @@
       const medalsSubtabsEl = document.getElementById("medals-subtabs");
       const medalToolbarEl = document.getElementById("medal-toolbar");
       const medalBulkPanelEl = document.getElementById("medal-bulk-panel");
+      const guardsBetaPanelEl = document.getElementById("medal-guards-beta-panel");
       const editorPanel = document.getElementById("board-editor-panel");
       const subtabsEl = document.getElementById("boards-subtabs");
       const profilesSubtabsEl = document.getElementById("profiles-subtabs");
 
       const medalTitle = (slug) => MEDAL_META_MAP.get(slug)?.title || medalsCatalog.find((m) => m.slug === slug)?.title || slug;
+
+      const resolveProfileByToken = (token) => {
+        const clean = String(token || "").trim();
+        const digits = clean.replace(/\D+/g, "");
+        if (digits && digits === clean.replace(/\s+/g, "") && profilesByCatwar.has(digits)) {
+          return profilesByCatwar.get(digits);
+        }
+        return profilesByNick.get(clean.toLowerCase()) || null;
+      };
 
       const loadMedalMasterData = async () => {
         const [catRows, profRows, logsRows, reqRows, legacyProg] = await Promise.all([
@@ -601,7 +912,7 @@
               category: r.category || prev.category || "requirements",
               thresholds: r.thresholds || prev.thresholds || null,
               goal: Number(r.goal || prev.goal || 1),
-              scoring: Array.isArray(r.scoring_items) && r.scoring_items.length ? r.scoring_items : (prev.scoring || []),
+              scoring: Array.isArray(prev.scoring) && prev.scoring.length ? prev.scoring : (Array.isArray(r.scoring_items) ? r.scoring_items : []),
             });
           }
           medalsCatalog = [...map.values()];
@@ -753,7 +1064,7 @@
             ? String(r.profile_id || r.catwar_id || r.nickname || "unknown")
             : String(r.medal_key || "unknown");
           const title = groupBy === "player"
-            ? `${r.nickname || prof.nickname || "Игрок"} ${prof.catwar_id || r.catwar_id ? `(#${prof.catwar_id || r.catwar_id})` : ""}`
+            ? `${r.nickname || prof.nickname || "Игрок"}${prof.catwar_id || r.catwar_id ? ` (${prof.catwar_id || r.catwar_id})` : ""}`
             : medalTitle(r.medal_key);
           if (!groups.has(key)) groups.set(key, { title, items: [] });
           groups.get(key).items.push(r);
@@ -769,17 +1080,21 @@
         `).join("");
       };
 
-      const awardMedalToPlayer = async ({ profileId, medalKey, requestId = null, note = "Выдано через медальерку" }) => {
+      const awardMedalToPlayer = async ({ profileId, medalKey, requestId = null, source = "", note = "Выдано через медальерку" }) => {
         const prof = profilesById.get(String(profileId)) || {};
         if (requestId) {
-          await sbRest(`medal_requests?id=eq.${encodeURIComponent(requestId)}`, {
-            method: "PATCH",
-            body: { status: "approved", reviewed_by: reviewerLabel },
-          }).catch(() => {});
-          await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(requestId)}`, {
-            method: "PATCH",
-            body: { review_state: "verified" },
-          }).catch(() => {});
+          if (source === "medal_requests" || !source) {
+            await sbRest(`medal_requests?id=eq.${encodeURIComponent(requestId)}`, {
+              method: "PATCH",
+              body: { status: "approved", reviewed_by: reviewerLabel },
+            }).catch(() => {});
+          }
+          if (source === "medal_activity_logs" || !source) {
+            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(requestId)}`, {
+              method: "PATCH",
+              body: { review_state: "verified" },
+            }).catch(() => {});
+          }
         }
         await sbRest("medal_progress", {
           method: "POST",
@@ -798,9 +1113,9 @@
             review_state: "verified",
           },
         }).catch(() => {});
-        showNotice(`Медаль «${medalTitle(medalKey)}» выдана игроку ${prof.nickname || ""}.`, "is-ok");
+        showNotice(`Медаль «${medalTitle(medalKey)}» выдана игроку ${prof.nickname || ""}. Она появится на полке в профиле и отметится в каталоге «Медали».`, "is-ok");
         await loadMedalMasterData();
-        renderCurrent();
+        renderCurrent({ keepNotice: true });
       };
 
       const renderMedalsIssueQueue = async () => {
@@ -811,12 +1126,13 @@
             const prof = profilesById.get(String(r.profile_id || "")) || {};
             return {
               kind: "request",
+              source: "medal_requests",
               id: r.id,
               profile_id: r.profile_id,
               catwar_id: prof.catwar_id || r.catwar_id || "",
               nickname: prof.nickname || r.nickname || "Игрок",
               medal_key: r.medal_slug || r.medal_key,
-              comment: r.comment || "",
+              comment: stripRequestTag(r.comment),
               created_at: r.created_at,
             };
           });
@@ -828,12 +1144,13 @@
             const prof = profilesById.get(String(r.profile_id || "")) || {};
             return {
               kind: "request",
+              source: "medal_activity_logs",
               id: r.id,
               profile_id: r.profile_id,
               catwar_id: prof.catwar_id || "",
               nickname: prof.nickname || "Игрок",
               medal_key: r.medal_key,
-              comment: r.comment || "",
+              comment: stripRequestTag(r.comment),
               created_at: r.created_at,
             };
           });
@@ -848,42 +1165,57 @@
 
         renderGroupedOrFlat(combined, (r) => {
           const isAuto = r.kind === "auto";
+          const dt = formatDateShort(r.created_at);
           return `
             <article class="queue-item">
               <div class="queue-meta">
-                <div>
+                <div class="queue-head-line">
                   <span class="badge ${isAuto ? "badge-auto" : "badge-aqua"}">${isAuto ? "Автовыдача" : "Запрос"}</span>
                   <strong>${esc(medalTitle(r.medal_key))}</strong>
-                  · ${esc(r.nickname)} ${renderCatwarId(r.catwar_id)}
                   ${isAuto ? `<span class="badge">${esc(r.label)}</span>` : ""}
                 </div>
-                ${r.comment ? `<div class="muted" style="font-size:13px;">${esc(r.comment)}</div>` : ""}
+                <div class="queue-submeta">
+                  Игрок: <strong>${esc(r.nickname)}</strong> (${renderCatwarId(r.catwar_id)})${dt ? ` · ${esc(dt)}` : ""}
+                </div>
+                ${r.comment ? `<div class="queue-comment">${esc(r.comment)}</div>` : ""}
               </div>
               <div class="queue-actions">
-                <button type="button" class="btn btn-aqua btn-sm mw-give" data-profile="${esc(r.profile_id)}" data-medal="${esc(r.medal_key)}" data-req="${isAuto ? "" : esc(r.id)}">Выдать</button>
-                ${!isAuto ? `<button type="button" class="btn btn-ghost btn-sm mw-reject" data-id="${esc(r.id)}" data-medal="${esc(r.medal_key)}">Отклонить</button>` : ""}
+                <button type="button" class="btn btn-aqua btn-sm mw-give" data-profile="${esc(r.profile_id)}" data-medal="${esc(r.medal_key)}" data-req="${isAuto ? "" : esc(r.id)}" data-source="${esc(r.source || "")}">Выдать</button>
+                ${!isAuto ? `<button type="button" class="btn btn-ghost btn-sm mw-reject" data-id="${esc(r.id)}" data-source="${esc(r.source || "")}">Отклонить</button>` : ""}
               </div>
             </article>
           `;
         });
 
         listEl.querySelectorAll(".mw-give").forEach((btn) => btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          btn.textContent = "Выдаём…";
           try {
             await awardMedalToPlayer({
               profileId: btn.dataset.profile,
               medalKey: btn.dataset.medal,
               requestId: btn.dataset.req || null,
+              source: btn.dataset.source || "",
             });
-          } catch (err) { showNotice(err.message, "is-bad"); }
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = "Выдать";
+            showNotice(err.message, "is-bad");
+          }
         }));
 
         listEl.querySelectorAll(".mw-reject").forEach((btn) => btn.addEventListener("click", async () => {
           const id = btn.dataset.id;
-          await sbRest(`medal_requests?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: { status: "rejected", reviewed_by: reviewerLabel } }).catch(() => {});
-          await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: { review_state: "rejected" } }).catch(() => {});
+          const source = btn.dataset.source;
+          if (source === "medal_requests" || !source) {
+            await sbRest(`medal_requests?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: { status: "rejected", reviewed_by: reviewerLabel } }).catch(() => {});
+          }
+          if (source === "medal_activity_logs" || !source) {
+            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: { review_state: "rejected" } }).catch(() => {});
+          }
           showNotice("Запрос отклонён.", "is-warn");
           await loadMedalMasterData();
-          renderCurrent();
+          renderCurrent({ keepNotice: true });
         }));
       };
 
@@ -892,16 +1224,17 @@
         const reqSel = document.getElementById("mw-bulk-req");
         const reqLabel = reqSel.options[reqSel.selectedIndex]?.textContent || "";
         const unitPts = Number(document.getElementById("mw-bulk-points").value || 0);
+        const coeff = Number(document.getElementById("mw-bulk-coeff").value || 1);
         const targets = parseBulkTargets(document.getElementById("mw-bulk-targets").value);
 
         const rows = targets.map((t) => {
           const prof = (t.catwarId && profilesByCatwar.get(t.catwarId)) || profilesByNick.get(t.target.toLowerCase()) || null;
-          const pts = Number((unitPts * t.multiplier).toFixed(2));
-          return { ...t, prof, pts };
+          const pts = Number((unitPts * coeff * t.multiplier).toFixed(2));
+          return { ...t, prof, coeff, pts };
         });
 
         const totalPts = Number(rows.reduce((s, r) => s + r.pts, 0).toFixed(2));
-        document.getElementById("mw-bulk-summary").textContent = `Записей: ${rows.length} · Сумма: ${totalPts} б.`;
+        document.getElementById("mw-bulk-summary").textContent = `Записей: ${rows.length} · Сумма: ${totalPts} б. (x${coeff})`;
 
         const wrap = document.getElementById("mw-bulk-preview-wrap");
         if (!rows.length) {
@@ -910,15 +1243,60 @@
         }
         wrap.innerHTML = `
           <table class="bulk-preview-table">
-            <thead><tr><th>Ввод</th><th>Профиль</th><th>Медаль</th><th>Требование</th><th>Баллы</th></tr></thead>
+            <thead><tr><th>Ввод</th><th>Профиль</th><th>Медаль</th><th>Требование</th><th>Множитель</th><th>Баллы</th></tr></thead>
             <tbody>
               ${rows.map((r) => `
                 <tr>
                   <td class="mono">${esc(r.raw)}</td>
-                  <td>${r.prof ? `${esc(r.prof.nickname)} ${renderCatwarId(r.prof.catwar_id)}` : `<span class="muted">Не найден в profiles</span>`}</td>
+                  <td>${r.prof ? `${esc(r.prof.nickname)} (${renderCatwarId(r.prof.catwar_id)})` : `<span class="muted">Не найден в profiles</span>`}</td>
                   <td>${esc(medalTitle(medalSlug))}</td>
                   <td>${esc(reqLabel)}</td>
+                  <td class="mono">x${esc(r.coeff)}${r.multiplier !== 1 ? ` × ${esc(r.multiplier)}` : ""}</td>
                   <td class="mono"><strong>+${esc(r.pts)}</strong></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+        return rows;
+      };
+
+      const renderGuardsBetaPreview = () => {
+        const coeff = Number(document.getElementById("mw-guards-coeff").value || 1);
+        const { entries, skipped } = parseGuardsReports(document.getElementById("mw-guards-raw").value);
+
+        const rows = entries.map((item) => {
+          const prof = resolveProfileByToken(item.rawName);
+          const points = Number((item.unit * item.qty * coeff).toFixed(2));
+          return { ...item, prof, coeff, points };
+        });
+
+        const validCount = rows.filter((r) => r.prof?.id && r.points > 0).length;
+        const totalPts = Number(rows.reduce((s, r) => s + r.points, 0).toFixed(2));
+        const skipNote = skipped > 0 ? ` · Отброшено не по шаблону: ${skipped}` : "";
+        document.getElementById("mw-guards-summary").textContent =
+          `Строк: ${rows.length} · Готово: ${validCount} · Сумма: ${totalPts} б. (x${coeff})${skipNote}`;
+
+        const wrap = document.getElementById("mw-guards-preview-wrap");
+        if (!rows.length) {
+          wrap.innerHTML = "";
+          return rows;
+        }
+
+        wrap.innerHTML = `
+          <table class="bulk-preview-table">
+            <thead>
+              <tr><th>Блок</th><th>Участник</th><th>Профиль</th><th>Норматив</th><th>Кол-во × x</th><th>Баллы</th></tr>
+            </thead>
+            <tbody>
+              ${rows.map((r) => `
+                <tr>
+                  <td>${esc(r.blockTitle)}</td>
+                  <td class="mono">${esc(r.rawName)}</td>
+                  <td>${r.prof ? `${esc(r.prof.nickname)} (${renderCatwarId(r.prof.catwar_id)})` : `<span class="muted">Не найден в profiles</span>`}</td>
+                  <td>${esc(r.label)}${r.note ? ` <span class="muted">· ${esc(r.note)}</span>` : ""}</td>
+                  <td class="mono">${esc(r.qty)} × ${esc(r.coeff)}</td>
+                  <td class="mono"><strong>+${esc(r.points)}</strong></td>
                 </tr>
               `).join("")}
             </tbody>
@@ -940,7 +1318,7 @@
               nickname: prof.nickname || "Игрок",
               medal_key: r.medal_slug || r.medal_key,
               status: r.status,
-              comment: r.comment || "",
+              comment: stripRequestTag(r.comment),
               reviewed_by: r.reviewed_by || "",
               created_at: r.created_at,
             };
@@ -956,7 +1334,7 @@
               nickname: prof.nickname || "Игрок",
               medal_key: r.medal_key,
               status: r.status === "voided" ? "voided" : "approved",
-              comment: r.comment || "",
+              comment: String(r.comment || "").replace(/^\[ВЫДАНО\]\s*/i, "").trim(),
               reviewed_by: r.voided_by || "",
               created_at: r.created_at,
             };
@@ -967,16 +1345,24 @@
           listEl.innerHTML = `<div class="muted mono">Лог выдачи медалей пуст.</div>`;
           return;
         }
-        renderGroupedOrFlat(rows, (r) => `
-          <article class="queue-item ${r.status === "voided" || r.status === "rejected" ? "is-voided" : ""}">
-            <div class="queue-meta">
-              <div><strong>${esc(medalTitle(r.medal_key))}</strong> · ${esc(r.nickname)} ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r.status))}</span></div>
-              ${r.comment ? `<div class="muted" style="font-size:13px;">${esc(r.comment)}</div>` : ""}
-              ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">${esc(r.reviewed_by)}</div>` : ""}
-            </div>
-            <div class="muted mono" style="font-size:11px;">${r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : ""}</div>
-          </article>
-        `);
+        renderGroupedOrFlat(rows, (r) => {
+          const isBad = r.status === "voided" || r.status === "rejected";
+          return `
+            <article class="queue-item ${isBad ? "is-voided" : ""}">
+              <div class="queue-meta">
+                <div class="queue-head-line">
+                  <span class="badge ${isBad ? "" : "badge-aqua"}">${esc(formatStatus(r.status))}</span>
+                  <strong>${esc(medalTitle(r.medal_key))}</strong>
+                </div>
+                <div class="queue-submeta">
+                  Игрок: <strong>${esc(r.nickname)}</strong> (${renderCatwarId(r.catwar_id)})${r.created_at ? ` · ${esc(formatDateShort(r.created_at))}` : ""}
+                </div>
+                ${r.comment ? `<div class="queue-comment">${esc(r.comment)}</div>` : ""}
+                ${r.reviewed_by ? `<div class="queue-submeta">Обработал: ${esc(r.reviewed_by)}</div>` : ""}
+              </div>
+            </article>
+          `;
+        });
       };
 
       const renderMedalsPointsLog = async () => {
@@ -997,17 +1383,30 @@
         renderGroupedOrFlat(rows, (r) => {
           const idsText = Array.isArray(r.cat_ids_clean) && r.cat_ids_clean.length ? r.cat_ids_clean.join(", ") : (r.cat_ids_raw || "—");
           const stateBadge = r.status === "voided" ? "Аннулировано" : (r.review_state === "verified" ? "Подтверждено" : "На проверке");
+          const typeLabels = {
+            bulk_staff_award: "Массовая выдача",
+            guards_blog_beta: "Отчёт стражей (BETA)",
+            self_report: "Самоотпись",
+            clean_location: "Чистка",
+            submarine: "Подводная лодка",
+            medal_request: "Запрос медали",
+          };
+          const typeLabel = typeLabels[r.activity_type] || r.activity_type;
           return `
             <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
               <div class="queue-meta">
-                <div>
-                  <strong>${esc(medalTitle(r.medal_key))}</strong> · ${esc(r.nickname)} ${renderCatwarId(r.catwar_id)}
-                  · <span class="badge">${esc(stateBadge)}</span>
+                <div class="queue-head-line">
                   <span class="badge badge-aqua">+${esc(r.points ?? r.qty)} б.</span>
+                  <span class="badge">${esc(stateBadge)}</span>
+                  <strong>${esc(medalTitle(r.medal_key))}</strong>
                 </div>
-                <div class="muted" style="font-size:13px;">Тип: ${esc(r.activity_type)}${r.location ? ` · Локация: ${esc(r.location)}` : ""} · ID: ${esc(idsText)}</div>
-                ${r.comment ? `<div class="muted" style="font-size:12px;">${esc(r.comment)}</div>` : ""}
-                ${r.voided_by ? `<div class="muted mono" style="font-size:11px;">Аннулировал: ${esc(r.voided_by)} (${esc(r.void_reason || "")})</div>` : ""}
+                <div class="queue-submeta">
+                  Игрок: <strong>${esc(r.nickname)}</strong> (${renderCatwarId(r.catwar_id)}) · ${esc(typeLabel)}${r.created_at ? ` · ${esc(formatDateShort(r.created_at))}` : ""}
+                </div>
+                <div class="queue-comment">
+                  ${r.location ? `Локация: ${esc(r.location)} · ` : ""}Ввод/ID: ${esc(idsText)}${r.comment ? ` · ${esc(stripRequestTag(r.comment))}` : ""}
+                </div>
+                ${r.voided_by ? `<div class="queue-submeta">Аннулировал: ${esc(r.voided_by)} (${esc(r.void_reason || "")})</div>` : ""}
               </div>
               <div class="queue-actions">
                 ${r.review_state !== "verified" && r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-verify" data-id="${esc(r.id)}">Подтвердить</button>` : ""}
@@ -1021,7 +1420,7 @@
           try {
             await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { review_state: "verified" } });
             showNotice("Баллы подтверждены.", "is-ok");
-            renderCurrent();
+            renderCurrent({ keepNotice: true });
           } catch (err) { showNotice(err.message, "is-bad"); }
         }));
         listEl.querySelectorAll(".m-void").forEach((b) => b.addEventListener("click", async () => {
@@ -1038,7 +1437,7 @@
               body: { is_voided: true },
             }).catch(() => {});
             showNotice("Запись аннулирована, баллы пересчитаны.", "is-warn");
-            renderCurrent();
+            renderCurrent({ keepNotice: true });
           } catch (err) { showNotice(err.message, "is-bad"); }
         }));
       };
@@ -1172,7 +1571,7 @@
         document.getElementById("be-theme").value = req?.theme_title || "Базовая доска";
         document.getElementById("be-text").value = req?.request_text || "";
         document.getElementById("be-target-label").textContent = req
-          ? `Запрос #${req.id} · ${req.nickname || "Игрок"} (#${req.catwar_id || "—"})`
+          ? `Запрос ${req.id} · ${req.nickname || "Игрок"} (${req.catwar_id || "—"})`
           : "Базовая доска, стили и украшения из магазина";
         setBoardsSubtab("builder");
         await refreshEditorPreview();
@@ -1288,7 +1687,7 @@
           return `
             <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
               <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge badge-aqua">+${esc(r.claimed_pearls)} ◈</span> <span class="badge">${esc(formatStatus(r.status))}</span></div>
+                <div><strong>${esc(r.nickname || "Участник")}</strong> (${renderCatwarId(r.catwar_id)}) · <span class="badge badge-aqua">+${esc(r.claimed_pearls)} ◈</span> <span class="badge">${esc(formatStatus(r.status))}</span></div>
                 <div class="muted" style="font-size:13px;">Сфера: ${esc(r.sphere)}${r.comment ? ` · ${esc(r.comment)}` : ""}</div>
                 ${r.reviewed_by ? `<div class="muted mono" style="font-size:11px;">Проверил: ${esc(r.reviewed_by)}${r.void_reason ? ` · ${esc(r.void_reason)}` : ""}</div>` : ""}
               </div>
@@ -1305,7 +1704,7 @@
           try {
             await sbRpc("review_pearl_submission", { p_submission_id: b.dataset.id, p_decision: "approved", p_reviewer: reviewerLabel, p_reason: null });
             showNotice("Отпись жемчуга утверждена.", "is-ok");
-            renderCurrent();
+            renderCurrent({ keepNotice: true });
           } catch (err) { showNotice(err.message, "is-bad"); }
         }));
         listEl.querySelectorAll(".p-reject").forEach((b) => b.addEventListener("click", async () => {
@@ -1313,7 +1712,7 @@
           try {
             await sbRpc("review_pearl_submission", { p_submission_id: b.dataset.id, p_decision: "rejected", p_reviewer: reviewerLabel, p_reason: reason });
             showNotice("Запрос отклонён.", "is-warn");
-            renderCurrent();
+            renderCurrent({ keepNotice: true });
           } catch (err) { showNotice(err.message, "is-bad"); }
         }));
         listEl.querySelectorAll(".p-void").forEach((b) => b.addEventListener("click", async () => {
@@ -1321,7 +1720,7 @@
           try {
             await sbRpc("review_pearl_submission", { p_submission_id: b.dataset.id, p_decision: "voided", p_reviewer: reviewerLabel, p_reason: reason });
             showNotice("Отпись аннулирована с компенсацией баланса.", "is-warn");
-            renderCurrent();
+            renderCurrent({ keepNotice: true });
           } catch (err) { showNotice(err.message, "is-bad"); }
         }));
       };
@@ -1377,11 +1776,11 @@
               `;
             })
             .join("");
-          const dt = r._reviewedAt ? new Date(r._reviewedAt).toLocaleString("ru-RU") : "";
+          const dt = formatDateShort(r._reviewedAt);
           return `
             <article class="queue-item ${r._effectiveStatus === "rejected" || r._effectiveStatus === "voided" ? "is-voided" : ""}">
               <div class="queue-meta">
-                <div><strong>${esc(r.nickname || "Игрок")}</strong> ${renderCatwarId(r.catwar_id)} · <span class="badge">${esc(formatStatus(r._effectiveStatus))}</span> ${boardsBadge}</div>
+                <div><strong>${esc(r.nickname || "Игрок")}</strong> (${renderCatwarId(r.catwar_id)}) · <span class="badge">${esc(formatStatus(r._effectiveStatus))}</span> ${boardsBadge}</div>
                 <div class="muted" style="font-size:13px;">Стиль: ${esc(r.theme_title || "Базовая доска")}</div>
                 <div class="mono" style="font-size:12px;white-space:pre-wrap;">${esc(r.request_text || "")}</div>
                 ${thumbs ? `<div class="board-thumbs">${thumbs}</div>` : ""}
@@ -1412,7 +1811,7 @@
             created_at: new Date().toISOString(),
           });
           showNotice("Запрос на доски отмечен выданным и записан в лог.", "is-ok");
-          renderCurrent();
+          renderCurrent({ keepNotice: true });
         }));
         listEl.querySelectorAll(".b-reject").forEach((b) => b.addEventListener("click", async () => {
           const found = boardRequestsCache.find((item) => String(item.id) === String(b.dataset.id));
@@ -1426,7 +1825,7 @@
             created_at: new Date().toISOString(),
           });
           showNotice("Запрос на доски отклонён и записан в лог.", "is-warn");
-          renderCurrent();
+          renderCurrent({ keepNotice: true });
         }));
       };
 
@@ -1438,14 +1837,14 @@
         }
 
         listEl.innerHTML = logs.map((r) => {
-          const dt = r.created_at ? new Date(r.created_at).toLocaleString("ru-RU") : "";
+          const dt = formatDateShort(r.created_at);
           const badgeClass = r.decision === "approved" ? "badge-aqua" : "";
           const decisionText = r.decision === "approved" ? "Одобрено" : "Отклонено";
           return `
             <article class="queue-item ${r.decision === "rejected" ? "is-voided" : ""}">
               <div class="queue-meta">
                 <div>
-                  <strong>${esc(r.nickname || "Участник")}</strong> ${renderCatwarId(r.catwar_id)}
+                  <strong>${esc(r.nickname || "Участник")}</strong> (${renderCatwarId(r.catwar_id)})
                   · <span class="badge ${badgeClass}">${esc(decisionText)}</span>
                   ${dt ? `<span class="muted mono" style="font-size:11px;">${esc(dt)}</span>` : ""}
                 </div>
@@ -1484,7 +1883,7 @@
         listEl.innerHTML = rows.map((r) => `
           <article class="queue-item">
             <div class="queue-meta">
-              <div><strong>${esc(r.nickname)}</strong> ${renderCatwarId(r.catwar_id)}</div>
+              <div><strong>${esc(r.nickname)}</strong> (${renderCatwarId(r.catwar_id)})</div>
               ${r.pending_nickname ? `<div style="font-size:13px;">Имя → <strong>${esc(r.pending_nickname)}</strong></div>` : ""}
               ${r.pending_quote ? `<div style="font-size:13px;">Цитата → <em>«${esc(r.pending_quote)}»</em></div>` : ""}
               ${r.pending_avatar_url ? `<div class="board-thumbs"><div class="board-thumb-card"><img src="${esc(r.pending_avatar_url)}" alt="Новая аватарка" /></div></div>` : ""}
@@ -1522,7 +1921,7 @@
               created_at: new Date().toISOString(),
             });
             showNotice("Изменения профиля применены и записаны в лог.", "is-ok");
-            renderCurrent();
+            renderCurrent({ keepNotice: true });
           } catch (err) {
             showNotice(`Ошибка одобрения: ${err.message}`, "is-bad");
           }
@@ -1551,22 +1950,24 @@
               created_at: new Date().toISOString(),
             });
             showNotice("Заявка отклонена и записана в лог.", "is-warn");
-            renderCurrent();
+            renderCurrent({ keepNotice: true });
           } catch (err) {
             showNotice(`Ошибка отклонения: ${err.message}`, "is-bad");
           }
         }));
       };
 
-      const renderCurrent = async () => {
-        hideNotice();
+      const renderCurrent = async ({ keepNotice = false } = {}) => {
+        if (!keepNotice) hideNotice();
         const isMedals = activeTab === "medals";
         const isBoards = activeTab === "boards";
         const isProfiles = activeTab === "profiles";
+        const showGuardsBeta = isMedals && medalSubtab === "points" && canUseGuardsBeta(moderator);
 
         medalsSubtabsEl.style.display = isMedals ? "flex" : "none";
         medalToolbarEl.style.display = isMedals && medalSubtab !== "points" ? "flex" : "none";
         medalBulkPanelEl.style.display = isMedals && medalSubtab === "points" ? "" : "none";
+        guardsBetaPanelEl.style.display = showGuardsBeta ? "" : "none";
 
         subtabsEl.style.display = isBoards ? "flex" : "none";
         profilesSubtabsEl.style.display = isProfiles ? "flex" : "none";
@@ -1582,6 +1983,7 @@
             await loadMedalMasterData();
             populateBulkSelectors();
             renderBulkPreview();
+            if (showGuardsBeta) renderGuardsBetaPreview();
             return;
           }
           listEl.innerHTML = `<div class="muted mono">Обновляем…</div>`;
@@ -1633,83 +2035,4 @@
       });
       document.getElementById("mw-bulk-medal").addEventListener("change", () => {
         const medal = medalsCatalog.find((m) => m.slug === document.getElementById("mw-bulk-medal").value);
-        const scoring = Array.isArray(medal?.scoring) && medal.scoring.length ? medal.scoring : ["Баллы за активность — 1"];
-        document.getElementById("mw-bulk-req").innerHTML = scoring
-          .map((line, i) => `<option value="${i}" data-unit="${parseScoringUnit(line)}">${esc(line)}</option>`)
-          .join("");
-        document.getElementById("mw-bulk-points").value = String(parseScoringUnit(scoring[0]));
-        renderBulkPreview();
-      });
-      document.getElementById("mw-bulk-req").addEventListener("change", () => {
-        const sel = document.getElementById("mw-bulk-req");
-        const unit = sel.options[sel.selectedIndex]?.dataset?.unit;
-        if (unit) document.getElementById("mw-bulk-points").value = String(unit);
-        renderBulkPreview();
-      });
-      document.getElementById("mw-bulk-points").addEventListener("input", renderBulkPreview);
-      document.getElementById("mw-bulk-targets").addEventListener("input", renderBulkPreview);
-      document.getElementById("mw-bulk-preview-btn").addEventListener("click", renderBulkPreview);
-      document.getElementById("mw-bulk-clear").addEventListener("click", () => {
-        document.getElementById("mw-bulk-targets").value = "";
-        document.getElementById("mw-bulk-comment").value = "";
-        document.getElementById("mw-bulk-location").value = "";
-        renderBulkPreview();
-      });
-
-      document.getElementById("mw-bulk-submit-btn").addEventListener("click", async () => {
-        const rows = renderBulkPreview();
-        const valid = rows.filter((r) => r.prof?.id);
-        if (!valid.length) {
-          showNotice("Не найдено ни одного игрока с профилем в базе.", "is-warn");
-          return;
-        }
-        const medalSlug = document.getElementById("mw-bulk-medal").value;
-        const reqSel = document.getElementById("mw-bulk-req");
-        const reqLabel = reqSel.options[reqSel.selectedIndex]?.textContent || "";
-        const location = document.getElementById("mw-bulk-location").value.trim() || null;
-        const commentBase = document.getElementById("mw-bulk-comment").value.trim();
-        const batchId = `batch_${Date.now()}`;
-
-        const btn = document.getElementById("mw-bulk-submit-btn");
-        btn.disabled = true;
-        try {
-          for (const r of valid) {
-            await sbRest("medal_activity_logs", {
-              method: "POST",
-              body: {
-                profile_id: r.prof.id,
-                medal_key: medalSlug,
-                activity_type: "bulk_staff_award",
-                location,
-                cat_ids_raw: r.raw,
-                qty: r.multiplier,
-                points: r.pts,
-                comment: `[${batchId}] ${reqLabel}${commentBase ? ` · ${commentBase}` : ""} (${reviewerLabel})`,
-                status: "active",
-                review_state: "verified",
-              },
-            });
-          }
-          showNotice(`Начислено записей: ${valid.length} (пакет ${batchId}).`, "is-ok");
-          document.getElementById("mw-bulk-targets").value = "";
-          renderBulkPreview();
-        } catch (err) {
-          showNotice(`Ошибка массовой отписи: ${err.message}`, "is-bad");
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      document.querySelectorAll("#boards-subtabs .tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => setBoardsSubtab(btn.dataset.subtab));
-      });
-
-      document.querySelectorAll("#profiles-subtabs .tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => setProfilesView(btn.dataset.profilesView));
-      });
-
-      renderCurrent();
-    }
-  </script>
-</body>
-</html>
+        const scoring = Array.isArray(medal?.scoring) && medal.scoring.length ? medal.scoring : ["Баллы за активность
