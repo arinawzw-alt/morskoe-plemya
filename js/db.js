@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=9";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
 const BASE_URL = String(SUPABASE_URL || "").replace(/\/+$/, "");
 
@@ -11,10 +11,14 @@ export function isConfigured() {
   );
 }
 
+function isJwt(token) {
+  return token.split(".").length === 3;
+}
+
 function buildHeaders(extra = {}) {
   const key = String(SUPABASE_ANON_KEY || "").trim();
   const headers = { apikey: key, ...extra };
-  if (key) {
+  if (key && isJwt(key) && !headers.Authorization) {
     headers.Authorization = `Bearer ${key}`;
   }
   return headers;
@@ -63,7 +67,9 @@ export async function sbRest(path, { method = "GET", body, prefer } = {}) {
       const parsed = JSON.parse(text);
       msg = parsed.message || parsed.error || parsed.code || text;
     } catch {}
-    throw new Error(humanizeError(new Error(msg), res.status));
+    const err = new Error(humanizeError(new Error(msg), res.status));
+    err.status = res.status;
+    throw err;
   }
   return text ? JSON.parse(text) : null;
 }
@@ -88,7 +94,9 @@ export async function sbRpc(fnName, params = {}) {
       const parsed = JSON.parse(text);
       msg = parsed.message || parsed.error || parsed.code || text;
     } catch {}
-    throw new Error(humanizeError(new Error(msg), res.status));
+    const err = new Error(humanizeError(new Error(msg), res.status));
+    err.status = res.status;
+    throw err;
   }
   return text ? JSON.parse(text) : null;
 }
@@ -149,8 +157,8 @@ export const db = {
         const qs = new URLSearchParams();
         if (method === "GET") qs.set("select", state.selectCols);
         for (const f of state.filters) {
-          const [k, v] = f.split("=");
-          qs.set(k, v);
+          const eqIdx = f.indexOf("=");
+          if (eqIdx > 0) qs.set(f.slice(0, eqIdx), f.slice(eqIdx + 1));
         }
         if (state.orderBy && method === "GET") qs.set("order", state.orderBy);
         const path = `${table}${qs.toString() ? `?${qs.toString()}` : ""}`;
@@ -167,6 +175,9 @@ export const db = {
       },
       insert(body) {
         return api._exec("POST", body);
+      },
+      update(body) {
+        return api._exec("PATCH", body);
       },
       then(resolve, reject) {
         return api._exec("GET").then(resolve, reject);
