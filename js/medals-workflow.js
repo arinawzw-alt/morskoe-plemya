@@ -3,11 +3,49 @@ import { sbRest, esc } from "./db.js?v=11";
 export const MEDAL_SECTION_TITLES = {
   command: "Командные",
   island: "Островные",
-  resource: "Ресурсы",
-  requirements: "Требования",
-  squad_work: "Работа в отрядах",
-  merit: "Заслуги",
+  resource: "За добычу ресурсов",
+  requirements: "За выполнение требований",
+  squad_work: "За работу в отрядах Острова Юности",
+  merit: "За заслуги перед племенем",
+  other: "Иные",
 };
+
+export const CLAIM_TYPE_LABELS = {
+  self: "Самоотпись",
+  staff: "Ответственные",
+  request: "По запросу",
+  other: "Иные",
+};
+
+export function normalizeCategoryKey(medal) {
+  const raw = String(medal?.category || medal?.section || "").trim().toLowerCase();
+  if (["command", "командные"].includes(raw)) return "command";
+  if (["island", "островные"].includes(raw)) return "island";
+  if (["resource", "resources", "за добычу ресурсов", "за добычу"].includes(raw)) return "resource";
+  if (["requirements", "за выполнение требований", "за выполнение"].includes(raw)) return "requirements";
+  if (
+    [
+      "squad_work",
+      "youth_squad",
+      "youth_island",
+      "работа в отрядах",
+      "за работу в отрядах",
+      "за работу в отрядах острова юности",
+    ].includes(raw)
+  ) {
+    return "squad_work";
+  }
+  if (["merit", "за заслуги перед племенем", "заслуги"].includes(raw)) return "merit";
+  return "other";
+}
+
+export function normalizeClaimTypeKey(medal) {
+  const raw = String(medal?.claim_type || medal?.source_type || "").trim().toLowerCase();
+  if (["self", "self_claim", "самоотпись"].includes(raw)) return "self";
+  if (["staff", "responsible", "ответственные"].includes(raw)) return "staff";
+  if (["request", "by_request", "по запросу"].includes(raw)) return "request";
+  return "other";
+}
 
 export function normalizeUniqueItemKeys(raw) {
   if (Array.isArray(raw)) {
