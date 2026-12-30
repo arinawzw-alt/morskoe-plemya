@@ -271,6 +271,51 @@
       border-color: var(--border, rgba(90, 75, 95, 0.14));
     }
 
+    /* Красивая подсветка выданных медалей */
+    .medal-card.is-awarded {
+      background:
+        radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent, #e39bb2) 22%, transparent), transparent 68%),
+        linear-gradient(180deg, color-mix(in srgb, var(--accent-2, #b993d6) 11%, var(--surface, #fff)), var(--surface, #fff));
+      border-color: color-mix(in srgb, var(--accent, #d97a8c) 62%, var(--accent-2, #b993d6) 28%);
+      box-shadow:
+        0 10px 26px color-mix(in srgb, var(--accent, #d97a8c) 18%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, var(--accent, #e39bb2) 28%, transparent);
+    }
+    .medal-card.is-awarded:hover {
+      border-color: color-mix(in srgb, var(--accent, #d97a8c) 82%, var(--accent-2, #b993d6) 18%);
+      box-shadow:
+        0 14px 30px color-mix(in srgb, var(--accent, #d97a8c) 24%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, var(--accent, #e39bb2) 40%, transparent);
+    }
+    .medal-card.is-awarded .medal-art {
+      border-color: color-mix(in srgb, var(--accent, #d97a8c) 68%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #e39bb2) 22%, transparent);
+    }
+
+    .awarded-ribbon {
+      width: 100%;
+      margin-top: auto;
+      padding-top: 10px;
+      display: flex;
+      justify-content: center;
+    }
+    .awarded-stamp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #d97a8c) 88%, #6d4c7d), var(--accent-2, #9b78c7));
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #d97a8c) 28%, transparent);
+    }
+
     .medal-art {
       width: 72px;
       height: 72px;
@@ -842,7 +887,16 @@
       return 0;
     }
 
-    function computeAuvzhpBreakdown(catalog, progressMap) {
+    function isMedalAwarded(medal, cur, awardedSet) {
+      if (!medal || isSummaryMedal(medal)) return false;
+      if (awardedSet?.has(medal.slug)) return true;
+      const steps = parseThresholds(medal);
+      if (steps) return steps[2].value > 0 && cur >= steps[2].value;
+      const goal = Math.max(1, Number(medal?.goal || 1));
+      return cur >= goal;
+    }
+
+    function computeAuvzhpBreakdown(catalog, progressMap, awardedSet) {
       const items = [];
       let total = 0;
 
@@ -873,14 +927,14 @@
         }
 
         if (cat === "merit") {
-          if (cur >= goal) {
+          if (cur >= goal || awardedSet?.has(m.slug)) {
             total += 3;
             items.push({ title: m.title, label: "Заслуга", points: 3 });
           }
           continue;
         }
 
-        if (cur >= goal) {
+        if (cur >= goal || awardedSet?.has(m.slug)) {
           total += 1;
           items.push({ title: m.title, label: "Выполнена", points: 1 });
         }
@@ -899,51 +953,53 @@
       return [...new Set(String(raw || "").split(/[,;\n/\\]+/).map((s) => s.trim().toLowerCase()).filter(Boolean))];
     }
 
-    async function loadProgressMap(profileId) {
+    async function loadProgressAndAwarded(profileId) {
       const map = new Map();
-      if (!profileId) return map;
+      const awardedSet = new Set();
+      if (!profileId) return { map, awardedSet };
 
-      const progTableRows = await sbRest(
-        `profile_medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,total_points`
-      ).catch(() => null);
+      const [progTableRows, legacyProg, approvedReqs] = await Promise.all([
+        sbRest(`profile_medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,total_points`).catch(() => null),
+        sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_code,points,awarded`).catch(() => []),
+        sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
+      ]);
 
       if (Array.isArray(progTableRows) && progTableRows.length) {
         for (const r of progTableRows) {
           map.set(String(r.medal_key), Number(r.total_points || 0));
         }
-        return map;
       }
-
-      const [legacyProg, approvedReqs] = await Promise.all([
-        sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_code,points,awarded`).catch(() => []),
-        sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
-      ]);
 
       for (const r of Array.isArray(legacyProg) ? legacyProg : []) {
         if (!r?.medal_code) continue;
         const key = String(r.medal_code);
-        const pts = Number(r.points ?? (r.awarded ? 1 : 0));
-        map.set(key, Math.max(Number(map.get(key) || 0), pts));
+        if (r.awarded) awardedSet.add(key);
+        if (!map.has(key)) {
+          const pts = Number(r.points ?? (r.awarded ? 1 : 0));
+          map.set(key, pts);
+        }
       }
 
       for (const r of Array.isArray(approvedReqs) ? approvedReqs : []) {
         if (!r?.medal_slug) continue;
         const key = String(r.medal_slug);
+        awardedSet.add(key);
         map.set(key, Math.max(Number(map.get(key) || 0), 1));
       }
 
-      return map;
+      return { map, awardedSet };
     }
 
     async function initMedals(profile) {
       let catalog = [];
       let progressMap = new Map();
+      let awardedSet = new Set();
       let catalogError = "";
 
       try {
-        const [medalsRows, loadedProgress] = await Promise.all([
+        const [medalsRows, loaded] = await Promise.all([
           sbRest("medals_catalog?order=sort_order.asc,title.asc").catch(() => []),
-          loadProgressMap(profile.id),
+          loadProgressAndAwarded(profile.id),
         ]);
         const remoteRows = Array.isArray(medalsRows) ? medalsRows : [];
         const merged = dedupeCatalog([...FULL_CATALOG, ...remoteRows]).map((m) => {
@@ -951,7 +1007,8 @@
           return local ? { ...m, category: local.category, claim_type: local.claim_type, is_stepped: local.is_stepped, thresholds: local.thresholds, goal: local.goal } : m;
         });
         catalog = merged.sort((a, b) => Number(a.sort_order || 999) - Number(b.sort_order || 999));
-        progressMap = loadedProgress;
+        progressMap = loaded.map;
+        awardedSet = loaded.awardedSet;
       } catch (err) {
         catalogError = err?.message || String(err);
         catalog = dedupeCatalog(FULL_CATALOG);
@@ -992,7 +1049,7 @@
       const statusEl = document.getElementById("medal-claim-status");
 
       const refreshSummary = () => {
-        const calc = computeAuvzhpBreakdown(catalog, progressMap);
+        const calc = computeAuvzhpBreakdown(catalog, progressMap, awardedSet);
         const pct = Math.min(100, Math.round((calc.total / SUMMARY_GOAL) * 100));
         document.getElementById("summary-medal-bar").style.width = `${pct}%`;
         document.getElementById("summary-medal-status").textContent = `${calc.total} / ${SUMMARY_GOAL} баллов`;
@@ -1087,11 +1144,21 @@
       });
 
       const applyModalModeUi = (medal, mode) => {
+        const cur = Number(progressMap.get(medal.slug) || 0);
+        const awarded = isMedalAwarded(medal, cur, awardedSet);
         const claimType = normalizeClaimType(medal);
-        const isSelf = claimType === "self";
+        const isSelf = claimType === "self" && !awarded;
         const isRequestOnly = claimType === "request";
         const isRequestMode = isRequestOnly || mode === "request";
 
+        if (awarded) {
+          claimForm.style.display = "none";
+          openClaimBtn.style.display = "none";
+          checklistBox.style.display = "none";
+          return;
+        }
+
+        claimForm.style.display = "grid";
         openClaimBtn.style.display = isSelf ? "inline-flex" : "none";
         openClaimBtn.textContent = "Отписать";
 
@@ -1130,7 +1197,9 @@
         document.getElementById("hero-art-wrap").outerHTML = renderArtHtml(medal, "medal-art", "hero-art-wrap");
         document.getElementById("hero-title").textContent = medal.title;
         const badge = document.getElementById("hero-badge");
-        badge.textContent = CLAIM_LABELS[claimType] || "По запросу";
+        const cur = Number(progressMap.get(medal.slug) || 0);
+        const awarded = !isSummary && isMedalAwarded(medal, cur, awardedSet);
+        badge.textContent = awarded ? "ВЫДАНО" : (CLAIM_LABELS[claimType] || "По запросу");
         badge.className = `status-chip ${claimType === "staff" ? "is-staff" : claimType === "request" ? "is-request" : "is-self"}`;
         badge.style.position = "static";
         document.getElementById("hero-desc").textContent = medal.description || "";
@@ -1154,11 +1223,9 @@
         } else {
           selected = medal;
           currentMode = claimType === "request" ? "request" : mode;
-          const cur = Number(progressMap.get(medal.slug) || 0);
           const goal = Math.max(1, Number(medal.goal || 1));
           document.getElementById("hero-meta").textContent = `${MEDAL_SECTION_TITLES[catKey] || catKey} • ${cur} / ${goal}`;
           auvzhpBox.style.display = "none";
-          claimForm.style.display = "grid";
           toggleLogsBtn.style.display = "inline-flex";
           submitBtn.style.display = "inline-flex";
           submitBtn.disabled = false;
@@ -1223,6 +1290,7 @@
         const cur = Number(progressMap.get(m.slug) || 0);
         const goal = Math.max(1, Number(m.goal || 1));
         const type = normalizeClaimType(m);
+        const awarded = isMedalAwarded(m, cur, awardedSet);
         const steps = parseThresholds(m);
         const threshold = getRequestThreshold(m);
         const canRequest = cur >= threshold;
@@ -1247,32 +1315,46 @@
           `;
         }
 
-        let buttonsHtml = "";
-        if (type === "staff") {
-          buttonsHtml = `
-            <span class="action-tooltip-wrap" data-tooltip="${esc(LOCKED_TOOLTIP)}" tabindex="0">
-              <button type="button" class="btn-mini is-locked" disabled aria-disabled="true">Запросить</button>
-            </span>
+        let bottomHtml = "";
+        if (awarded) {
+          bottomHtml = `
+            <div class="awarded-ribbon">
+              <span class="awarded-stamp">ВЫДАНО</span>
+            </div>
+          `;
+        } else if (type === "staff") {
+          bottomHtml = `
+            <div class="card-actions">
+              <span class="action-tooltip-wrap" data-tooltip="${esc(LOCKED_TOOLTIP)}" tabindex="0">
+                <button type="button" class="btn-mini is-locked" disabled aria-disabled="true">Запросить</button>
+              </span>
+            </div>
           `;
         } else if (type === "request") {
-          buttonsHtml = `<button type="button" class="btn-mini is-primary js-act" data-slug="${esc(m.slug)}" data-mode="request">Запросить</button>`;
+          bottomHtml = `
+            <div class="card-actions">
+              <button type="button" class="btn-mini is-primary js-act" data-slug="${esc(m.slug)}" data-mode="request">Запросить</button>
+            </div>
+          `;
         } else {
           const reqBtn = canRequest
             ? `<button type="button" class="btn-mini is-primary js-act" data-slug="${esc(m.slug)}" data-mode="request">Запросить</button>`
             : `<span class="action-tooltip-wrap" data-tooltip="${esc(LOCKED_TOOLTIP)}" tabindex="0"><button type="button" class="btn-mini is-locked" disabled aria-disabled="true">Запросить</button></span>`;
-          buttonsHtml = `
-            <button type="button" class="btn-mini is-self js-act" data-slug="${esc(m.slug)}" data-mode="report">Отписать</button>
-            ${reqBtn}
+          bottomHtml = `
+            <div class="card-actions">
+              <button type="button" class="btn-mini is-self js-act" data-slug="${esc(m.slug)}" data-mode="report">Отписать</button>
+              ${reqBtn}
+            </div>
           `;
         }
 
         return `
-          <article class="medal-card ${type === "staff" ? "is-staff-locked" : ""} ${selected?.slug === m.slug ? "is-selected" : ""}" data-slug="${esc(m.slug)}">
+          <article class="medal-card ${awarded ? "is-awarded" : ""} ${type === "staff" && !awarded ? "is-staff-locked" : ""} ${selected?.slug === m.slug ? "is-selected" : ""}" data-slug="${esc(m.slug)}">
             <span class="status-chip ${type === "staff" ? "is-staff" : type === "request" ? "is-request" : "is-self"}">${esc(CLAIM_LABELS[type] || "По запросу")}</span>
             ${renderArtHtml(m, "medal-art")}
             <strong class="medal-title" title="${esc(m.title)}">${esc(m.title)}</strong>
             ${scaleHtml}
-            <div class="card-actions">${buttonsHtml}</div>
+            ${bottomHtml}
             <div class="card-hint mono" data-hint="${esc(m.slug)}"></div>
           </article>
         `;
@@ -1484,7 +1566,9 @@
             });
           }
 
-          progressMap = await loadProgressMap(profile.id);
+          const loaded = await loadProgressAndAwarded(profile.id);
+          progressMap = loaded.map;
+          awardedSet = loaded.awardedSet;
           refreshSummary();
           renderCatalog();
           if (logsBox.style.display !== "none") await loadLogs(selected.slug);
