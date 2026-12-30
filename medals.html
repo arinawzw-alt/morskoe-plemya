@@ -262,6 +262,14 @@
     }
     .medal-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent, #b5839d) 45%, var(--border)); }
     .medal-card.is-selected { border-color: var(--accent, #b5839d); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #b5839d) 35%, transparent); }
+    .medal-card.is-staff-locked {
+      cursor: default;
+      opacity: 0.92;
+    }
+    .medal-card.is-staff-locked:hover {
+      transform: none;
+      border-color: var(--border, rgba(90, 75, 95, 0.14));
+    }
 
     .medal-art {
       width: 72px;
@@ -322,6 +330,37 @@
     .status-chip.is-request { background: rgba(138, 125, 232, 0.16); border-color: var(--accent-2); color: var(--ink); }
 
     .card-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; margin-top: auto; padding-top: 10px; }
+    .action-tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .action-tooltip-wrap[data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 7px);
+      transform: translateX(-50%) translateY(3px);
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: rgba(34, 24, 38, 0.94);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1.25;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 25;
+      box-shadow: 0 8px 20px rgba(24, 16, 28, 0.22);
+    }
+    .action-tooltip-wrap[data-tooltip]:hover::after,
+    .action-tooltip-wrap[data-tooltip]:focus-within::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     .btn-mini {
       padding: 6px 11px;
       border-radius: 999px;
@@ -335,7 +374,12 @@
     }
     .btn-mini.is-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
     .btn-mini.is-self { background: var(--surface-soft, #f7f2f5); }
-    .btn-mini.is-locked { opacity: 0.55; }
+    .btn-mini.is-locked,
+    .btn-mini:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
     .card-hint { margin-top: 6px; font-size: 11px; color: var(--bad); min-height: 15px; }
 
     .claim-backdrop {
@@ -376,19 +420,40 @@
     .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .req-checklist { padding: 12px 14px; border-radius: 16px; background: var(--surface, #fff); border: 1px solid var(--border, rgba(90, 75, 95, 0.16)); }
-    .req-checklist-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--ink-soft); }
+    .req-checklist-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--ink-soft); }
     .req-item {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      justify-content: flex-start;
+      gap: 12px;
       padding: 8px 0;
       border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.14));
       font-size: 13px;
     }
     .req-item:first-of-type { border-top: 0; padding-top: 0; }
-    .req-item-left { display: flex; align-items: flex-start; gap: 10px; flex: 1 1 auto; min-width: 0; cursor: pointer; }
-    .req-counter-group { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .req-item-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      flex: 1 1 auto;
+      min-width: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    .req-item-left input[type="checkbox"] {
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .req-item-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      line-height: 1.35;
+    }
+    .req-counter-group { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
     .req-cnt-btn { width: 26px; height: 26px; border-radius: 999px; border: 1px solid var(--border, rgba(90, 75, 95, 0.24)); background: var(--surface-soft, #f7f2f5); font-weight: 700; cursor: pointer; }
     .req-cnt-val, .req-pts-badge { font-size: 12px; font-variant-numeric: tabular-nums; }
     .req-summary-line { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border, rgba(90, 75, 95, 0.16)); display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
@@ -508,7 +573,6 @@
         <div class="hero-actions" id="hero-actions">
           <button type="button" class="btn-mini is-primary" id="btn-open-claim">Отписать</button>
           <button type="button" class="btn-mini" id="btn-toggle-logs">Мои отписи</button>
-          <a class="btn-mini" id="open-mod-link" href="./mod.html" style="display:none;">Открыть в модерке</a>
           <button type="button" class="claim-close" id="btn-close-claim" aria-label="Закрыть">×</button>
         </div>
       </div>
@@ -566,10 +630,6 @@
           <textarea id="warden-history" rows="2" placeholder="Кого, когда и за что присматривали"></textarea>
         </div>
 
-        <div id="req-fields" style="display:none;grid-column:1/-1;">
-          <label for="req-proof">Комментарий / ссылки на посты / скриншоты</label>
-          <textarea id="req-proof" rows="3" placeholder="Вставьте ссылки на посты, скриншоты или описание выполнения для проверяющих"></textarea>
-        </div>
         <div id="comment-field" style="grid-column:1/-1;">
           <label for="claim-comment" id="claim-comment-label">Комментарий</label>
           <textarea id="claim-comment" rows="3" placeholder="Уточнение для проверяющих (необязательно)"></textarea>
@@ -605,6 +665,9 @@
     const SUMMARY_SLUG = "za_aktivnoe_uchastie_v_zhizni_plemeni";
     const SUMMARY_GOAL = 20;
     const STEPPED_REQ_SLUGS = new Set(["chistilshchiku", "luchshemu_boytsu", "issledovatelyu_glubin"]);
+    const REQUEST_PLACEHOLDER = "Вставьте ссылки на скриншоты или описание выполненного задания";
+    const REPORT_PLACEHOLDER = "Уточнение для проверяющих (необязательно)";
+    const LOCKED_TOOLTIP = "Нужно ещё поработать";
 
     const CLAIM_LABELS = {
       self: "Самоотпись",
@@ -836,11 +899,6 @@
       return [...new Set(String(raw || "").split(/[,;\n/\\]+/).map((s) => s.trim().toLowerCase()).filter(Boolean))];
     }
 
-    function isStaffUser(profile) {
-      const role = String(profile?.role || profile?.access_role || "").toLowerCase();
-      return ["creator", "создатель", "admin", "moderator", "модер", "commander", "head"].some((k) => role.includes(k));
-    }
-
     async function loadProgressMap(profileId) {
       const map = new Map();
       if (!profileId) return map;
@@ -908,7 +966,6 @@
       let searchQuery = "";
       let selected = catalog[0] || null;
       let currentMode = "report";
-      const canMod = isStaffUser(profile);
 
       const catalogRoot = document.getElementById("medals-catalog-root");
       const claimBackdrop = document.getElementById("claim-backdrop");
@@ -918,7 +975,6 @@
       const toggleLogsBtn = document.getElementById("btn-toggle-logs");
       const logsBox = document.getElementById("medal-logs-box");
       const logsList = document.getElementById("medal-logs-list");
-      const modLink = document.getElementById("open-mod-link");
       const auvzhpBox = document.getElementById("auvzhp-breakdown");
       const auvzhpRows = document.getElementById("auvzhp-rows");
       const auvzhpTotalLabel = document.getElementById("auvzhp-total-label");
@@ -930,7 +986,6 @@
       const subFields = document.getElementById("sub-fields");
       const mentorFields = document.getElementById("mentor-fields");
       const wardenFields = document.getElementById("warden-fields");
-      const reqFields = document.getElementById("req-fields");
       const commentField = document.getElementById("comment-field");
       const commentLabel = document.getElementById("claim-comment-label");
       const commentInput = document.getElementById("claim-comment");
@@ -948,7 +1003,7 @@
       };
 
       const renderChecklist = (medal) => {
-        if (!medal || isSummaryMedal(medal) || normalizeClaimType(medal) === "request") {
+        if (!medal || isSummaryMedal(medal) || normalizeClaimType(medal) !== "self") {
           checklistBox.style.display = "none";
           checklistItemsEl.innerHTML = "";
           return;
@@ -967,7 +1022,7 @@
             <div class="req-item" data-count="0" data-unit="${unit}" data-req="${esc(req)}">
               <label class="req-item-left">
                 <input type="checkbox" data-idx="${idx}" />
-                <span>${esc(req)}</span>
+                <span class="req-item-text">${esc(req)}</span>
               </label>
               <div class="req-counter-group">
                 <button type="button" class="req-cnt-btn js-cnt-minus">−</button>
@@ -1031,11 +1086,45 @@
         document.getElementById("req-total-points").textContent = "0 б.";
       });
 
+      const applyModalModeUi = (medal, mode) => {
+        const claimType = normalizeClaimType(medal);
+        const isSelf = claimType === "self";
+        const isRequestOnly = claimType === "request";
+        const isRequestMode = isRequestOnly || mode === "request";
+
+        openClaimBtn.style.display = isSelf ? "inline-flex" : "none";
+        openClaimBtn.textContent = "Отписать";
+
+        cleanFields.style.display = isSelf && !isRequestMode && medal.special_mode === "clean_location" ? "grid" : "none";
+        subFields.style.display = isSelf && !isRequestMode && medal.special_mode === "submarine" ? "block" : "none";
+        mentorFields.style.display = isSelf && !isRequestMode && medal.slug === "otlichnomu_mentoru" ? "grid" : "none";
+        wardenFields.style.display = isSelf && !isRequestMode && medal.slug === "nadziratelyu" ? "block" : "none";
+
+        commentField.style.display = "block";
+        if (isRequestMode) {
+          commentLabel.textContent = "Комментарий к запросу";
+          commentInput.placeholder = REQUEST_PLACEHOLDER;
+          submitBtn.textContent = "Запросить";
+        } else {
+          commentLabel.textContent = "Комментарий к отписи";
+          commentInput.placeholder = REPORT_PLACEHOLDER;
+          submitBtn.textContent = "Отправить";
+        }
+
+        if (isSelf && !isRequestMode) {
+          renderChecklist(medal);
+        } else {
+          checklistBox.style.display = "none";
+          checklistItemsEl.innerHTML = "";
+        }
+      };
+
       const openModal = (medal, mode = "report") => {
         if (!medal) return;
         const isSummary = isSummaryMedal(medal);
         const claimType = normalizeClaimType(medal);
-        const isRequestOnly = claimType === "request";
+        if (!isSummary && claimType === "staff") return;
+
         const catKey = normalizeCategoryKey(medal);
 
         document.getElementById("hero-art-wrap").outerHTML = renderArtHtml(medal, "medal-art", "hero-art-wrap");
@@ -1045,9 +1134,6 @@
         badge.className = `status-chip ${claimType === "staff" ? "is-staff" : claimType === "request" ? "is-request" : "is-self"}`;
         badge.style.position = "static";
         document.getElementById("hero-desc").textContent = medal.description || "";
-
-        modLink.style.display = canMod && !isSummary ? "inline-flex" : "none";
-        modLink.href = `./mod.html?medal=${encodeURIComponent(medal.slug)}`;
 
         if (isSummary) {
           selected = null;
@@ -1067,7 +1153,7 @@
           logsBox.style.display = "none";
         } else {
           selected = medal;
-          currentMode = isRequestOnly ? "request" : mode;
+          currentMode = claimType === "request" ? "request" : mode;
           const cur = Number(progressMap.get(medal.slug) || 0);
           const goal = Math.max(1, Number(medal.goal || 1));
           document.getElementById("hero-meta").textContent = `${MEDAL_SECTION_TITLES[catKey] || catKey} • ${cur} / ${goal}`;
@@ -1075,26 +1161,11 @@
           claimForm.style.display = "grid";
           toggleLogsBtn.style.display = "inline-flex";
           submitBtn.style.display = "inline-flex";
-          openClaimBtn.style.display = isRequestOnly ? "none" : "inline-flex";
-          openClaimBtn.textContent = "Отписать";
           submitBtn.disabled = false;
-          submitBtn.textContent = "Отправить";
-
-          cleanFields.style.display = !isRequestOnly && medal.special_mode === "clean_location" ? "grid" : "none";
-          subFields.style.display = !isRequestOnly && medal.special_mode === "submarine" ? "block" : "none";
-          mentorFields.style.display = !isRequestOnly && medal.slug === "otlichnomu_mentoru" ? "grid" : "none";
-          wardenFields.style.display = !isRequestOnly && medal.slug === "nadziratelyu" ? "block" : "none";
-
-          reqFields.style.display = isRequestOnly || currentMode === "request" ? "block" : "none";
-          commentField.style.display = "block";
-          commentLabel.textContent = isRequestOnly || currentMode === "request"
-            ? "Комментарий (скриншоты, ссылки на посты или описание)"
-            : "Комментарий к отписи";
-          renderChecklist(medal);
+          applyModalModeUi(medal, currentMode);
         }
 
         commentInput.value = "";
-        document.getElementById("req-proof").value = "";
         statusEl.textContent = "";
         if (!isSummary && logsBox.style.display !== "none") loadLogs(medal.slug);
 
@@ -1114,11 +1185,9 @@
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && claimBackdrop.classList.contains("is-open")) closeModal(); });
 
       openClaimBtn.addEventListener("click", () => {
-        if (!selected || isSummaryMedal(selected)) return;
+        if (!selected || isSummaryMedal(selected) || normalizeClaimType(selected) !== "self") return;
         currentMode = "report";
-        reqFields.style.display = "none";
-        commentLabel.textContent = "Комментарий к отписи";
-        renderChecklist(selected);
+        applyModalModeUi(selected, currentMode);
       });
 
       const loadLogs = async (slug) => {
@@ -1179,17 +1248,26 @@
         }
 
         let buttonsHtml = "";
-        if (type === "request") {
+        if (type === "staff") {
+          buttonsHtml = `
+            <span class="action-tooltip-wrap" data-tooltip="${esc(LOCKED_TOOLTIP)}" tabindex="0">
+              <button type="button" class="btn-mini is-locked" disabled aria-disabled="true">Запросить</button>
+            </span>
+          `;
+        } else if (type === "request") {
           buttonsHtml = `<button type="button" class="btn-mini is-primary js-act" data-slug="${esc(m.slug)}" data-mode="request">Запросить</button>`;
         } else {
+          const reqBtn = canRequest
+            ? `<button type="button" class="btn-mini is-primary js-act" data-slug="${esc(m.slug)}" data-mode="request">Запросить</button>`
+            : `<span class="action-tooltip-wrap" data-tooltip="${esc(LOCKED_TOOLTIP)}" tabindex="0"><button type="button" class="btn-mini is-locked" disabled aria-disabled="true">Запросить</button></span>`;
           buttonsHtml = `
             <button type="button" class="btn-mini is-self js-act" data-slug="${esc(m.slug)}" data-mode="report">Отписать</button>
-            <button type="button" class="btn-mini ${canRequest ? "is-primary" : "is-locked"} js-act" data-slug="${esc(m.slug)}" data-mode="request" data-can-request="${canRequest ? "1" : "0"}">Запросить</button>
+            ${reqBtn}
           `;
         }
 
         return `
-          <article class="medal-card ${selected?.slug === m.slug ? "is-selected" : ""}" data-slug="${esc(m.slug)}">
+          <article class="medal-card ${type === "staff" ? "is-staff-locked" : ""} ${selected?.slug === m.slug ? "is-selected" : ""}" data-slug="${esc(m.slug)}">
             <span class="status-chip ${type === "staff" ? "is-staff" : type === "request" ? "is-request" : "is-self"}">${esc(CLAIM_LABELS[type] || "По запросу")}</span>
             ${renderArtHtml(m, "medal-art")}
             <strong class="medal-title" title="${esc(m.title)}">${esc(m.title)}</strong>
@@ -1268,7 +1346,9 @@
           card.addEventListener("click", () => {
             const m = catalog.find((x) => x.slug === card.dataset.slug);
             if (!m || isSummaryMedal(m)) return;
-            openModal(m, normalizeClaimType(m) === "request" ? "request" : "report");
+            const claimKey = normalizeClaimType(m);
+            if (claimKey === "staff") return;
+            openModal(m, claimKey === "request" ? "request" : "report");
           });
         });
 
@@ -1277,14 +1357,9 @@
             e.stopPropagation();
             const m = catalog.find((x) => x.slug === btn.dataset.slug);
             if (!m || isSummaryMedal(m)) return;
-            const mode = btn.dataset.mode;
             const claimKey = normalizeClaimType(m);
-            if (mode === "request" && claimKey !== "request" && btn.dataset.canRequest !== "1") {
-              const hint = document.querySelector(`[data-hint="${CSS.escape(m.slug)}"]`);
-              if (hint) hint.textContent = "Нужно ещё поработать";
-              return;
-            }
-            openModal(m, mode);
+            if (claimKey === "staff") return;
+            openModal(m, btn.dataset.mode);
           });
         });
       };
@@ -1338,32 +1413,36 @@
 
         statusEl.textContent = "Отправляем…";
         const claimKey = normalizeClaimType(selected);
+        if (claimKey === "staff") return;
 
+        const isReq = currentMode === "request" || claimKey === "request";
         const checkedLines = [];
         let checkedPoints = 0;
         let checkedQty = 0;
-        checklistItemsEl.querySelectorAll(".req-item").forEach((row) => {
-          const cb = row.querySelector("input[type='checkbox']");
-          const cnt = Number(row.dataset.count || 0);
-          const unit = Number(row.dataset.unit || 1);
-          if (cb?.checked && cnt !== 0) {
-            checkedQty += Math.abs(cnt);
-            checkedPoints += cnt * unit;
-            checkedLines.push(`${row.dataset.req} ×${cnt}`);
-          }
-        });
 
-        const proofText = document.getElementById("req-proof").value.trim();
+        if (!isReq) {
+          checklistItemsEl.querySelectorAll(".req-item").forEach((row) => {
+            const cb = row.querySelector("input[type='checkbox']");
+            const cnt = Number(row.dataset.count || 0);
+            const unit = Number(row.dataset.unit || 1);
+            if (cb?.checked && cnt !== 0) {
+              checkedQty += Math.abs(cnt);
+              checkedPoints += cnt * unit;
+              checkedLines.push(`${row.dataset.req} ×${cnt}`);
+            }
+          });
+        }
+
         const commentText = commentInput.value.trim();
-        const combinedComment = [commentText, proofText, checkedLines.join(" | ")].filter(Boolean).join(" • ") || null;
+        const combinedComment = [commentText, !isReq ? checkedLines.join(" | ") : ""].filter(Boolean).join(" • ") || null;
 
-        if (claimKey === "request" && !proofText && !commentText) {
-          statusEl.textContent = "Укажите комментарий, ссылки на посты или описание.";
+        if (isReq && !commentText) {
+          statusEl.textContent = "Вставьте ссылки на скриншоты или описание выполненного задания.";
           return;
         }
 
         try {
-          if (selected.special_mode === "clean_location") {
+          if (!isReq && selected.special_mode === "clean_location") {
             const location = document.getElementById("clean-location").value.trim();
             const rawIds = document.getElementById("clean-ids").value.trim();
             const cleanIds = normalizeIds(rawIds);
@@ -1376,7 +1455,7 @@
                 points: cleanIds.length, comment: combinedComment, status: "active", review_state: "unreviewed",
               },
             });
-          } else if (selected.special_mode === "submarine") {
+          } else if (!isReq && selected.special_mode === "submarine") {
             const rawKittens = document.getElementById("sub-kittens").value.trim();
             const keys = normalizeIds(rawKittens);
             if (!keys.length) { statusEl.textContent = "Укажите хотя бы одного котёнка."; return; }
@@ -1389,14 +1468,13 @@
               },
             });
           } else {
-            const isReq = currentMode === "request" || claimKey === "request";
             await sbRest("medal_activity_logs", {
               method: "POST",
               body: {
                 profile_id: profile.id,
                 medal_key: selected.slug,
                 activity_type: isReq ? "medal_request" : "self_report",
-                cat_ids_raw: proofText || commentText || "",
+                cat_ids_raw: commentText,
                 qty: checkedQty || 1,
                 points: isReq ? 0 : (checkedPoints || 1),
                 comment: isReq ? `[ЗАПРОС МЕДАЛИ] ${combinedComment || ""}` : combinedComment,
