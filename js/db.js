@@ -57,7 +57,9 @@ export async function sbRest(path, { method = "GET", body, prefer } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (e) {
-    throw new Error(humanizeError(e));
+    const err = new Error(humanizeError(e));
+    err.status = 0;
+    throw err;
   }
 
   const text = await res.text();
@@ -84,7 +86,9 @@ export async function sbRpc(fnName, params = {}) {
       body: JSON.stringify(params),
     });
   } catch (e) {
-    throw new Error(humanizeError(e));
+    const err = new Error(humanizeError(e));
+    err.status = 0;
+    throw err;
   }
 
   const text = await res.text();
