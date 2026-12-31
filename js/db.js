@@ -24,8 +24,8 @@ function buildHeaders(extra = {}) {
   return headers;
 }
 
-function humanizeError(err, status = 0) {
-  const raw = String(err?.message || err || "");
+function humanizeError(err, status = 0, rawDetail = "") {
+  const raw = String(rawDetail || err?.message || err || "");
   if (raw.includes("Failed to fetch") || raw.includes("NetworkError")) {
     return "Океан пока не отвечает — проверьте соединение и попробуйте снова.";
   }
@@ -35,10 +35,30 @@ function humanizeError(err, status = 0) {
   if (raw.includes("Profile not found")) return "Участник с таким CatWar ID не найден.";
   if (raw.includes("Request already processed")) return "Заявка уже была обработана.";
   if (raw.includes("Reason required")) return "Укажите причину начисления.";
-  if (status === 401 || status === 403) return "Не удалось подтвердить доступ к разделу.";
-  if (status === 404) return "Нужный раздел пока не готов на стороне сервера.";
-  if (status >= 500) return "Сервер временно перегружен, попробуйте чуть позже.";
+  if (status === 401 || status === 403) {
+    return raw ? `Не удалось подтвердить доступ к разделу (${status}: ${raw}).` : `Не удалось подтвердить доступ к разделу (${status}).`;
+  }
+  if (status === 404) {
+    return raw ? `Раздел не найден на сервере (404: ${raw}).` : "Нужный раздел пока не готов на стороне сервера (404).";
+  }
+  if (status >= 500) return `Сервер временно перегружен (${status}), попробуйте чуть позже.`;
   return raw ? `Не удалось выполнить действие (${raw}).` : "Не удалось выполнить действие. Попробуйте ещё раз.";
+}
+
+async function parseErrorResponse(res, fallbackPrefix = "") {
+  const text = await res.text();
+  let msg = text;
+  let code = "";
+  try {
+    const parsed = JSON.parse(text);
+    code = parsed.code || "";
+    msg = parsed.message || parsed.error || parsed.details || text;
+  } catch {}
+  const detail = [code, msg].filter(Boolean).join(": ");
+  const err = new Error(humanizeError(new Error(detail), res.status, `${fallbackPrefix}${detail}`));
+  err.status = res.status;
+  err.rawMessage = detail;
+  return err;
 }
 
 export async function sbRest(path, { method = "GET", body, prefer } = {}) {
@@ -62,17 +82,10 @@ export async function sbRest(path, { method = "GET", body, prefer } = {}) {
     throw err;
   }
 
-  const text = await res.text();
   if (!res.ok) {
-    let msg = text;
-    try {
-      const parsed = JSON.parse(text);
-      msg = parsed.message || parsed.error || parsed.code || text;
-    } catch {}
-    const err = new Error(humanizeError(new Error(msg), res.status));
-    err.status = res.status;
-    throw err;
+    throw await parseErrorResponse(res, `${method} /${cleanPath} — `);
   }
+  const text = await res.text();
   return text ? JSON.parse(text) : null;
 }
 
@@ -91,17 +104,10 @@ export async function sbRpc(fnName, params = {}) {
     throw err;
   }
 
-  const text = await res.text();
   if (!res.ok) {
-    let msg = text;
-    try {
-      const parsed = JSON.parse(text);
-      msg = parsed.message || parsed.error || parsed.code || text;
-    } catch {}
-    const err = new Error(humanizeError(new Error(msg), res.status));
-    err.status = res.status;
-    throw err;
+    throw await parseErrorResponse(res, `RPC ${fnName} — `);
   }
+  const text = await res.text();
   return text ? JSON.parse(text) : null;
 }
 
