@@ -1101,6 +1101,10 @@
           await sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&medal_code=eq.${encodeURIComponent(medalKey)}`, {
             method: "DELETE",
           }).catch(() => {});
+          await sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&medal_slug=eq.${encodeURIComponent(medalKey)}&status=eq.approved`, {
+            method: "PATCH",
+            body: { status: "rejected", reviewed_by: reviewerLabel },
+          }).catch(() => {});
           await sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&medal_key=eq.${encodeURIComponent(medalKey)}&activity_type=eq.medal_award&status=eq.active`, {
             method: "PATCH",
             body: { status: "voided" },
