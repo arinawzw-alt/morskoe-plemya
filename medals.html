@@ -941,10 +941,11 @@
       const awardedSet = new Set();
       if (!profileId) return { map, awardedSet };
 
-      const [logsRows, legacyProg, approvedReqs] = await Promise.all([
+      const [logsRows, legacyProg, approvedReqs, awardLogs] = await Promise.all([
         sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,points,qty,status,activity_type`).catch(() => []),
         sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_code,awarded`).catch(() => []),
         sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
+        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&activity_type=eq.medal_award&status=neq.voided&select=medal_key`).catch(() => []),
       ]);
 
       const sums = new Map();
@@ -967,6 +968,10 @@
       for (const r of Array.isArray(approvedReqs) ? approvedReqs : []) {
         if (!r?.medal_slug) continue;
         awardedSet.add(String(r.medal_slug));
+      }
+      for (const r of Array.isArray(awardLogs) ? awardLogs : []) {
+        if (!r?.medal_key) continue;
+        awardedSet.add(String(r.medal_key));
       }
 
       return { map, awardedSet };
@@ -1568,6 +1573,18 @@
         srcNote.style.display = "block";
         srcNote.textContent = `Supabase недоступен (${catalogError}) — показан локальный каталог.`;
       }
+      const syncFromServer = async () => {
+        const loaded = await loadProgressAndAwarded(profile.id);
+        progressMap = loaded.map;
+        awardedSet = loaded.awardedSet;
+        refreshSummary();
+        renderCatalog();
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) syncFromServer();
+      });
+      window.addEventListener("focus", syncFromServer);
+
       refreshSummary();
       renderCatalog();
     }
