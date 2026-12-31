@@ -1489,7 +1489,7 @@
 
       const loadShopStyles = async () => {
         const items = await sbRest(
-          "shop_items?is_archived=eq.false&category=in.(board,board_style,board_decor,decor,frame)&order=sort_order.asc,title.asc"
+          "shop_items?order=sort_order.asc,title.asc"
         ).catch(() => []);
         const row = document.getElementById("be-styles-row");
         const extra = (Array.isArray(items) ? items : []).map((it) => {
