@@ -881,14 +881,52 @@
         return profilesByNick.get(clean.toLowerCase()) || null;
       };
 
+      const awardPointsViaRpcOrRest = async (payload) => {
+        try {
+          await sbRpc("mod_bulk_award_points", {
+            p_profile_id: payload.profile_id,
+            p_medal_key: payload.medal_key,
+            p_activity_type: payload.activity_type,
+            p_location: payload.location || null,
+            p_cat_ids_raw: payload.cat_ids_raw || null,
+            p_qty: payload.qty,
+            p_points: payload.points,
+            p_comment: payload.comment || null,
+            p_review_state: payload.review_state || "verified",
+          });
+          return;
+        } catch (err) {
+          if (err?.status && err.status !== 404) throw err;
+        }
+        await sbRest("medal_activity_logs", { method: "POST", body: payload });
+      };
+
       const loadMedalMasterData = async () => {
-        const [catRows, profRows, logsRows, reqRows, legacyProg] = await Promise.all([
+        const [catRows, rpcProfiles, rpcMaster] = await Promise.all([
           sbRest("medals_catalog?order=sort_order.asc,title.asc").catch(() => []),
-          sbRest("profiles?select=id,catwar_id,nickname&limit=1000").catch(() => []),
-          sbRest("medal_activity_logs?order=created_at.desc&limit=500").catch(() => []),
-          sbRest("medal_requests?order=created_at.desc&limit=500").catch(() => []),
-          sbRest("medal_progress?select=profile_id,medal_code,awarded").catch(() => []),
+          sbRpc("mod_list_profiles").catch(() => null),
+          sbRpc("mod_medal_master_data", { p_limit: 500 }).catch(() => null),
         ]);
+
+        let profRows = Array.isArray(rpcProfiles) ? rpcProfiles : null;
+        if (!profRows) {
+          profRows = await sbRest("profiles?select=id,catwar_id,nickname&limit=1000").catch(() => []);
+        }
+
+        let logsRows = Array.isArray(rpcMaster?.logs) ? rpcMaster.logs : null;
+        let reqRows = Array.isArray(rpcMaster?.requests) ? rpcMaster.requests : null;
+        let legacyProg = Array.isArray(rpcMaster?.progress) ? rpcMaster.progress : null;
+
+        if (!logsRows || !reqRows || !legacyProg) {
+          const [fallbackLogs, fallbackReqs, fallbackProg] = await Promise.all([
+            logsRows ? Promise.resolve(logsRows) : sbRest("medal_activity_logs?order=created_at.desc&limit=500").catch(() => []),
+            reqRows ? Promise.resolve(reqRows) : sbRest("medal_requests?order=created_at.desc&limit=500").catch(() => []),
+            legacyProg ? Promise.resolve(legacyProg) : sbRest("medal_progress?select=profile_id,medal_code,awarded").catch(() => []),
+          ]);
+          logsRows = fallbackLogs;
+          reqRows = fallbackReqs;
+          legacyProg = fallbackProg;
+        }
 
         if (Array.isArray(catRows) && catRows.length) {
           const map = new Map(MEDAL_CATALOG_META.map((m) => [m.slug, m]));
@@ -1090,19 +1128,16 @@
           method: "POST",
           body: { profile_id: profileId, medal_code: medalKey, awarded: true },
         }).catch(() => {});
-        await sbRest("medal_activity_logs", {
-          method: "POST",
-          body: {
-            profile_id: profileId,
-            medal_key: medalKey,
-            activity_type: "medal_award",
-            qty: 1,
-            points: 0,
-            comment: `[ВЫДАНО] ${note} (${reviewerLabel})`,
-            status: "active",
-            review_state: "verified",
-          },
-        }).catch(() => {});
+        await awardPointsViaRpcOrRest({
+          profile_id: profileId,
+          medal_key: medalKey,
+          activity_type: "medal_award",
+          qty: 1,
+          points: 0,
+          comment: `[ВЫДАНО] ${note} (${reviewerLabel})`,
+          status: "active",
+          review_state: "verified",
+        });
         showNotice(`Медаль «${medalTitle(medalKey)}» выдана игроку ${prof.nickname || ""}. Она появится на полке в профиле и отметится в каталоге «Медали».`, "is-ok");
         await loadMedalMasterData();
         renderCurrent({ keepNotice: true });
@@ -1665,7 +1700,16 @@
       });
 
       const renderPearls = async () => {
-        const rows = await sbRest("pearl_submissions?order=created_at.desc&limit=200").catch(() => []);
+        let rows = [];
+        try {
+          rows = await sbRest("pearl_submissions?order=created_at.desc&limit=200");
+        } catch (err) {
+          if (err?.status === 404) {
+            listEl.innerHTML = `<div class="muted mono">Раздел «Жемчуг» ещё не подключён на сервере (таблица pearl_submissions не создана).</div>`;
+            return;
+          }
+          rows = [];
+        }
         const items = Array.isArray(rows) ? rows : [];
         if (!items.length) {
           listEl.innerHTML = `<div class="muted mono">Запросов на жемчуг нет.</div>`;
@@ -2069,20 +2113,17 @@
         btn.disabled = true;
         try {
           for (const r of valid) {
-            await sbRest("medal_activity_logs", {
-              method: "POST",
-              body: {
-                profile_id: r.prof.id,
-                medal_key: medalSlug,
-                activity_type: "bulk_staff_award",
-                location,
-                cat_ids_raw: r.raw,
-                qty: Number((r.multiplier * coeff).toFixed(2)),
-                points: r.pts,
-                comment: `[${batchId}] ${reqLabel} (x${coeff})${commentBase ? ` · ${commentBase}` : ""} (${reviewerLabel})`,
-                status: "active",
-                review_state: "verified",
-              },
+            await awardPointsViaRpcOrRest({
+              profile_id: r.prof.id,
+              medal_key: medalSlug,
+              activity_type: "bulk_staff_award",
+              location,
+              cat_ids_raw: r.raw,
+              qty: Number((r.multiplier * coeff).toFixed(2)),
+              points: r.pts,
+              comment: `[${batchId}] ${reqLabel} (x${coeff})${commentBase ? ` · ${commentBase}` : ""} (${reviewerLabel})`,
+              status: "active",
+              review_state: "verified",
             });
           }
           showNotice(`Начислено записей: ${valid.length} (x${coeff}, пакет ${batchId}).`, "is-ok");
@@ -2120,19 +2161,16 @@
 
         try {
           for (const r of valid) {
-            await sbRest("medal_activity_logs", {
-              method: "POST",
-              body: {
-                profile_id: r.prof.id,
-                medal_key: r.medal_key,
-                activity_type: "guards_blog_beta",
-                cat_ids_raw: r.rawName,
-                qty: r.qty,
-                points: r.points,
-                comment: `[${batchId}] ${r.blockTitle}: ${r.label} (x${r.coeff})${r.note ? ` · ${r.note}` : ""}${commentBase ? ` · ${commentBase}` : ""} (${reviewerLabel})`,
-                status: "active",
-                review_state: "verified",
-              },
+            await awardPointsViaRpcOrRest({
+              profile_id: r.prof.id,
+              medal_key: r.medal_key,
+              activity_type: "guards_blog_beta",
+              cat_ids_raw: r.rawName,
+              qty: r.qty,
+              points: r.points,
+              comment: `[${batchId}] ${r.blockTitle}: ${r.label} (x${r.coeff})${r.note ? ` · ${r.note}` : ""}${commentBase ? ` · ${commentBase}` : ""} (${reviewerLabel})`,
+              status: "active",
+              review_state: "verified",
             });
           }
           showNotice(`Начислено по отчётам стражей: ${valid.length} (пакет ${batchId}).`, "is-ok");
