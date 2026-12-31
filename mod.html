@@ -844,6 +844,7 @@
     async function initMod(moderator) {
       document.getElementById("mod-role-label").textContent = formatRoleLabel(moderator.role).toUpperCase();
       const reviewerLabel = `${moderator.nickname || "Персонал"} (${moderator.catwar_id || ""})`;
+      const actorName = moderator.nickname || "Персонал";
 
       let activeTab = "pearls";
       let medalSubtab = "issue";
@@ -1134,73 +1135,77 @@
           activity_type: "medal_award",
           qty: 1,
           points: 0,
-          comment: `[ВЫДАНО] ${note} (${reviewerLabel})`,
+          comment: `[ВЫДАНО] ${actorName} выдал медаль «${medalTitle(medalKey)}» ${prof.nickname || "игроку"} · ${note}`,
           status: "active",
           review_state: "verified",
         });
-        showNotice(`Медаль «${medalTitle(medalKey)}» выдана игроку ${prof.nickname || ""}. Она появится на полке в профиле и отметится в каталоге «Медали».`, "is-ok");
+        showNotice(`${actorName} выдал медаль «${medalTitle(medalKey)}» ${prof.nickname || ""}.`, "is-ok");
         await loadMedalMasterData();
         renderCurrent({ keepNotice: true });
       };
 
       const renderMedalsIssueQueue = async () => {
         await loadMedalMasterData();
-        const pendingReqs = medalRequestsCache
-          .filter((r) => ["pending", "pending_request"].includes(String(r.status || "").toLowerCase()))
-          .map((r) => {
-            const prof = profilesById.get(String(r.profile_id || "")) || {};
-            return {
-              kind: "request",
-              source: "medal_requests",
-              id: r.id,
-              profile_id: r.profile_id,
-              catwar_id: prof.catwar_id || r.catwar_id || "",
-              nickname: prof.nickname || r.nickname || "Игрок",
-              medal_key: r.medal_slug || r.medal_key,
-              comment: stripRequestTag(r.comment),
-              created_at: r.created_at,
-            };
-          });
+        const requestsQueue = [
+          ...medalRequestsCache
+            .filter((r) => ["pending", "pending_request"].includes(String(r.status || "").toLowerCase()))
+            .map((r) => {
+              const prof = profilesById.get(String(r.profile_id || "")) || {};
+              return {
+                kind: "request",
+                source: "medal_requests",
+                id: r.id,
+                profile_id: r.profile_id,
+                catwar_id: prof.catwar_id || r.catwar_id || "",
+                nickname: prof.nickname || r.nickname || "Игрок",
+                medal_key: r.medal_slug || r.medal_key,
+                comment: stripRequestTag(r.comment),
+                created_at: r.created_at,
+              };
+            }),
+          ...medalLogsCache
+            .filter((r) => r.status === "active" && r.review_state === "pending_request")
+            .filter((r) => !awardedSetByProfile.get(String(r.profile_id || ""))?.has(r.medal_key))
+            .map((r) => {
+              const prof = profilesById.get(String(r.profile_id || "")) || {};
+              return {
+                kind: "request",
+                source: "medal_activity_logs",
+                id: r.id,
+                profile_id: r.profile_id,
+                catwar_id: prof.catwar_id || "",
+                nickname: prof.nickname || "Игрок",
+                medal_key: r.medal_key,
+                comment: stripRequestTag(r.comment),
+                created_at: r.created_at,
+              };
+            }),
+        ]
+          .filter(matchesMedalFilters)
+          .sort((a, b) => Date.parse(a.created_at || 0) - Date.parse(b.created_at || 0));
 
-        const logRequests = medalLogsCache
-          .filter((r) => r.status === "active" && r.review_state === "pending_request")
-          .filter((r) => !awardedSetByProfile.get(String(r.profile_id || ""))?.has(r.medal_key))
-          .map((r) => {
-            const prof = profilesById.get(String(r.profile_id || "")) || {};
-            return {
-              kind: "request",
-              source: "medal_activity_logs",
-              id: r.id,
-              profile_id: r.profile_id,
-              catwar_id: prof.catwar_id || "",
-              nickname: prof.nickname || "Игрок",
-              medal_key: r.medal_key,
-              comment: stripRequestTag(r.comment),
-              created_at: r.created_at,
-            };
-          });
+        const autoRows = sortMedalRows(computeAutoCandidates().filter(matchesMedalFilters));
 
-        const autoRows = computeAutoCandidates();
-        const combined = sortMedalRows([...pendingReqs, ...logRequests, ...autoRows].filter(matchesMedalFilters));
-
-        if (!combined.length) {
-          listEl.innerHTML = `<div class="muted mono">Нет запросов или кандидатов на автовыдачу.</div>`;
+        if (!autoRows.length && !requestsQueue.length) {
+          listEl.innerHTML = `<div class="muted mono">Нет выполненных требований и заявок на выдачу.</div>`;
           return;
         }
 
-        renderGroupedOrFlat(combined, (r) => {
+        const renderRow = (r) => {
           const isAuto = r.kind === "auto";
           const dt = formatDateShort(r.created_at);
           return `
             <article class="queue-item">
               <div class="queue-meta">
                 <div class="queue-head-line">
-                  <span class="badge ${isAuto ? "badge-auto" : "badge-aqua"}">${isAuto ? "Автовыдача" : "Запрос"}</span>
+                  <span class="badge ${isAuto ? "badge-auto" : "badge-aqua"}">${isAuto ? "Требования выполнены" : "Заявка"}</span>
+                  <strong>${esc(r.nickname)}</strong>
+                  <span class="muted">·</span>
                   <strong>${esc(medalTitle(r.medal_key))}</strong>
                   ${isAuto ? `<span class="badge">${esc(r.label)}</span>` : ""}
                 </div>
                 <div class="queue-submeta">
-                  Игрок: <strong>${esc(r.nickname)}</strong> (${renderCatwarId(r.catwar_id)})${dt ? ` · ${esc(dt)}` : ""}
+                  ID: ${renderCatwarId(r.catwar_id)}${dt ? ` · ${esc(dt)}` : ""}
                 </div>
                 ${r.comment ? `<div class="queue-comment">${esc(r.comment)}</div>` : ""}
               </div>
@@ -1210,7 +1215,28 @@
               </div>
             </article>
           `;
-        });
+        };
+
+        listEl.innerHTML = `
+          <section class="medal-group-card">
+            <div class="medal-group-head">
+              <strong>Выполненные требования</strong>
+              <span class="badge badge-auto">${autoRows.length}</span>
+            </div>
+            <div style="display:grid;gap:8px;">
+              ${autoRows.length ? autoRows.map(renderRow).join("") : `<div class="muted mono">Пока нет игроков с выполненными требованиями.</div>`}
+            </div>
+          </section>
+          <section class="medal-group-card">
+            <div class="medal-group-head">
+              <strong>Заявки на выдачу медалей (по очереди)</strong>
+              <span class="badge badge-aqua">${requestsQueue.length}</span>
+            </div>
+            <div style="display:grid;gap:8px;">
+              ${requestsQueue.length ? requestsQueue.map(renderRow).join("") : `<div class="muted mono">Очередь заявок пуста.</div>`}
+            </div>
+          </section>
+        `;
 
         listEl.querySelectorAll(".mw-give").forEach((btn) => btn.addEventListener("click", async () => {
           btn.disabled = true;
@@ -1238,7 +1264,7 @@
           if (source === "medal_activity_logs" || !source) {
             await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: { review_state: "rejected" } }).catch(() => {});
           }
-          showNotice("Запрос отклонён.", "is-warn");
+          showNotice("Заявка отклонена.", "is-warn");
           await loadMedalMasterData();
           renderCurrent({ keepNotice: true });
         }));
@@ -1333,34 +1359,35 @@
       const renderMedalsAwardsLog = async () => {
         await loadMedalMasterData();
         const reqEntries = medalRequestsCache
-          .filter((r) => ["approved", "rejected"].includes(String(r.status || "").toLowerCase()))
+          .filter((r) => String(r.status || "").toLowerCase() === "approved")
           .map((r) => {
             const prof = profilesById.get(String(r.profile_id || "")) || {};
+            const who = (r.reviewed_by || actorName).replace(/\s*\([^)]*\)\s*$/, "").trim() || actorName;
             return {
               id: r.id,
               profile_id: r.profile_id,
               catwar_id: prof.catwar_id || "",
               nickname: prof.nickname || "Игрок",
+              actor: who,
               medal_key: r.medal_slug || r.medal_key,
               status: r.status,
-              comment: stripRequestTag(r.comment),
-              reviewed_by: r.reviewed_by || "",
               created_at: r.created_at,
             };
           });
         const logAwards = medalLogsCache
-          .filter((r) => r.activity_type === "medal_award")
+          .filter((r) => r.activity_type === "medal_award" && r.status !== "voided")
           .map((r) => {
             const prof = profilesById.get(String(r.profile_id || "")) || {};
+            const m = String(r.comment || "").match(/\[ВЫДАНО\]\s*([^\s]+)\s+выдал медаль/i);
+            const who = (m?.[1] || actorName).trim();
             return {
               id: r.id,
               profile_id: r.profile_id,
               catwar_id: prof.catwar_id || "",
               nickname: prof.nickname || "Игрок",
+              actor: who,
               medal_key: r.medal_key,
-              status: r.status === "voided" ? "voided" : "approved",
-              comment: String(r.comment || "").replace(/^\[ВЫДАНО\]\s*/i, "").trim(),
-              reviewed_by: r.voided_by || "",
+              status: "approved",
               created_at: r.created_at,
             };
           });
@@ -1371,19 +1398,17 @@
           return;
         }
         renderGroupedOrFlat(rows, (r) => {
-          const isBad = r.status === "voided" || r.status === "rejected";
+          const dt = formatDateShort(r.created_at);
           return `
-            <article class="queue-item ${isBad ? "is-voided" : ""}">
+            <article class="queue-item">
               <div class="queue-meta">
                 <div class="queue-head-line">
-                  <span class="badge ${isBad ? "" : "badge-aqua"}">${esc(formatStatus(r.status))}</span>
+                  <strong>${esc(r.actor)}</strong>
+                  <span>выдал медаль</span>
                   <strong>${esc(medalTitle(r.medal_key))}</strong>
+                  <strong>${esc(r.nickname)}</strong>
                 </div>
-                <div class="queue-submeta">
-                  Игрок: <strong>${esc(r.nickname)}</strong> (${renderCatwarId(r.catwar_id)})${r.created_at ? ` · ${esc(formatDateShort(r.created_at))}` : ""}
-                </div>
-                ${r.comment ? `<div class="queue-comment">${esc(r.comment)}</div>` : ""}
-                ${r.reviewed_by ? `<div class="queue-submeta">Обработал: ${esc(r.reviewed_by)}</div>` : ""}
+                <div class="queue-submeta">ID: ${renderCatwarId(r.catwar_id)}${dt ? ` · ${esc(dt)}` : ""}</div>
               </div>
             </article>
           `;
@@ -1397,7 +1422,9 @@
             .filter((r) => r.activity_type !== "medal_award")
             .map((r) => {
               const prof = profilesById.get(String(r.profile_id || "")) || {};
-              return { ...r, nickname: prof.nickname || "Игрок", catwar_id: prof.catwar_id || "" };
+              const whoMatch = String(r.comment || "").match(/\(([^()]+)\)\s*$/);
+              const rawActor = whoMatch ? whoMatch[1].replace(/\s*\([^)]*\)\s*$/, "").trim() : actorName;
+              return { ...r, nickname: prof.nickname || "Игрок", catwar_id: prof.catwar_id || "", actor: rawActor || actorName };
             })
             .filter(matchesMedalFilters)
         );
@@ -1406,32 +1433,22 @@
           return;
         }
         renderGroupedOrFlat(rows, (r) => {
-          const idsText = Array.isArray(r.cat_ids_clean) && r.cat_ids_clean.length ? r.cat_ids_clean.join(", ") : (r.cat_ids_raw || "—");
+          const pts = Number(r.points ?? r.qty ?? 0);
+          const dt = formatDateShort(r.created_at);
           const stateBadge = r.status === "voided" ? "Аннулировано" : (r.review_state === "verified" ? "Подтверждено" : "На проверке");
-          const typeLabels = {
-            bulk_staff_award: "Массовая выдача",
-            guards_blog_beta: "Отчёт стражей (BETA)",
-            self_report: "Самоотпись",
-            clean_location: "Чистка",
-            submarine: "Подводная лодка",
-            medal_request: "Запрос медали",
-          };
-          const typeLabel = typeLabels[r.activity_type] || r.activity_type;
           return `
             <article class="queue-item ${r.status === "voided" ? "is-voided" : ""}">
               <div class="queue-meta">
                 <div class="queue-head-line">
-                  <span class="badge badge-aqua">+${esc(r.points ?? r.qty)} б.</span>
-                  <span class="badge">${esc(stateBadge)}</span>
+                  <strong>${esc(r.actor)}</strong>
+                  <span>начислили</span>
+                  <strong class="mono">+${esc(pts)} баллов</strong>
+                  <span>на медаль</span>
                   <strong>${esc(medalTitle(r.medal_key))}</strong>
+                  <strong>${esc(r.nickname)}</strong>
+                  <span class="badge">${esc(stateBadge)}</span>
                 </div>
-                <div class="queue-submeta">
-                  Игрок: <strong>${esc(r.nickname)}</strong> (${renderCatwarId(r.catwar_id)}) · ${esc(typeLabel)}${r.created_at ? ` · ${esc(formatDateShort(r.created_at))}` : ""}
-                </div>
-                <div class="queue-comment">
-                  ${r.location ? `Локация: ${esc(r.location)} · ` : ""}Ввод/ID: ${esc(idsText)}${r.comment ? ` · ${esc(stripRequestTag(r.comment))}` : ""}
-                </div>
-                ${r.voided_by ? `<div class="queue-submeta">Аннулировал: ${esc(r.voided_by)} (${esc(r.void_reason || "")})</div>` : ""}
+                <div class="queue-submeta">ID: ${renderCatwarId(r.catwar_id)}${dt ? ` · ${esc(dt)}` : ""}</div>
               </div>
               <div class="queue-actions">
                 ${r.review_state !== "verified" && r.status === "active" ? `<button type="button" class="btn btn-ghost btn-sm m-verify" data-id="${esc(r.id)}">Подтвердить</button>` : ""}
@@ -1441,29 +1458,17 @@
           `;
         });
 
-        listEl.querySelectorAll(".m-verify").forEach((b) => b.addEventListener("click", async () => {
-          try {
-            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(b.dataset.id)}`, { method: "PATCH", body: { review_state: "verified" } });
-            showNotice("Баллы подтверждены.", "is-ok");
-            renderCurrent({ keepNotice: true });
-          } catch (err) { showNotice(err.message, "is-bad"); }
+        listEl.querySelectorAll(".m-verify").forEach((btn) => btn.addEventListener("click", async () => {
+          await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(btn.dataset.id)}`, { method: "PATCH", body: { review_state: "verified" } });
+          showNotice("Начисление подтверждено.", "is-ok");
+          await loadMedalMasterData();
+          renderCurrent({ keepNotice: true });
         }));
-        listEl.querySelectorAll(".m-void").forEach((b) => b.addEventListener("click", async () => {
-          const reason = prompt("Причина аннулирования записи (строка останется в логе):") || "Ошибка отчёта";
-          try {
-            await sbRpc("void_medal_activity_log", { p_log_id: b.dataset.id, p_reviewer: reviewerLabel, p_reason: reason }).catch(async () => {
-              await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(b.dataset.id)}`, {
-                method: "PATCH",
-                body: { status: "voided", voided_by: reviewerLabel, void_reason: reason },
-              });
-            });
-            await sbRest(`medal_unique_items?source_log_id=eq.${encodeURIComponent(b.dataset.id)}`, {
-              method: "PATCH",
-              body: { is_voided: true },
-            }).catch(() => {});
-            showNotice("Запись аннулирована, баллы пересчитаны.", "is-warn");
-            renderCurrent({ keepNotice: true });
-          } catch (err) { showNotice(err.message, "is-bad"); }
+        listEl.querySelectorAll(".m-void").forEach((btn) => btn.addEventListener("click", async () => {
+          await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(btn.dataset.id)}`, { method: "PATCH", body: { status: "voided" } });
+          showNotice("Начисление аннулировано.", "is-warn");
+          await loadMedalMasterData();
+          renderCurrent({ keepNotice: true });
         }));
       };
 
