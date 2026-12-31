@@ -86,20 +86,27 @@
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .section-tabs {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 0 2px 14px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      gap: 5px;
+      padding: 0 2px 12px;
       margin-bottom: 16px;
       border-bottom: 1px dashed var(--border, rgba(90, 75, 95, 0.16));
     }
     .section-tab-btn {
-      padding: 6px 12px;
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 5px 10px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
       border: 1px solid var(--border, rgba(90, 75, 95, 0.2));
       background: var(--surface, #fff);
       color: var(--ink-soft, var(--muted));
       cursor: pointer;
+    }
+    @media (max-width: 980px) {
+      .section-tabs { flex-wrap: wrap; overflow-x: visible; }
     }
     .section-tab-btn:hover { border-color: var(--accent, #b5839d); color: var(--ink); }
     .section-tab-btn.is-active {
@@ -1199,7 +1206,7 @@
         const claimType = normalizeClaimType(medal);
         if (!isSummary && claimType === "staff") return;
 
-        const catKey = normalizeCategoryKey(medal);
+        const catKey = getMedalSection(medal);
 
         document.getElementById("hero-art-wrap").outerHTML = renderArtHtml(medal, "medal-art", "hero-art-wrap");
         document.getElementById("hero-title").textContent = medal.title;
@@ -1272,10 +1279,18 @@
 
       document.getElementById("active-participation-banner").addEventListener("click", () => openModal(summaryMedal, "report"));
 
+      const getMedalSection = (m) => {
+        const direct = String(m?.category || "").trim().toLowerCase();
+        const valid = new Set(["command", "island", "resource", "requirements", "squad_work", "merit"]);
+        if (valid.has(direct)) return direct;
+        const norm = normalizeCategoryKey(m);
+        return valid.has(norm) ? norm : "requirements";
+      };
+
       const matchesFilter = (m) => {
         if (isSummaryMedal(m)) return false;
         const claimKey = normalizeClaimType(m);
-        const catKey = normalizeCategoryKey(m);
+        const catKey = getMedalSection(m);
         if (activeFilter !== "all" && claimKey !== activeFilter) return false;
         if (activeSection !== "all" && catKey !== activeSection) return false;
         const q = searchQuery.trim().toLowerCase();
@@ -1453,6 +1468,16 @@
       document.querySelectorAll("#kind-switcher .kind-tile").forEach((tile) => {
         tile.addEventListener("click", () => {
           activeKind = tile.dataset.kind;
+          if (activeSection !== "all") {
+            const isFlatSec = FLAT_ONLY_SECTIONS.has(activeSection);
+            const isStepSec = STEPPED_ONLY_SECTIONS.has(activeSection);
+            if ((activeKind === "flat" && isStepSec) || (activeKind === "stepped" && isFlatSec)) {
+              activeSection = "all";
+              document.querySelectorAll("#section-tabs .section-tab-btn").forEach((b) => {
+                b.classList.toggle("is-active", b.dataset.section === "all");
+              });
+            }
+          }
           subFilter = "all";
           renderCatalog();
           catalogRoot.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1469,12 +1494,17 @@
         });
       });
 
+      const FLAT_ONLY_SECTIONS = new Set(["squad_work", "merit"]);
+      const STEPPED_ONLY_SECTIONS = new Set(["command", "island", "resource"]);
+
       document.querySelectorAll("#section-tabs .section-tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.querySelectorAll("#section-tabs .section-tab-btn").forEach((b) => b.classList.remove("is-active"));
           btn.classList.add("is-active");
           activeSection = btn.dataset.section;
-          subFilter = "all";
+          if (FLAT_ONLY_SECTIONS.has(activeSection)) activeKind = "flat";
+          else if (STEPPED_ONLY_SECTIONS.has(activeSection)) activeKind = "stepped";
+          subFilter = activeSection === "all" ? "all" : activeSection;
           renderCatalog();
         });
       });
