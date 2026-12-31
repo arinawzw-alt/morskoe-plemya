@@ -146,9 +146,10 @@ export async function submitMedalRequest({
 export async function renderProfileMedalIconsShelf(container, profileId) {
   if (!container || !profileId) return;
 
-  const [progRows, reqRows, catRows] = await Promise.all([
+  const [progRows, reqRows, awardLogs, catRows] = await Promise.all([
     sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&awarded=eq.true&select=medal_code`).catch(() => []),
     sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
+    sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&activity_type=eq.medal_award&status=neq.voided&select=medal_key`).catch(() => []),
     sbRest("medals_catalog?select=slug,title,icon_url,medal_ids,icon_id").catch(() => []),
   ]);
 
@@ -158,6 +159,9 @@ export async function renderProfileMedalIconsShelf(container, profileId) {
   }
   for (const r of Array.isArray(reqRows) ? reqRows : []) {
     if (r?.medal_slug) slugs.add(String(r.medal_slug));
+  }
+  for (const r of Array.isArray(awardLogs) ? awardLogs : []) {
+    if (r?.medal_key) slugs.add(String(r.medal_key));
   }
   if (!slugs.size) return;
 
