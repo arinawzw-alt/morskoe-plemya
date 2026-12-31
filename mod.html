@@ -1111,6 +1111,21 @@
 
       const awardMedalToPlayer = async ({ profileId, medalKey, requestId = null, source = "", note = "Выдано через медальерку" }) => {
         const prof = profilesById.get(String(profileId)) || {};
+        try {
+          await sbRpc("issue_medal", {
+            p_profile_id: profileId,
+            p_medal_slug: medalKey,
+            p_request_id: requestId || null,
+            p_issued_by: moderator.id || null,
+          });
+          showNotice(`${actorName} выдал медаль «${medalTitle(medalKey)}» ${prof.nickname || ""}.`, "is-ok");
+          await loadMedalMasterData();
+          renderCurrent({ keepNotice: true });
+          return;
+        } catch (err) {
+          const status = err?.status ?? err?.code;
+          if (status && status !== 404 && status !== "PGRST202") throw err;
+        }
         if (requestId) {
           if (source === "medal_requests" || !source) {
             await sbRest(`medal_requests?id=eq.${encodeURIComponent(requestId)}`, {
