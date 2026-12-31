@@ -1,4 +1,4 @@
-import { sbRest, esc } from "./db.js?v=11";
+import { sbRest, esc } from "./db.js?v=12";
 
 export const MEDAL_SECTION_TITLES = {
   command: "Командные",
@@ -22,6 +22,67 @@ const YOUTH_SQUAD_SLUGS = new Set([
   "aktivnomu_malku",
   "za_pobedu_v_kotyachikh_sorevnovaniyakh",
 ]);
+
+const FALLBACK_ICON_IDS = {
+  za_aktivnoe_uchastie_v_zhizni_plemeni: "3256",
+  aktivistu_komandy_issledovateley: "3259",
+  aktivistu_komandy_sobirateley: "3265",
+  aktivistu_komandy_strazhey: "3268",
+  aktivistu_komandy_nadezhd: "3271",
+  aktivistu_boevogo_ostrova: "3882",
+  treneru_yunykh_kogtey: "3885",
+  treneru_shkurodyorov: "3888",
+  treneru_iskusnykh_khishchnikov: "1014",
+  aktivistu_ostrova_veselya: "3274",
+  aktivistu_ostrova_yunosti: "3277",
+  aktivistu_ostrova_poryadka: "3280",
+  aktivistu_ostrova_pamyati: "3283",
+  dobytchiku_trav: "3295",
+  dobytchiku_korallov: "3287",
+  istrebitelyu_paukov: "3286",
+  dobytchiku_perev: "3292",
+  dobytchiku_redkostey: "3298",
+  istrebitelyu_zhivotnykh: "3301",
+  chistilshchiku: "3304",
+  luchshemu_boytsu: "3307",
+  issledovatelyu_glubin: "3262",
+  aktivistu_kotyachikh_otryadov: "3313",
+  aktivnomu_malku: "3318",
+  za_pobedu_v_kotyachikh_sorevnovaniyakh: "3319",
+  za_tvorchestvo: "3327",
+  podvodnaya_lodka: "3330",
+  nadziratelyu: "3337",
+  zashchitniku_plemeni: "3345",
+  za_podnyatie_boevogo_dukha_plemeni: "3308",
+  delu_vremya_potekhe_ekhekhe: "4693",
+  pomoshchniku_tselitelya: "3312",
+  na_strazhe_poryadka: "1477",
+  zastryal_v_detstve: "3328",
+  znatoku_legend: "3324",
+  molniya: "3329",
+  boytsu_yunykh_kogtey_shkurodyorov_iskusnykh_khishchnikov: "3879",
+  bravomu_voinu: "3336",
+  sledopyt: "5506",
+  zemleroy: "5507",
+  skalolaz: "3332",
+  zorkiy_glaz: "3333",
+  nepotoplyaemyy: "3331",
+  puteshestvennik: "3334",
+  luchshemu_roditelyu: "3311",
+  za_nastavlenie: "5330",
+  otlichnomu_mentoru: "3323",
+  za_pobedu_v_okhotnichem_sostyazanii: "3322",
+  otlichnomu_ucheniku: "3320",
+  starshim_voinam_za_pomoshch_v_organizatsii_raboty_plemeni: "3338",
+  za_pomoshch_v_organizatsii_raboty_plemeni: "3339",
+  morskoy_volk: "3335",
+  za_razrabotku_sorevnovaniy: "3309",
+  kuratoru: "3310",
+  za_organizatsiyu_meropriyatiy: "3325",
+  za_idei_i_aktivnoe_uchastie_v_krugakh: "3326",
+  za_aktivnyy_vklad_v_obshchee_delo: "3321",
+  za_vydayushchiesya_zaslugi_pered_plemenem: "627",
+};
 
 export function normalizeCategoryKey(medal) {
   const slug = String(medal?.slug || "").trim().toLowerCase();
@@ -143,30 +204,41 @@ export async function submitMedalRequest({
   return { requestId: reqId, dedup };
 }
 
+function resolveMedalIconUrl(medal, slug) {
+  if (medal?.icon_url) return String(medal.icon_url);
+  const rawIds = medal?.medal_ids || medal?.icon_id || FALLBACK_ICON_IDS[slug] || "";
+  const firstId = String(rawIds).split(/[,;\s]+/).map((s) => s.trim()).find(Boolean) || "";
+  return firstId ? `./medals/${encodeURIComponent(firstId)}.png` : "";
+}
+
 export async function renderProfileMedalIconsShelf(container, profileId) {
   if (!container || !profileId) return;
 
+  const enc = encodeURIComponent(profileId);
   const [viewRows, progRows, reqRows, awardLogs, catRows] = await Promise.all([
-    sbRest(`profile_medals_view?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_slug,medal_code,medal_key`).catch(() => []),
-    sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&awarded=eq.true&select=medal_code`).catch(() => []),
-    sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
-    sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&activity_type=eq.medal_award&status=neq.voided&select=medal_key`).catch(() => []),
-    sbRest("medals_catalog?select=slug,title,icon_url,medal_ids,icon_id").catch(() => []),
+    sbRest(`profile_medals_view?profile_id=eq.${enc}&select=*`).catch(() => []),
+    sbRest(`medal_progress?profile_id=eq.${enc}&awarded=eq.true&select=*`).catch(() => []),
+    sbRest(`medal_requests?profile_id=eq.${enc}&status=eq.approved&select=*`).catch(() => []),
+    sbRest(`medal_activity_logs?profile_id=eq.${enc}&activity_type=eq.medal_award&status=neq.voided&select=*`).catch(() => []),
+    sbRest("medals_catalog?select=*").catch(() => []),
   ]);
 
   const slugs = new Set();
   for (const r of Array.isArray(viewRows) ? viewRows : []) {
-    const key = r?.medal_slug || r?.medal_code || r?.medal_key;
+    const key = r?.medal_slug || r?.medal_code || r?.medal_key || r?.slug;
     if (key) slugs.add(String(key));
   }
   for (const r of Array.isArray(progRows) ? progRows : []) {
-    if (r?.medal_code) slugs.add(String(r.medal_code));
+    const key = r?.medal_code || r?.medal_slug || r?.slug;
+    if (key) slugs.add(String(key));
   }
   for (const r of Array.isArray(reqRows) ? reqRows : []) {
-    if (r?.medal_slug) slugs.add(String(r.medal_slug));
+    const key = r?.medal_slug || r?.medal_code || r?.slug;
+    if (key) slugs.add(String(key));
   }
   for (const r of Array.isArray(awardLogs) ? awardLogs : []) {
-    if (r?.medal_key) slugs.add(String(r.medal_key));
+    const key = r?.medal_key || r?.medal_slug || r?.medal_code;
+    if (key) slugs.add(String(key));
   }
   if (!slugs.size) return;
 
@@ -175,12 +247,7 @@ export async function renderProfileMedalIconsShelf(container, profileId) {
 
   for (const slug of slugs) {
     const m = catMap.get(slug);
-    const url = m?.icon_url
-      ? String(m.icon_url)
-      : (() => {
-          const firstId = String(m?.medal_ids || m?.icon_id || "").split(/[,;\s]+/).find(Boolean) || "";
-          return firstId ? `./medals/${encodeURIComponent(firstId)}.png` : "";
-        })();
+    const url = resolveMedalIconUrl(m, slug);
     if (!url) continue;
     const label = esc(m?.title || slug);
     icons.push(
