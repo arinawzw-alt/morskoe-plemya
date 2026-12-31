@@ -945,12 +945,12 @@
       const pendingSet = new Set();
       if (!profileId) return { map, awardedSet, pendingSet };
 
-      const [logsRows, legacyProg, approvedReqs, pendingReqs, awardLogs] = await Promise.all([
-        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,points,qty,status,activity_type,review_state`).catch(() => []),
+      const [logsRows, legacyProg, approvedReqs, pendingReqs, awardRevokeLogs] = await Promise.all([
+        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,points,qty,status,activity_type,review_state,created_at`).catch(() => []),
         sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_code,awarded`).catch(() => []),
-        sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
+        sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug,created_at`).catch(() => []),
         sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.pending&select=medal_slug`).catch(() => []),
-        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&activity_type=eq.medal_award&status=neq.voided&select=medal_key`).catch(() => []),
+        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&activity_type=in.(medal_award,medal_revoke)&status=neq.voided&select=medal_key,activity_type,created_at&order=created_at.asc`).catch(() => []),
       ]);
 
       const sums = new Map();
@@ -964,6 +964,9 @@
         map.set(key, pts);
       }
 
+      const lastAwardDecisionTs = new Map();
+      const revokedMedals = new Set();
+
       for (const r of Array.isArray(legacyProg) ? legacyProg : []) {
         if (!r?.medal_code) continue;
         const key = String(r.medal_code);
@@ -972,11 +975,34 @@
 
       for (const r of Array.isArray(approvedReqs) ? approvedReqs : []) {
         if (!r?.medal_slug) continue;
-        awardedSet.add(String(r.medal_slug));
+        const key = String(r.medal_slug);
+        const ts = Date.parse(r.created_at || "") || 0;
+        awardedSet.add(key);
+        lastAwardDecisionTs.set(key, Math.max(lastAwardDecisionTs.get(key) || 0, ts));
       }
-      for (const r of Array.isArray(awardLogs) ? awardLogs : []) {
+
+      for (const r of Array.isArray(awardRevokeLogs) ? awardRevokeLogs : []) {
         if (!r?.medal_key) continue;
-        awardedSet.add(String(r.medal_key));
+        const key = String(r.medal_key);
+        const ts = Date.parse(r.created_at || "") || 0;
+        const prevTs = lastAwardDecisionTs.get(key) || 0;
+        if (r.activity_type === "medal_revoke") {
+          if (ts >= prevTs) {
+            awardedSet.delete(key);
+            revokedMedals.add(key);
+            lastAwardDecisionTs.set(key, ts);
+          }
+        } else if (r.activity_type === "medal_award") {
+          if (ts >= prevTs) {
+            awardedSet.add(key);
+            revokedMedals.delete(key);
+            lastAwardDecisionTs.set(key, ts);
+          }
+        }
+      }
+
+      for (const key of revokedMedals) {
+        awardedSet.delete(key);
       }
 
       for (const r of Array.isArray(pendingReqs) ? pendingReqs : []) {
@@ -1384,7 +1410,10 @@
         const stepped = filtered.filter((m) => isSteppedMedal(m));
         const flat = filtered.filter((m) => !isSteppedMedal(m));
 
-        document.querySelectorAll("#kind-switcher .kind-tile").forEach((tile) => {
+        const FLAT_ONLY_SECTIONS = new Set(["squad_work", "merit"]);
+      const STEPPED_ONLY_SECTIONS = new Set(["command", "island", "resource"]);
+
+      document.querySelectorAll("#kind-switcher .kind-tile").forEach((tile) => {
           const isAct = tile.dataset.kind === activeKind;
           tile.classList.toggle("is-active", isAct);
           tile.setAttribute("aria-selected", isAct ? "true" : "false");
@@ -1493,9 +1522,6 @@
           renderCatalog();
         });
       });
-
-      const FLAT_ONLY_SECTIONS = new Set(["squad_work", "merit"]);
-      const STEPPED_ONLY_SECTIONS = new Set(["command", "island", "resource"]);
 
       document.querySelectorAll("#section-tabs .section-tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
