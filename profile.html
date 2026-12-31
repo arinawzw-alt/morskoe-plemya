@@ -1069,8 +1069,6 @@
             body: { pending_nickname: nextNick, profile_review_status: "pending" },
           });
           profile.pending_nickname = nextNick;
-          profile.profile_review_status = "pending";
-          setSession(profile);
           statusEl.textContent = "Запрос на смену имени отправлен.";
         } catch (err) {
           statusEl.textContent = `Ошибка: ${err.message}`;
@@ -1095,9 +1093,6 @@
             body: { pending_quote: nextQuote, quote_status: "pending", profile_review_status: "pending" },
           });
           profile.pending_quote = nextQuote;
-          profile.quote_status = "pending";
-          profile.profile_review_status = "pending";
-          setSession(profile);
           document.getElementById("p-quote-status").textContent = QUOTE_LABELS.pending;
           statusEl.textContent = "Запрос на смену цитаты отправлен.";
         } catch (err) {
