@@ -146,7 +146,8 @@ export async function submitMedalRequest({
 export async function renderProfileMedalIconsShelf(container, profileId) {
   if (!container || !profileId) return;
 
-  const [progRows, reqRows, awardLogs, catRows] = await Promise.all([
+  const [viewRows, progRows, reqRows, awardLogs, catRows] = await Promise.all([
+    sbRest(`profile_medals_view?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_slug,medal_code,medal_key`).catch(() => []),
     sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&awarded=eq.true&select=medal_code`).catch(() => []),
     sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
     sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&activity_type=eq.medal_award&status=neq.voided&select=medal_key`).catch(() => []),
@@ -154,6 +155,10 @@ export async function renderProfileMedalIconsShelf(container, profileId) {
   ]);
 
   const slugs = new Set();
+  for (const r of Array.isArray(viewRows) ? viewRows : []) {
+    const key = r?.medal_slug || r?.medal_code || r?.medal_key;
+    if (key) slugs.add(String(key));
+  }
   for (const r of Array.isArray(progRows) ? progRows : []) {
     if (r?.medal_code) slugs.add(String(r.medal_code));
   }
