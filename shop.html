@@ -526,7 +526,7 @@
 
       async function loadAll() {
         const [itemRows, walletRows, invRows, txRows] = await Promise.all([
-          sbRest("shop_items?is_active=eq.true&order=sort_order.asc,id.asc").catch(() => []),
+          sbRest("shop_items?order=sort_order.asc,id.asc").then((rows) => (Array.isArray(rows) ? rows.filter((it) => (it.is_active ?? !(it.archived ?? it.is_archived ?? false))) : [])).catch(() => []),
           sbRest(`profile_pearl_wallets?profile_id=eq.${encodeURIComponent(profile.id)}&select=available_pearls,pending_pearls`).catch(() => []),
           sbRest(`user_inventory?profile_id=eq.${encodeURIComponent(profile.id)}&order=purchased_at.desc`).catch(() => []),
           sbRest(`pearl_transactions?profile_id=eq.${encodeURIComponent(profile.id)}&order=created_at.desc&limit=40`).catch(() => []),
@@ -564,7 +564,7 @@
 
         container.innerHTML = list.map((it) => {
           const isOwned = !isCostume && owned.has(String(it.id));
-          const canAfford = avail >= Number(it.price_pearls || 0);
+          const canAfford = avail >= Number(it.price_pearls ?? it.price ?? 0);
           const img = esc(mediaUrl(it.image_url));
           const layer = esc(mediaUrl(it.layer_url));
 
@@ -581,7 +581,7 @@
               <h3 class="item-title">${esc(it.title)}</h3>
               <span class="compat-tag">${esc(isCostume ? `ID: ${it.catwar_costume_id || "—"}` : compatLabel(it))}</span>
               <div class="item-footer">
-                <span class="item-price mono">${Number(it.price_pearls || 0)} ${pluralPearls(it.price_pearls)}</span>
+                <span class="item-price mono">${Number(it.price_pearls ?? it.price ?? 0)} ${pluralPearls(it.price_pearls)}</span>
                 ${actionHtml}
               </div>
             </article>
