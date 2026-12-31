@@ -870,13 +870,9 @@
       return 0;
     }
 
-    function isMedalAwarded(medal, cur, awardedSet) {
+    function isMedalAwarded(medal, _cur, awardedSet) {
       if (!medal || isSummaryMedal(medal)) return false;
-      if (awardedSet?.has(medal.slug)) return true;
-      const steps = parseThresholds(medal);
-      if (steps) return steps[2].value > 0 && cur >= steps[2].value;
-      const goal = Math.max(1, Number(medal?.goal || 1));
-      return cur >= goal;
+      return Boolean(awardedSet?.has(medal.slug));
     }
 
     function computeAuvzhpBreakdown(catalog, progressMap, awardedSet) {
@@ -939,12 +935,14 @@
     async function loadProgressAndAwarded(profileId) {
       const map = new Map();
       const awardedSet = new Set();
-      if (!profileId) return { map, awardedSet };
+      const pendingSet = new Set();
+      if (!profileId) return { map, awardedSet, pendingSet };
 
-      const [logsRows, legacyProg, approvedReqs, awardLogs] = await Promise.all([
-        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,points,qty,status,activity_type`).catch(() => []),
+      const [logsRows, legacyProg, approvedReqs, pendingReqs, awardLogs] = await Promise.all([
+        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,points,qty,status,activity_type,review_state`).catch(() => []),
         sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_code,awarded`).catch(() => []),
         sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
+        sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.pending&select=medal_slug`).catch(() => []),
         sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&activity_type=eq.medal_award&status=neq.voided&select=medal_key`).catch(() => []),
       ]);
 
@@ -974,13 +972,24 @@
         awardedSet.add(String(r.medal_key));
       }
 
-      return { map, awardedSet };
+      for (const r of Array.isArray(pendingReqs) ? pendingReqs : []) {
+        if (!r?.medal_slug) continue;
+        pendingSet.add(String(r.medal_slug));
+      }
+      for (const r of Array.isArray(logsRows) ? logsRows : []) {
+        if (r?.status === "active" && r?.review_state === "pending_request" && r?.medal_key) {
+          pendingSet.add(String(r.medal_key));
+        }
+      }
+
+      return { map, awardedSet, pendingSet };
     }
 
     async function initMedals(profile) {
       let catalog = [];
       let progressMap = new Map();
       let awardedSet = new Set();
+      let pendingSet = new Set();
       let catalogError = "";
 
       try {
@@ -996,6 +1005,7 @@
         catalog = merged.sort((a, b) => Number(a.sort_order || 999) - Number(b.sort_order || 999));
         progressMap = loaded.map;
         awardedSet = loaded.awardedSet;
+        pendingSet = loaded.pendingSet || new Set();
       } catch (err) {
         catalogError = err?.message || String(err);
         catalog = dedupeCatalog(FULL_CATALOG);
@@ -1321,15 +1331,19 @@
             </div>
           `;
         } else if (type === "request") {
+          const isPending = pendingSet.has(m.slug);
           bottomHtml = `
             <div class="card-actions">
-              <button type="button" class="btn-mini is-primary js-act" data-slug="${esc(m.slug)}" data-mode="request">Запросить</button>
+              <button type="button" class="btn-mini ${isPending ? "is-locked" : "is-primary js-act"}" ${isPending ? "disabled" : ""} data-slug="${esc(m.slug)}" data-mode="request">${isPending ? "На проверке" : "Запросить"}</button>
             </div>
           `;
         } else {
-          const reqBtn = canRequest
-            ? `<button type="button" class="btn-mini is-primary js-act" data-slug="${esc(m.slug)}" data-mode="request">Запросить</button>`
-            : `<span class="action-tooltip-wrap" data-tooltip="${esc(LOCKED_TOOLTIP)}" tabindex="0"><button type="button" class="btn-mini is-locked" disabled aria-disabled="true">Запросить</button></span>`;
+          const isPending = pendingSet.has(m.slug);
+          const reqBtn = isPending
+            ? `<button type="button" class="btn-mini is-locked" disabled>На проверке</button>`
+            : canRequest
+              ? `<button type="button" class="btn-mini is-primary js-act" data-slug="${esc(m.slug)}" data-mode="request">Запросить</button>`
+              : `<span class="action-tooltip-wrap" data-tooltip="${esc(LOCKED_TOOLTIP)}" tabindex="0"><button type="button" class="btn-mini is-locked" disabled aria-disabled="true">Запросить</button></span>`;
           bottomHtml = `
             <div class="card-actions">
               <button type="button" class="btn-mini is-self js-act" data-slug="${esc(m.slug)}" data-mode="report">Отписать</button>
@@ -1559,6 +1573,7 @@
           const loaded = await loadProgressAndAwarded(profile.id);
           progressMap = loaded.map;
           awardedSet = loaded.awardedSet;
+        pendingSet = loaded.pendingSet || new Set();
           refreshSummary();
           renderCatalog();
           if (logsBox.style.display !== "none") await loadLogs(selected.slug);
@@ -1577,6 +1592,7 @@
         const loaded = await loadProgressAndAwarded(profile.id);
         progressMap = loaded.map;
         awardedSet = loaded.awardedSet;
+        pendingSet = loaded.pendingSet || new Set();
         refreshSummary();
         renderCatalog();
       };
