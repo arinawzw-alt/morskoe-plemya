@@ -50,18 +50,49 @@
               <input id="shop-price" type="number" min="1" required value="10" />
             </div>
             <div>
-              <label for="shop-kind">Тип</label>
+              <label for="shop-tab-kind">Раздел магазина</label>
+              <select id="shop-tab-kind">
+                <option value="board_decor">board_decor (доски и украшения)</option>
+                <option value="costume">costume (костюмы)</option>
+              </select>
+            </div>
+            <div>
+              <label for="shop-kind">Категория</label>
               <select id="shop-kind">
-                <option value="board">board (дизайн досок)</option>
-                <option value="costume">costume</option>
-                <option value="service">service</option>
+                <option value="base">base (дизайн досок)</option>
+                <option value="decor">decor (украшение)</option>
+                <option value="seasonal">seasonal (сезонное)</option>
+                <option value="event">event (ивентовое)</option>
+                <option value="costume_common">costume_common (костюм)</option>
+                <option value="costume_event">costume_event (ивент. костюм)</option>
+              </select>
+            </div>
+            <div>
+              <label for="shop-compat">Совместимость</label>
+              <select id="shop-compat">
+                <option value="any">any</option>
+                <option value="base">base</option>
+                <option value="seasonal">seasonal</option>
+                <option value="event">event</option>
               </select>
             </div>
             <div>
               <label for="shop-suffix">Суффикс темы (для досок)</label>
               <input id="shop-suffix" placeholder="Например, CORAL" />
             </div>
-            <div style="grid-column:1/-1;">
+            <div>
+              <label for="shop-image">URL изображения (image_url)</label>
+              <input id="shop-image" placeholder="./doski/youth_island.png" />
+            </div>
+            <div>
+              <label for="shop-layer">URL слоя украшения (layer_url)</label>
+              <input id="shop-layer" placeholder="./doski/decor_coral.png" />
+            </div>
+            <div>
+              <label for="shop-costume-id">CatWar ID костюма</label>
+              <input id="shop-costume-id" placeholder="Если это костюм" />
+            </div>
+            <div>
               <label for="shop-desc">Описание</label>
               <input id="shop-desc" placeholder="Краткое описание товара" />
             </div>
@@ -151,23 +182,29 @@
       const medalList = document.getElementById("medal-admin-list");
 
       const loadShop = async () => {
-        const rows = await sbRest("shop_items?order=created_at.desc&limit=50").catch(() => []);
-        shopList.innerHTML = (rows || []).map((it) => `
+        const rows = await sbRest("shop_items?order=sort_order.asc,id.desc&limit=50").catch(() => []);
+        shopList.innerHTML = (rows || []).map((it) => {
+          const isArchived = Boolean(it.archived ?? it.is_archived ?? (it.is_active === false));
+          const price = it.price_pearls ?? it.price ?? 0;
+          const kind = it.category || it.kind || it.tab_kind || "item";
+          return `
           <div class="editor-row">
             <div>
-              <strong>${esc(it.title)}</strong> · <span class="mono">${esc(it.price_pearls)} ◈</span> · <span class="badge">${esc(it.kind || "item")}</span>
-              ${it.archived ? `<span class="badge badge-bad">архив</span>` : ""}
+              <strong>${esc(it.title)}</strong> · <span class="mono">${esc(price)} ◈</span> · <span class="badge">${esc(kind)}</span>
+              ${isArchived ? `<span class="badge badge-bad">архив</span>` : ""}
             </div>
-            <button type="button" class="btn btn-ghost btn-sm arch-btn" data-id="${esc(it.id)}" data-arch="${it.archived ? "false" : "true"}">
-              ${it.archived ? "Вернуть" : "В архив"}
+            <button type="button" class="btn btn-ghost btn-sm arch-btn" data-id="${esc(it.id)}" data-arch="${isArchived ? "false" : "true"}">
+              ${isArchived ? "Вернуть" : "В архив"}
             </button>
           </div>
-        `).join("") || `<div class="muted mono">Товаров пока нет.</div>`;
+        `;
+        }).join("") || `<div class="muted mono">Товаров пока нет.</div>`;
 
         shopList.querySelectorAll(".arch-btn").forEach((b) => b.addEventListener("click", async () => {
+          const nextArch = b.dataset.arch === "true";
           await sbRest(`shop_items?id=eq.${encodeURIComponent(b.dataset.id)}`, {
             method: "PATCH",
-            body: { archived: b.dataset.arch === "true" },
+            body: { archived: nextArch, is_archived: nextArch, is_active: !nextArch },
           });
           loadShop();
         }));
@@ -186,17 +223,27 @@
       document.getElementById("shop-item-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
-          await sbRest("shop_items", {
-            method: "POST",
-            body: {
-              title: document.getElementById("shop-title").value.trim(),
-              price_pearls: Math.max(1, Number(document.getElementById("shop-price").value || 1)),
-              kind: document.getElementById("shop-kind").value,
-              theme_suffix: document.getElementById("shop-suffix").value.trim() || null,
-              description: document.getElementById("shop-desc").value.trim(),
-              archived: false,
-            },
-          });
+          const priceVal = Math.max(1, Number(document.getElementById("shop-price").value || 1));
+          const tabKind = document.getElementById("shop-tab-kind").value;
+          const catVal = document.getElementById("shop-kind").value;
+          const body = {
+            title: document.getElementById("shop-title").value.trim(),
+            price_pearls: priceVal,
+            price: priceVal,
+            tab_kind: tabKind,
+            category: catVal,
+            kind: catVal,
+            compat_theme: document.getElementById("shop-compat").value,
+            theme_suffix: document.getElementById("shop-suffix").value.trim() || null,
+            image_url: document.getElementById("shop-image").value.trim() || null,
+            layer_url: document.getElementById("shop-layer").value.trim() || null,
+            catwar_costume_id: document.getElementById("shop-costume-id").value.trim() || null,
+            description: document.getElementById("shop-desc").value.trim(),
+            archived: false,
+            is_archived: false,
+            is_active: true,
+          };
+          await sbRest("shop_items", { method: "POST", body });
           e.target.reset();
           showNotice("Товар добавлен.", "is-ok");
           loadShop();
