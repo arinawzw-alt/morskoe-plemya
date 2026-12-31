@@ -189,6 +189,72 @@
     .notice-banner.is-ok { display: flex; background: rgba(88, 178, 155, 0.16); border: 1px solid rgba(88, 178, 155, 0.45); }
     .notice-banner.is-warn { display: flex; background: rgba(230, 175, 85, 0.16); border: 1px solid rgba(230, 175, 85, 0.45); }
     .notice-banner.is-bad { display: flex; background: rgba(217, 100, 100, 0.16); border: 1px solid rgba(217, 100, 100, 0.45); }
+
+    .mw-mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mw-mode-btn {
+      flex: 1 1 240px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mw-mode-btn.is-active {
+      background: var(--surface-strong);
+      border-color: var(--accent, #b5839d);
+      box-shadow: 0 8px 20px rgba(120, 96, 118, 0.14);
+    }
+    .mw-cat-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: 100%;
+    }
+    .mw-cat-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      color: var(--ink-soft);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .mw-cat-btn.is-active {
+      border-color: var(--accent, #b5839d);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .mw-cat-btn img {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      border-radius: 50%;
+    }
+    .mw-medal-thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 50%;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
   </style>
 </head>
 <body>
@@ -239,6 +305,17 @@
             <option value="player">Группа: по игроку</option>
             <option value="medal">Группа: по медали</option>
           </select>
+
+          <div class="mw-cat-strip" id="mw-category-strip">
+            <button type="button" class="mw-cat-btn is-active" data-cat="all">Все категории</button>
+            <button type="button" class="mw-cat-btn" data-cat="command"><img src="./medals/3259.png" alt="" onerror="this.remove()" />Командные</button>
+            <button type="button" class="mw-cat-btn" data-cat="island"><img src="./medals/3882.png" alt="" onerror="this.remove()" />Островные</button>
+            <button type="button" class="mw-cat-btn" data-cat="resource"><img src="./medals/3295.png" alt="" onerror="this.remove()" />Ресурсы</button>
+            <button type="button" class="mw-cat-btn" data-cat="requirements"><img src="./medals/3304.png" alt="" onerror="this.remove()" />Требования</button>
+            <button type="button" class="mw-cat-btn" data-cat="squad_work"><img src="./medals/3313.png" alt="" onerror="this.remove()" />Отряды</button>
+            <button type="button" class="mw-cat-btn" data-cat="merit"><img src="./medals/627.png" alt="" onerror="this.remove()" />Заслуги</button>
+          </div>
+
           <select id="mw-sort">
             <option value="newest">Сначала новые</option>
             <option value="player_asc">Игрок (А–Я / ID)</option>
@@ -451,6 +528,18 @@
             <button type="button" class="btn btn-ghost btn-sm" id="be-copy-btn">Скопировать текст</button>
             <span class="status-note" id="be-status"></span>
           </div>
+        </div>
+
+
+        <div class="mw-mode-bar" id="mw-issue-mode-bar" style="display:none;">
+          <button type="button" class="mw-mode-btn is-active" data-mw-mode="requests">
+            <span>Просмотреть запросы</span>
+            <span class="badge badge-aqua" id="mw-count-requests">0</span>
+          </button>
+          <button type="button" class="mw-mode-btn" data-mw-mode="eligible">
+            <span>Просмотреть медали на выдачу</span>
+            <span class="badge badge-auto" id="mw-count-eligible">0</span>
+          </button>
         </div>
 
         <div id="mod-list" style="display:grid;gap:10px;">
@@ -873,6 +962,26 @@
 
       const medalTitle = (slug) => MEDAL_META_MAP.get(slug)?.title || medalsCatalog.find((m) => m.slug === slug)?.title || slug;
 
+      let mwIssueMode = "requests";
+      let mwCategoryFilter = "all";
+
+      const getMedalIconIdForDegree = (slug, degreeRoman = "") => {
+        const meta = MEDAL_META_MAP.get(slug);
+        const rawIds = String(meta?.medal_ids || meta?.icon_id || "").split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
+        if (!rawIds.length) return "";
+        if (degreeRoman === "I") return rawIds[0] || "";
+        if (degreeRoman === "II") return rawIds[1] || rawIds[0] || "";
+        if (degreeRoman === "III") return rawIds[2] || rawIds[rawIds.length - 1] || "";
+        return rawIds[0] || "";
+      };
+
+      const renderMedalThumbHtml = (slug, degreeRoman = "") => {
+        const id = getMedalIconIdForDegree(slug, degreeRoman);
+        if (!id) return "";
+        return `<img class="mw-medal-thumb" src="./medals/${encodeURIComponent(id)}.png" alt="${esc(medalTitle(slug))}" loading="lazy" onerror="this.remove();" />`;
+      };
+
+
       const resolveProfileByToken = (token) => {
         const clean = String(token || "").trim();
         const digits = clean.replace(/\D+/g, "");
@@ -1034,6 +1143,10 @@
           if (!reachedLabel) continue;
 
           const prof = profilesById.get(String(entry.profile_id)) || {};
+          const degreeRoman = entry.points >= (meta.thresholds?.I ?? Infinity) ? "I"
+            : entry.points >= (meta.thresholds?.II ?? Infinity) ? "II"
+            : entry.points >= (meta.thresholds?.III ?? Infinity) ? "III" : "";
+          const medalId = getMedalIconIdForDegree(entry.medal_key, degreeRoman);
           candidates.push({
             kind: "auto",
             id: `auto_${entry.profile_id}_${entry.medal_key}`,
@@ -1041,6 +1154,10 @@
             catwar_id: prof.catwar_id || "",
             nickname: prof.nickname || "Игрок",
             medal_key: entry.medal_key,
+            category: meta.category || "requirements",
+            isStepped: Boolean(meta.thresholds),
+            degree: degreeRoman,
+            medal_id: medalId,
             points: entry.points,
             label: reachedLabel,
             created_at: new Date().toISOString(),
@@ -1053,9 +1170,13 @@
         const q = (document.getElementById("mw-search").value || "").trim().toLowerCase();
         const medalFilter = document.getElementById("mw-medal-filter").value;
         if (medalFilter !== "all" && row.medal_key !== medalFilter) return false;
+        const meta = MEDAL_META_MAP.get(row.medal_key) || {};
+        const rowCat = row.category || meta.category || "requirements";
+        if (mwCategoryFilter !== "all" && rowCat !== mwCategoryFilter) return false;
         if (q) {
           const prof = profilesById.get(String(row.profile_id || "")) || {};
-          const hay = `${row.medal_key || ""} ${medalTitle(row.medal_key)} ${row.nickname || prof.nickname || ""} ${row.catwar_id || prof.catwar_id || ""} ${row.comment || ""}`.toLowerCase();
+          const medalIds = String(meta.medal_ids || row.medal_id || "");
+          const hay = `${row.medal_key || ""} ${medalIds} ${row.degree || ""} ${medalTitle(row.medal_key)} ${row.nickname || prof.nickname || ""} ${row.catwar_id || prof.catwar_id || ""} ${row.comment || ""}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1201,26 +1322,39 @@
 
         const autoRows = sortMedalRows(computeAutoCandidates().filter(matchesMedalFilters));
 
-        if (!autoRows.length && !requestsQueue.length) {
-          listEl.innerHTML = `<div class="muted mono">Нет выполненных требований и заявок на выдачу.</div>`;
+        const cntReqEl = document.getElementById("mw-count-requests");
+        const cntEligEl = document.getElementById("mw-count-eligible");
+        if (cntReqEl) cntReqEl.textContent = String(requestsQueue.length);
+        if (cntEligEl) cntEligEl.textContent = String(autoRows.length);
+
+        const activeRows = mwIssueMode === "eligible" ? autoRows : requestsQueue;
+        if (!activeRows.length) {
+          listEl.innerHTML = `<div class="muted mono">${mwIssueMode === "eligible" ? "Нет медалей с выполненными требованиями на выдачу." : "Запросов на выдачу медалей нет."}</div>`;
           return;
         }
 
         const renderRow = (r) => {
           const isAuto = r.kind === "auto";
           const dt = formatDateShort(r.created_at);
+          const meta = MEDAL_META_MAP.get(r.medal_key) || {};
+          const isStepped = typeof r.isStepped === "boolean" ? r.isStepped : Boolean(meta.thresholds);
+          const degreeRoman = r.degree || "";
+          const medalId = r.medal_id || getMedalIconIdForDegree(r.medal_key, degreeRoman);
+          const typeBadge = isStepped
+            ? `степенная${degreeRoman ? ` · ${degreeRoman} ст.` : ""}`
+            : "нестепенная";
           return `
             <article class="queue-item">
+              ${renderMedalThumbHtml(r.medal_key, degreeRoman)}
               <div class="queue-meta">
                 <div class="queue-head-line">
-                  <span class="badge ${isAuto ? "badge-auto" : "badge-aqua"}">${isAuto ? "Требования выполнены" : "Заявка"}</span>
-                  <strong>${esc(r.nickname)}</strong>
-                  <span class="muted">·</span>
+                  <span class="badge ${isAuto ? "badge-auto" : "badge-aqua"}">${isAuto ? "Требования выполнены" : "Запрос"}</span>
                   <strong>${esc(medalTitle(r.medal_key))}</strong>
-                  ${isAuto ? `<span class="badge">${esc(r.label)}</span>` : ""}
+                  <span class="badge">${esc(typeBadge)}</span>
+                  ${medalId ? `<span class="muted mono" style="font-size:11px;">ID медали: ${esc(medalId)}</span>` : ""}
                 </div>
                 <div class="queue-submeta">
-                  ID: ${renderCatwarId(r.catwar_id)}${dt ? ` · ${esc(dt)}` : ""}
+                  Игрок: <strong>${esc(r.nickname)}</strong> · CatWar ID: ${renderCatwarId(r.catwar_id)}${r.label ? ` · ${esc(r.label)}` : ""}${dt ? ` · ${esc(dt)}` : ""}
                 </div>
                 ${r.comment ? `<div class="queue-comment">${esc(r.comment)}</div>` : ""}
               </div>
@@ -1232,26 +1366,7 @@
           `;
         };
 
-        listEl.innerHTML = `
-          <section class="medal-group-card">
-            <div class="medal-group-head">
-              <strong>Выполненные требования</strong>
-              <span class="badge badge-auto">${autoRows.length}</span>
-            </div>
-            <div style="display:grid;gap:8px;">
-              ${autoRows.length ? autoRows.map(renderRow).join("") : `<div class="muted mono">Пока нет игроков с выполненными требованиями.</div>`}
-            </div>
-          </section>
-          <section class="medal-group-card">
-            <div class="medal-group-head">
-              <strong>Заявки на выдачу медалей (по очереди)</strong>
-              <span class="badge badge-aqua">${requestsQueue.length}</span>
-            </div>
-            <div style="display:grid;gap:8px;">
-              ${requestsQueue.length ? requestsQueue.map(renderRow).join("") : `<div class="muted mono">Очередь заявок пуста.</div>`}
-            </div>
-          </section>
-        `;
+        renderGroupedOrFlat(activeRows, renderRow);
 
         listEl.querySelectorAll(".mw-give").forEach((btn) => btn.addEventListener("click", async () => {
           btn.disabled = true;
@@ -2019,6 +2134,8 @@
         const showGuardsBeta = isMedals && medalSubtab === "points" && canUseGuardsBeta(moderator);
 
         medalsSubtabsEl.style.display = isMedals ? "flex" : "none";
+        const issueModeBarEl = document.getElementById("mw-issue-mode-bar");
+        if (issueModeBarEl) issueModeBarEl.style.display = isMedals && medalSubtab === "issue" ? "flex" : "none";
         medalToolbarEl.style.display = isMedals && medalSubtab !== "points" ? "flex" : "none";
         medalBulkPanelEl.style.display = isMedals && medalSubtab === "points" ? "" : "none";
         guardsBetaPanelEl.style.display = showGuardsBeta ? "" : "none";
@@ -2062,6 +2179,25 @@
           btn.classList.add("is-active");
           activeTab = btn.dataset.tab;
           renderCurrent();
+        });
+      });
+
+      document.querySelectorAll("#mw-issue-mode-bar .mw-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          mwIssueMode = btn.dataset.mwMode || "requests";
+          document.querySelectorAll("#mw-issue-mode-bar .mw-mode-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+          if (activeTab === "medals" && medalSubtab === "issue") renderMedalsIssueQueue();
+        });
+      });
+
+      document.querySelectorAll("#mw-category-strip .mw-cat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          mwCategoryFilter = btn.dataset.cat || "all";
+          document.querySelectorAll("#mw-category-strip .mw-cat-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+          if (activeTab !== "medals") return;
+          if (medalSubtab === "issue") renderMedalsIssueQueue();
+          else if (medalSubtab === "awards_log") renderMedalsAwardsLog();
+          else if (medalSubtab === "points_log") renderMedalsPointsLog();
         });
       });
 
