@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Морское племя — Магазин</title>
-<link rel="icon" type="image/png" sizes="32x32" href="./help/favicon.png?v=1">
-<link rel="apple-touch-icon" href="./help/favicon.png?v=1">
+  <link rel="icon" type="image/png" sizes="32x32" href="./help/favicon.png?v=1">
+  <link rel="apple-touch-icon" href="./help/favicon.png?v=1">
   <link rel="stylesheet" href="./css/theme.css?v=11" />
   <style>
     .shop-shell-bg {
@@ -33,8 +33,20 @@
     .wallet-balance-row {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       gap: 10px;
+    }
+    .pearl-icon {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .pearl-icon-sm {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+      vertical-align: -3px;
     }
     .wallet-amount {
       font-size: clamp(26px, 3.2vw, 34px);
@@ -81,21 +93,36 @@
     }
 
     .shop-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
       margin: 16px 0 18px;
     }
+    @media (max-width: 780px) { .shop-tabs { grid-template-columns: 1fr; } }
     .shop-tab-btn {
-      padding: 10px 20px;
-      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 20px;
       border: 1px solid var(--border, rgba(90, 75, 95, 0.18));
       background: rgba(255, 255, 255, 0.85);
       color: var(--text, #2f2430);
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
+      text-align: left;
       cursor: pointer;
       transition: all 0.14s ease;
+    }
+    .shop-tab-btn img {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      object-fit: contain;
+      background: #faf5fc;
+      border: 1px solid var(--border, rgba(90, 75, 95, 0.12));
+      padding: 3px;
+      flex-shrink: 0;
     }
     .shop-tab-btn.is-active {
       color: #fff;
@@ -103,6 +130,7 @@
       background: linear-gradient(135deg, #e188a9, #9a7fe0);
       box-shadow: 0 8px 20px rgba(154, 127, 224, 0.24);
     }
+    .shop-tab-btn.is-active img { background: rgba(255, 255, 255, 0.25); }
 
     .filter-bar {
       display: flex;
@@ -184,7 +212,14 @@
       height: 100%;
       object-fit: cover;
     }
-    .item-preview img.decor-layer { object-fit: contain; pointer-events: none; }
+    .item-preview img.decor-layer,
+    .item-preview img.maneken-layer {
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .item-preview img.maneken-layer {
+      padding: 10px;
+    }
     .item-head {
       display: flex;
       align-items: flex-start;
@@ -218,7 +253,13 @@
       gap: 10px;
       padding-top: 6px;
     }
-    .item-price { font-weight: 700; font-size: 14px; }
+    .item-price {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 14px;
+    }
     .owned-chip {
       padding: 6px 12px;
       border-radius: 999px;
@@ -350,6 +391,7 @@
         <section class="wallet-panel" aria-label="Кошелёк жемчужин">
           <div>
             <div class="wallet-balance-row">
+              <img class="pearl-icon" src="./help/pearl.png" alt="Жемчуг" onerror="this.style.display='none';" />
               <span class="wallet-amount" id="wallet-available">0 жемчужин</span>
               <span class="wallet-pending mono" id="wallet-pending">(+0 в обработке)</span>
             </div>
@@ -362,19 +404,35 @@
         </section>
 
         <nav class="shop-tabs" role="tablist" aria-label="Разделы магазина">
-          <button type="button" class="shop-tab-btn is-active" data-tab="decor">Украсить дощечку</button>
-          <button type="button" class="shop-tab-btn" data-tab="costumes">Сундучок с костюмами</button>
-          <button type="button" class="shop-tab-btn" data-tab="chest">Сундук покупок</button>
+          <button type="button" class="shop-tab-btn is-active" data-tab="decor">
+            <img src="./help/statuses.png" alt="" onerror="this.style.display='none';" />
+            <span>Украсить статус</span>
+          </button>
+          <button type="button" class="shop-tab-btn" data-tab="costumes">
+            <img src="./help/costumes.png" alt="" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='./help/maneken.png';}else{this.style.display='none';}" />
+            <span>Сундучок с костюмами</span>
+          </button>
+          <button type="button" class="shop-tab-btn" data-tab="chest">
+            <img src="./help/purchases.png" alt="" onerror="this.style.display='none';" />
+            <span>Сундук покупок</span>
+          </button>
         </nav>
 
         <section id="panel-decor">
           <div class="filter-bar">
             <div class="filter-pills" id="decor-filters">
               <button type="button" class="filter-pill is-active" data-cat="all">Все</button>
-              <button type="button" class="filter-pill" data-cat="base">Дизайны досок</button>
+              <button type="button" class="filter-pill" data-cat="base">Дизайны</button>
               <button type="button" class="filter-pill" data-cat="decor">Украшения</button>
               <button type="button" class="filter-pill" data-cat="seasonal">Сезонные</button>
               <button type="button" class="filter-pill" data-cat="event">Ивентовые</button>
+            </div>
+            <div class="filter-pills" id="decor-season-filters">
+              <button type="button" class="filter-pill is-active" data-season="all">Все сезоны</button>
+              <button type="button" class="filter-pill" data-season="winter">Зима</button>
+              <button type="button" class="filter-pill" data-season="spring">Весна</button>
+              <button type="button" class="filter-pill" data-season="summer">Лето</button>
+              <button type="button" class="filter-pill" data-season="autumn">Осень</button>
             </div>
           </div>
           <div class="items-grid" id="decor-grid"></div>
@@ -384,11 +442,19 @@
           <div class="filter-bar">
             <div class="filter-pills" id="costume-filters">
               <button type="button" class="filter-pill is-active" data-cat="all">Все</button>
-              <button type="button" class="filter-pill" data-cat="costume_common">Сезонные сертификаты</button>
+              <button type="button" class="filter-pill" data-cat="costume_common">Сезонные</button>
+              <button type="button" class="filter-pill" data-cat="costume_event">Ивентовые</button>
+            </div>
+            <div class="filter-pills" id="costume-season-filters">
+              <button type="button" class="filter-pill is-active" data-season="all">Все сезоны</button>
+              <button type="button" class="filter-pill" data-season="winter">Зима</button>
+              <button type="button" class="filter-pill" data-season="spring">Весна</button>
+              <button type="button" class="filter-pill" data-season="summer">Лето</button>
+              <button type="button" class="filter-pill" data-season="autumn">Осень</button>
             </div>
           </div>
           <div class="season-note">
-            <span>Активация любого купленного костюма доступна только до конца текущего сезона. Бесплатные ивентовые костюмы не смешиваются с покупками.</span>
+            <span>Активация сезонных костюмов — до конца сезона. Ивентовые костюмы отмечены отдельно.</span>
             <a class="btn-outline" href="https://morskoe.org/badges" target="_blank" rel="noopener noreferrer">Ивентовые костюмы</a>
           </div>
           <div class="items-grid" id="costumes-grid"></div>
@@ -397,7 +463,7 @@
         <section id="panel-chest" style="display:none;">
           <div class="chest-stack">
             <div class="chest-block">
-              <h2>1. Конструктор досок (Вечная коллекция)</h2>
+              <h2>1. Конструктор досок</h2>
               <div class="builder-grid">
                 <div>
                   <div class="builder-stage">
@@ -412,11 +478,11 @@
                     <label><input type="checkbox" value="islands" checked /> Островная</label>
                   </div>
                   <div class="field-row">
-                    <label for="builder-base-select">Дизайн доски из коллекции</label>
+                    <label for="builder-base-select">Дизайн доски</label>
                     <select id="builder-base-select"></select>
                   </div>
                   <div class="field-row">
-                    <label for="builder-decor-select">Совместимое украшение</label>
+                    <label for="builder-decor-select">Украшение</label>
                     <select id="builder-decor-select"></select>
                   </div>
                   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -428,7 +494,7 @@
             </div>
 
             <div class="chest-block">
-              <h2>2. Активные костюмы (До конца сезона)</h2>
+              <h2>2. Активные костюмы</h2>
               <div class="costume-list" id="active-costumes-list"></div>
             </div>
 
@@ -540,6 +606,16 @@
       return true;
     }
 
+    function matchSeason(it, season) {
+      if (season === "all") return true;
+      const raw = String(it.season || it.theme_season || it.tags || it.title || "").toLowerCase();
+      if (season === "winter") return raw.includes("winter") || raw.includes("зим") || raw.includes("вьюг") || raw.includes("нов");
+      if (season === "spring") return raw.includes("spring") || raw.includes("весн");
+      if (season === "summer") return raw.includes("summer") || raw.includes("лет");
+      if (season === "autumn") return raw.includes("autumn") || raw.includes("fall") || raw.includes("осен");
+      return true;
+    }
+
     function isCompatible(baseItem, decorItem) {
       if (!decorItem) return true;
       const compat = String(decorItem.compat_theme || "any");
@@ -550,9 +626,9 @@
 
     function compatLabel(item) {
       const c = String(item?.compat_theme || "any");
-      if (c === "seasonal") return "Совместимость: сезонные и базовая доски";
-      if (c === "event") return "Совместимость: ивентовые и базовая доски";
-      return "Совместимость: к Базовой доске и любым основам";
+      if (c === "seasonal") return "Сезонные и базовая доски";
+      if (c === "event") return "Ивентовые и базовая доски";
+      return "К базовой и любым основам";
     }
 
     function getSelectedBoards() {
@@ -583,7 +659,9 @@
 
       let activeTab = "decor";
       let decorFilter = "all";
+      let decorSeason = "all";
       let costumeFilter = "all";
+      let costumeSeason = "all";
 
       const statusMsg = document.getElementById("shop-status-msg");
 
@@ -596,11 +674,9 @@
         ]);
 
         items = Array.isArray(itemRows) ? itemRows : [];
-        if (Array.isArray(walletRows) && walletRows[0]) {
-          wallet = walletRows[0];
-        } else {
-          wallet = { available_pearls: Number(profile.pearls || 0), pending_pearls: 0 };
-        }
+        wallet = (Array.isArray(walletRows) && walletRows[0])
+          ? walletRows[0]
+          : { available_pearls: Number(profile.pearls || 0), pending_pearls: 0 };
         inventory = Array.isArray(invRows) ? invRows : [];
         transactions = Array.isArray(txRows) ? txRows : [];
       }
@@ -634,25 +710,35 @@
           const layer = esc(mediaUrl(it.layer_url));
           const refBadge = it.external_badge_id ? ` · ref #${esc(it.external_badge_id)}` : "";
 
+          const previewHtml = isCostume
+            ? `
+              <img class="maneken-layer" src="./help/maneken.png" alt="" onerror="this.style.display='none';" />
+              ${img ? `<img class="decor-layer" src="${img}" alt="${esc(it.title)}" loading="lazy" onerror="this.remove();" />` : ""}
+            `
+            : `
+              ${img ? `<img class="base-layer" src="${img}" alt="${esc(it.title)}" loading="lazy" onerror="this.remove();" />` : ""}
+              ${layer ? `<img class="decor-layer" src="${layer}" alt="" loading="lazy" onerror="this.remove();" />` : ""}
+            `;
+
           const actionHtml = isOwned
             ? `<span class="owned-chip">✓ В коллекции</span>`
             : !active
               ? `<button type="button" class="btn-outline" disabled>В архиве</button>`
-              : `<button type="button" class="btn-grad js-buy" data-id="${esc(it.id)}" ${canAfford ? "" : "disabled"} title="${canAfford ? "" : "Нужно ещё поработать — не хватает жемчужин"}">Купить</button>`;
+              : `<button type="button" class="btn-grad js-buy" data-id="${esc(it.id)}" ${canAfford ? "" : "disabled"}>Купить</button>`;
 
           return `
             <article class="item-card ${active ? "" : "is-archived"}">
-              <div class="item-preview">
-                ${img ? `<img class="base-layer" src="${img}" alt="${esc(it.title)}" loading="lazy" onerror="this.remove();" />` : ""}
-                ${layer ? `<img class="decor-layer" src="${layer}" alt="" loading="lazy" onerror="this.remove();" />` : ""}
-              </div>
+              <div class="item-preview">${previewHtml}</div>
               <div class="item-head">
                 <h3 class="item-title">${esc(it.title)}</h3>
                 ${active ? "" : `<span class="archive-badge">В архиве</span>`}
               </div>
-              <span class="compat-tag">${esc(isCostume ? `Сертификат до конца сезона · ID: ${it.catwar_costume_id || "—"}` : compatLabel(it))}${refBadge}</span>
+              <span class="compat-tag">${esc(isCostume ? `ID: ${it.catwar_costume_id || "—"}` : compatLabel(it))}${refBadge}</span>
               <div class="item-footer">
-                <span class="item-price mono">${price} ${pluralPearls(price)}</span>
+                <span class="item-price mono">
+                  <img class="pearl-icon-sm" src="./help/pearl.png" alt="" onerror="this.style.display='none';" />
+                  ${price} ${pluralPearls(price)}
+                </span>
                 ${actionHtml}
               </div>
             </article>
@@ -784,9 +870,9 @@
               const item = map.get(String(row.shop_item_id));
               const dateStr = row.purchased_at ? new Date(row.purchased_at).toLocaleDateString("ru-RU") : "—";
               const statusLabel = row.item_kind === "board_decor"
-                ? "Навсегда в коллекции"
+                ? "В коллекции"
                 : row.state === "active"
-                  ? "Активный сертификат"
+                  ? "Активный"
                   : "В архиве";
               return `
                 <div class="costume-row">
@@ -816,8 +902,16 @@
 
       function renderAll() {
         renderWallet();
-        const decorItems = items.filter((it) => it.tab_kind === "board_decor" && (decorFilter === "all" || it.category === decorFilter));
-        const costumeItems = items.filter((it) => it.tab_kind === "costume" && it.category !== "costume_event" && (costumeFilter === "all" || it.category === costumeFilter));
+        const decorItems = items.filter((it) =>
+          it.tab_kind === "board_decor" &&
+          (decorFilter === "all" || it.category === decorFilter) &&
+          matchSeason(it, decorSeason)
+        );
+        const costumeItems = items.filter((it) =>
+          it.tab_kind === "costume" &&
+          (costumeFilter === "all" || it.category === costumeFilter) &&
+          matchSeason(it, costumeSeason)
+        );
         renderCatalogCards(document.getElementById("decor-grid"), decorItems, false);
         renderCatalogCards(document.getElementById("costumes-grid"), costumeItems, true);
         renderChest();
@@ -840,11 +934,25 @@
           renderAll();
         });
       });
+      document.querySelectorAll("#decor-season-filters .filter-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          decorSeason = btn.dataset.season;
+          document.querySelectorAll("#decor-season-filters .filter-pill").forEach((b) => b.classList.toggle("is-active", b === btn));
+          renderAll();
+        });
+      });
 
       document.querySelectorAll("#costume-filters .filter-pill").forEach((btn) => {
         btn.addEventListener("click", () => {
           costumeFilter = btn.dataset.cat;
           document.querySelectorAll("#costume-filters .filter-pill").forEach((b) => b.classList.toggle("is-active", b === btn));
+          renderAll();
+        });
+      });
+      document.querySelectorAll("#costume-season-filters .filter-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          costumeSeason = btn.dataset.season;
+          document.querySelectorAll("#costume-season-filters .filter-pill").forEach((b) => b.classList.toggle("is-active", b === btn));
           renderAll();
         });
       });
