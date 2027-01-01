@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Manrope:wght@400;500;600;700&display=swap");
 
 :root,
 [data-theme="day"] {
@@ -144,7 +144,7 @@ html, body {
   padding: 0;
   min-height: 100vh;
   color: var(--ink);
-  font-family: "Golos Text", system-ui, sans-serif;
+  font-family: "Manrope", system-ui, sans-serif;
   line-height: 1.55;
   background: var(--bg-grad);
   transition: background 0.35s ease, color 0.25s ease;
@@ -219,7 +219,7 @@ body::before {
 }
 
 .brand-kicker {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -227,7 +227,7 @@ body::before {
 }
 
 .brand-title {
-  font-family: "Cormorant Garamond", Georgia, serif;
+  font-family: "Lora", Georgia, serif;
   font-size: 32px;
   font-weight: 600;
   line-height: 1.05;
@@ -243,7 +243,7 @@ body::before {
 }
 
 .nav-pill {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   text-decoration: none;
   color: var(--ink-soft);
@@ -285,7 +285,7 @@ body::before {
   min-width: 205px;
   padding: 7px 14px;
   border-radius: 999px;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   background: var(--surface-soft);
   backdrop-filter: blur(10px);
@@ -301,7 +301,7 @@ body::before {
   border: 1px solid var(--border);
   background: var(--surface-soft);
   box-shadow: var(--glass-highlight);
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 12px;
 }
 
@@ -336,7 +336,7 @@ body::before {
 
 .sheet-head h1, .players-head h1, .profile-title-group h1,
 .sheet-head h2, .section-head h2, .sheet-head h3 {
-  font-family: "Cormorant Garamond", Georgia, serif;
+  font-family: "Lora", Georgia, serif;
   font-weight: 600;
   margin: 0;
   color: var(--ink);
@@ -346,7 +346,7 @@ body::before {
 .sheet-head h3 { font-size: 21px; }
 
 .quote-wave {
-  font-family: "Cormorant Garamond", Georgia, serif;
+  font-family: "Lora", Georgia, serif;
   font-style: italic;
   font-size: 22px;
   color: var(--ink-soft);
@@ -357,7 +357,7 @@ body::before {
   border-left: 3px solid var(--accent);
 }
 
-.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
 .muted, .status-note { color: var(--ink-soft); font-size: 0.88rem; }
 
 .notice-banner {
@@ -376,7 +376,7 @@ body::before {
 .badge, .role-pill {
   display: inline-flex;
   align-items: center;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -395,7 +395,7 @@ body::before {
 .badge-claim-manual { border-color: var(--warn); color: var(--warn); }
 
 .btn {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 12px;
   padding: 9px 18px;
   border-radius: 999px;
@@ -431,7 +431,7 @@ body::before {
 .btn-sm { padding: 6px 13px; font-size: 11px; }
 
 input, select, textarea {
-  font-family: "Golos Text", system-ui, sans-serif;
+  font-family: "Manrope", system-ui, sans-serif;
   font-size: 14px;
   color: var(--ink);
   background: var(--surface-strong);
@@ -448,7 +448,7 @@ input:focus, select:focus, textarea:focus {
 }
 label {
   display: block;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 10px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -470,7 +470,7 @@ label {
   place-items: center;
   text-align: center;
   color: var(--ink-soft);
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   padding: 12px;
   position: relative;
@@ -547,7 +547,7 @@ label {
 }
 
 .wallet-pending {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 13px;
   color: var(--ink-soft);
   opacity: 0.78;
@@ -599,7 +599,7 @@ label {
 
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .tab-btn {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   padding: 7px 14px;
   border-radius: 999px;
@@ -641,16 +641,16 @@ label {
   overflow: hidden;
 }
 .player-card-portrait { width: 96px; aspect-ratio: 2 / 3; border-radius: 18px; padding: 3px; background: var(--role-frame); flex-shrink: 0; }
-.player-card-portrait-inner { width: 100%; height: 100%; border-radius: 15px; overflow: hidden; display: grid; place-items: center; background: var(--slot-bg); color: var(--ink-soft); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; }
+.player-card-portrait-inner { width: 100%; height: 100%; border-radius: 15px; overflow: hidden; display: grid; place-items: center; background: var(--slot-bg); color: var(--ink-soft); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; }
 .player-card-portrait-inner img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .player-card-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .player-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.player-card-name { font-family: "Cormorant Garamond", Georgia, serif; font-size: 1.75rem; font-weight: 700; line-height: 1.05; margin: 0; }
+.player-card-name { font-family: "Lora", Georgia, serif; font-size: 1.75rem; font-weight: 700; line-height: 1.05; margin: 0; }
 .player-card-role { background: var(--role-badge-bg); color: var(--role-badge-color); border-color: var(--role-badge-border); }
 .player-card-meta { display: flex; flex-wrap: wrap; gap: 8px; }
-.meta-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; color: var(--ink-soft); text-decoration: none; }
+.meta-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; color: var(--ink-soft); text-decoration: none; }
 a.meta-chip:hover { color: var(--ink); border-color: var(--accent); }
-.player-card-quote { margin: 2px 0 0; padding: 9px 14px; border-radius: 0 14px 14px 0; border-left: 3px solid var(--role-color); background: var(--surface-soft); font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 1.12rem; color: var(--ink-soft); }
+.player-card-quote { margin: 2px 0 0; padding: 9px 14px; border-radius: 0 14px 14px 0; border-left: 3px solid var(--role-color); background: var(--surface-soft); font-family: "Lora", Georgia, serif; font-style: italic; font-size: 1.12rem; color: var(--ink-soft); }
 .player-card.role-creator { --role-color: var(--accent); --role-glow: var(--accent-glow); --role-badge-bg: linear-gradient(135deg, var(--accent), var(--accent-2)); --role-badge-color: var(--accent-ink); }
 .player-card.role-guardian { --role-color: #38a3a5; --role-badge-color: var(--ok); }
 .player-card.role-commander { --role-color: #d48c2a; --role-badge-color: var(--warn); }
@@ -694,7 +694,7 @@ a.meta-chip:hover { color: var(--ink); border-color: var(--accent); }
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 10px;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   color: var(--ink-soft);
 }
@@ -711,4 +711,38 @@ a.meta-chip:hover { color: var(--ink); border-color: var(--accent); }
   }
   .nav-controls { justify-content: flex-start; }
   .theme-select { width: 100%; }
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 14px 18px;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+.site-footer-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.site-footer-links a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.site-footer-links a:hover {
+  border-bottom-color: currentColor;
+}
+.site-footer-sep {
+  opacity: 0.55;
 }
