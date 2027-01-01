@@ -219,7 +219,7 @@ export async function renderProfileMedalIconsShelf(container, profileId) {
     sbRest(`profile_medals_view?profile_id=eq.${enc}&select=*`).catch(() => []),
     sbRest(`medal_progress?profile_id=eq.${enc}&awarded=eq.true&select=*`).catch(() => []),
     sbRest(`medal_requests?profile_id=eq.${enc}&status=eq.approved&select=*`).catch(() => []),
-    sbRest(`medal_activity_logs?profile_id=eq.${enc}&activity_type=eq.medal_award&status=neq.voided&select=*`).catch(() => []),
+    sbRest(`medal_activity_logs?profile_id=eq.${enc}&activity_type=in.(medal_award,medal_revoke)&status=neq.voided&order=created_at.desc&select=*`).catch(() => []),
     sbRest("medals_catalog?select=*").catch(() => []),
   ]);
 
@@ -236,10 +236,18 @@ export async function renderProfileMedalIconsShelf(container, profileId) {
     const key = r?.medal_slug || r?.medal_code || r?.slug;
     if (key) slugs.add(String(key));
   }
+
+  const latestLogBySlug = new Map();
   for (const r of Array.isArray(awardLogs) ? awardLogs : []) {
     const key = r?.medal_key || r?.medal_slug || r?.medal_code;
-    if (key) slugs.add(String(key));
+    if (!key || latestLogBySlug.has(String(key))) continue;
+    latestLogBySlug.set(String(key), r.activity_type);
   }
+  for (const [key, actType] of latestLogBySlug.entries()) {
+    if (actType === "medal_award") slugs.add(key);
+    if (actType === "medal_revoke") slugs.delete(key);
+  }
+
   if (!slugs.size) return;
 
   const catMap = new Map((Array.isArray(catRows) ? catRows : []).map((m) => [String(m.slug), m]));
