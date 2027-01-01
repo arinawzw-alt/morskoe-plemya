@@ -29,8 +29,9 @@
       color: inherit;
     }
 
-    /* Красивая карточка создателя — размер как у всех */
-    .player-card.is-creator {
+    /* Красивая карточка создателя и хранителя — размер как у всех */
+    .player-card.is-creator,
+    .player-card.is-guardian {
       position: relative;
       overflow: hidden;
       border: 1.5px solid color-mix(in srgb, var(--accent) 68%, var(--border));
@@ -42,11 +43,13 @@
         0 12px 28px color-mix(in srgb, var(--ink) 8%, transparent),
         inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent);
     }
-    .player-card.is-creator .player-avatar-slot {
+    .player-card.is-creator .player-avatar-slot,
+    .player-card.is-guardian .player-avatar-slot {
       border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
       box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 18%, transparent);
     }
-    .player-card.is-creator .role-pill {
+    .player-card.is-creator .role-pill,
+    .player-card.is-guardian .role-pill {
       background: color-mix(in srgb, var(--accent) 18%, var(--surface-strong));
       border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
     }
@@ -157,6 +160,7 @@
     import { sbRest, esc } from "./js/db.js?v=11";
 
     const CREATOR_ID = "1711517";
+    const GUARDIAN_ID = "1390933";
     const PAGE_SIZE = 40;
     const ROLE_LABELS = {
       creator: "СОЗДАТЕЛЬ",
@@ -174,12 +178,19 @@
     };
     const isCreatorProfile = (p) =>
       toDigits(p?.catwar_id) === CREATOR_ID || String(p?.role || "").toLowerCase() === "creator";
+    const isGuardianProfile = (p) =>
+      toDigits(p?.catwar_id) === GUARDIAN_ID || String(p?.role || "").toLowerCase() === "guardian";
+
+    function getPinRank(p) {
+      if (isCreatorProfile(p)) return 0;
+      if (isGuardianProfile(p)) return 1;
+      return 2;
+    }
 
     function sortPlayers(list) {
       return [...list].sort((a, b) => {
-        const aCreator = isCreatorProfile(a);
-        const bCreator = isCreatorProfile(b);
-        if (aCreator !== bCreator) return aCreator ? -1 : 1;
+        const pinDiff = getPinRank(a) - getPinRank(b);
+        if (pinDiff !== 0) return pinDiff;
 
         const diff = toIdNum(a.catwar_id) - toIdNum(b.catwar_id);
         if (diff !== 0) return diff;
@@ -197,6 +208,8 @@
 
       grid.innerHTML = items.map((p) => {
         const creator = isCreatorProfile(p);
+        const guardian = isGuardianProfile(p);
+        const roleClass = creator ? "is-creator" : guardian ? "is-guardian" : "";
         const roleKey = String(p.role || "player").toLowerCase();
         const roleLabel = ROLE_LABELS[roleKey] || roleKey.toUpperCase();
         const nick = p.nickname || `Игрок ${p.catwar_id || ""}`;
@@ -213,7 +226,7 @@
           : "";
 
         return `
-          <div class="player-card ${creator ? "is-creator" : ""}">
+          <div class="player-card ${roleClass}">
             <div class="player-avatar-slot">${avatarHtml}</div>
             <div>
               <h2 class="player-card-title">
