@@ -139,11 +139,6 @@ export function renderChrome(activePage = "index.html") {
       header.innerHTML = `
         <div class="masthead masthead--guest">
           <div class="brand-title"><a href="./index.html">Морское племя</a></div>
-          <div class="nav-controls">
-            <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
-              ${themeOptionsHtml(currentTheme)}
-            </select>
-          </div>
         </div>
       `;
     } else {
