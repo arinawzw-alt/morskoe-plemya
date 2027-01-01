@@ -1,270 +1,286 @@
-      el.innerHTML = `<a href="${esc(clean)}" target="_blank" rel="noopener noreferrer">${esc(clean)}</a>`;
+<!DOCTYPE html>
+<html lang="ru" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Морское племя — Игроки племени</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./css/theme.css?v=11" />
+  <style>
+    .players-toolbar {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .player-card {
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .player-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    }
+    .player-card.is-creator {
+      border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+      background:
+        radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 65%),
+        var(--surface-strong);
+    }
+    .player-avatar-slot {
+      aspect-ratio: 2 / 3;
+      width: 100%;
+      border-radius: 14px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 0.75rem;
+      color: var(--ink-soft);
+    }
+    .player-avatar-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .player-card-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 8px;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.45rem;
+      font-weight: 600;
+    }
+    .player-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .player-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+    .players-pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 820px) {
+      .players-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="thread-rail"></div>
+  <div class="shell">
+    <header id="site-header"></header>
+    <main>
+      <section class="surface-card">
+        <div class="section-head">
+          <h1>Игроки племени</h1>
+          <span class="role-pill" id="players-count">0</span>
+        </div>
+
+        <div class="players-toolbar">
+          <label for="players-search" class="profile-metric-label">Поиск по имени или CatWar ID</label>
+          <input
+            id="players-search"
+            type="search"
+            autocomplete="off"
+            placeholder="Например, Лавина или 1711517"
+          />
+        </div>
+
+        <div class="players-grid" id="players-grid">
+          <div class="status-note">Загрузка списка игроков…</div>
+        </div>
+
+        <div class="players-pager" id="players-pager" style="display:none;">
+          <button type="button" class="btn btn-ghost btn-sm" id="prev-page-btn">← Назад</button>
+          <span class="status-note" id="page-info"></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="next-page-btn">Вперёд →</button>
+        </div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderChrome } from "./js/guard.js?v=11";
+    import { sbRest, esc } from "./js/db.js?v=11";
+
+    const CREATOR_ID = "1711517";
+    const PAGE_SIZE = 40;
+    const ROLE_LABELS = {
+      creator: "СОЗДАТЕЛЬ",
+      guardian: "ХРАНИТЕЛЬ",
+      commander: "КОМАНДИР",
+      moderator: "МОДЕРАТОР",
+      player: "МОРЯК",
+      "моряк": "МОРЯК",
+    };
+
+    const toDigits = (v) => String(v ?? "").replace(/\D+/g, "");
+    const toIdNum = (v) => {
+      const d = toDigits(v);
+      return d ? Number(d) : Number.MAX_SAFE_INTEGER;
+    };
+    const isCreatorProfile = (p) =>
+      toDigits(p?.catwar_id) === CREATOR_ID || String(p?.role || "").toLowerCase() === "creator";
+
+    function sortPlayers(list) {
+      return [...list].sort((a, b) => {
+        const aCreator = isCreatorProfile(a);
+        const bCreator = isCreatorProfile(b);
+        if (aCreator !== bCreator) return aCreator ? -1 : 1;
+
+        const diff = toIdNum(a.catwar_id) - toIdNum(b.catwar_id);
+        if (diff !== 0) return diff;
+
+        return String(a.nickname || "").localeCompare(String(b.nickname || ""), "ru");
+      });
     }
 
-    async function initProfile(sessionUser) {
-      let profile = sessionUser;
-
-      // Подтягиваем актуальный профиль из Supabase по id или catwar_id
-      try {
-        const query = sessionUser?.id
-          ? `profiles?id=eq.${encodeURIComponent(sessionUser.id)}&select=*`
-          : `profiles?catwar_id=eq.${encodeURIComponent(sessionUser.catwar_id || "")}&select=*`;
-        const rows = await sbRest(query);
-        if (Array.isArray(rows) && rows[0]) {
-          profile = { ...sessionUser, ...rows[0] };
-          setSession(profile);
-        }
-      } catch {
-        // Если REST недоступен, остаёмся на сессии
+    function renderCards(items) {
+      const grid = document.getElementById("players-grid");
+      if (!items.length) {
+        grid.innerHTML = `<div class="status-note">Ничего не найдено.</div>`;
+        return;
       }
 
-      const roleKey = String(profile.role || "player").toLowerCase();
-      document.getElementById("p-title-nick").textContent = profile.nickname || "Профиль игрока";
-      document.getElementById("p-role-badge").textContent = ROLE_LABELS[roleKey] || "МОРЯК";
-      document.getElementById("p-cwid").textContent = profile.catwar_id || "—";
-      document.getElementById("p-pearls").textContent = String(profile.pearls ?? 0);
+      grid.innerHTML = items.map((p) => {
+        const creator = isCreatorProfile(p);
+        const roleKey = String(p.role || "player").toLowerCase();
+        const roleLabel = ROLE_LABELS[roleKey] || roleKey.toUpperCase();
+        const nick = p.nickname || `Игрок ${p.catwar_id || ""}`;
+        const cwid = p.catwar_id || "—";
+        const pearls = Number(p.pearls ?? 0);
+        const href = p.id ? `./profile.html?id=${encodeURIComponent(p.id)}` : "#";
+        const avatarHtml = p.avatar_url
+          ? `<img src="${esc(p.avatar_url)}" alt="${esc(nick)}" loading="lazy" />`
+          : `<span>2:3</span>`;
 
-      if (["creator", "guardian", "commander", "moderator"].includes(roleKey)) {
-        document.getElementById("btn-moderation").style.display = "";
+        return `
+          <a class="player-card ${creator ? "is-creator" : ""}" href="${href}">
+            <div class="player-avatar-slot">${avatarHtml}</div>
+            <div>
+              <h2 class="player-card-title">
+                <span>${esc(nick)}</span>
+                <span class="role-pill">${esc(roleLabel)}</span>
+              </h2>
+              <div class="player-meta-row">
+                <span class="player-pill mono">${esc(cwid)}</span>
+                <span class="player-pill">${esc(pearls)} жемчужин</span>
+              </div>
+            </div>
+          </a>
+        `;
+      }).join("");
+    }
+
+    async function fetchAllProfiles() {
+      const all = [];
+      const limit = 1000;
+      let offset = 0;
+
+      while (true) {
+        const batch = await sbRest(
+          `profiles?select=id,catwar_id,nickname,role,pearls,avatar_url,is_imported_placeholder&limit=${limit}&offset=${offset}`
+        );
+        if (!Array.isArray(batch) || !batch.length) break;
+        all.push(...batch);
+        if (batch.length < limit) break;
+        offset += limit;
       }
-      if (profile.can_edit_cms || ["creator", "guardian"].includes(roleKey)) {
-        document.getElementById("btn-editor").style.display = "";
-      }
+      return all;
+    }
 
-      const quoteStatus = String(profile.quote_status || "approved").toLowerCase();
-      const quoteBadge = document.getElementById("p-quote-status");
-      quoteBadge.textContent = QUOTE_LABELS[quoteStatus] || "УТВЕРЖДЕНА";
-      if (profile.quote_approved) {
-        document.getElementById("p-quote-approved").textContent = `«${profile.quote_approved}»`;
-      }
-      document.getElementById("profile-quote-pending").value = profile.quote_pending || "";
+    const user = requireAuth();
+    if (user) {
+      renderChrome("players.html");
 
-      document.getElementById("profile-name").value = profile.nickname || "";
-      document.getElementById("profile-vk").value = profile.vk_url || profile.vk || "";
-      renderVkSummary(profile.vk_url || profile.vk || "");
+      let allProfiles = [];
+      let filtered = [];
+      let page = 0;
 
-      // Аватарка
-      const avatarImg = document.getElementById("profile-avatar");
-      const avatarPlaceholder = document.getElementById("avatar-placeholder");
-      const avatarUrl = profile.avatar_url || profile.avatar || "";
-      if (avatarUrl) {
-        avatarPlaceholder.style.display = "none";
-        setImageWithRetry(avatarImg, avatarUrl, {
-          alt: profile.nickname || "Аватарка участника",
-          onExhausted: () => {
-            avatarPlaceholder.style.display = "";
-          },
-        });
-      }
+      const searchInput = document.getElementById("players-search");
+      const countBadge = document.getElementById("players-count");
+      const pager = document.getElementById("players-pager");
+      const prevBtn = document.getElementById("prev-page-btn");
+      const nextBtn = document.getElementById("next-page-btn");
+      const pageInfo = document.getElementById("page-info");
 
-      const fileInput = document.getElementById("avatar-file");
-      const fileNameEl = document.getElementById("avatar-file-name");
-      const avatarStatusEl = document.getElementById("avatar-status");
+      const drawPage = () => {
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        page = Math.min(Math.max(0, page), totalPages - 1);
+        const start = page * PAGE_SIZE;
+        renderCards(filtered.slice(start, start + PAGE_SIZE));
 
-      document.getElementById("choose-avatar-btn").addEventListener("click", () => fileInput.click());
-      fileInput.addEventListener("change", () => {
-        const f = fileInput.files?.[0];
-        fileNameEl.textContent = f ? `${f.name} (${Math.round(f.size / 1024)} КБ)` : "Файл не выбран";
-      });
-
-      document.getElementById("send-avatar-btn").addEventListener("click", async () => {
-        const f = fileInput.files?.[0];
-        if (!f) {
-          avatarStatusEl.textContent = "Сначала выбери файл.";
-          return;
+        countBadge.textContent = String(filtered.length);
+        if (filtered.length > PAGE_SIZE) {
+          pager.style.display = "";
+          pageInfo.textContent = `Страница ${page + 1} из ${totalPages}`;
+          prevBtn.disabled = page === 0;
+          nextBtn.disabled = page >= totalPages - 1;
+        } else {
+          pager.style.display = "none";
         }
-        avatarStatusEl.textContent = "Загружаю…";
-        try {
-          const uploadedUrl = await uploadAvatarFile(f, profile.id || profile.catwar_id);
-          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
-            method: "PATCH",
-            body: JSON.stringify({
-              avatar_pending_url: uploadedUrl,
-              avatar_status: "pending",
-            }),
-          });
-          avatarStatusEl.textContent = "Запрос на смену аватарки отправлен.";
-        } catch (err) {
-          avatarStatusEl.textContent = `Ошибка: ${err?.message || "не удалось отправить"}`;
-        }
-      });
-
-      // Имя
-      document.getElementById("send-name-btn").addEventListener("click", async () => {
-        const nextName = document.getElementById("profile-name").value.trim();
-        const statusEl = document.getElementById("name-status");
-        if (!nextName) return;
-        statusEl.textContent = "Отправляю…";
-        try {
-          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
-            method: "PATCH",
-            body: JSON.stringify({ nickname_pending: nextName, name_status: "pending" }),
-          });
-          statusEl.textContent = "Запрос отправлен.";
-        } catch (err) {
-          statusEl.textContent = `Ошибка: ${err?.message || "не удалось"}`;
-        }
-      });
-
-      // Цитата
-      document.getElementById("send-quote-btn").addEventListener("click", async () => {
-        const nextQuote = document.getElementById("profile-quote-pending").value.trim();
-        const msgEl = document.getElementById("quote-status-msg");
-        if (!nextQuote) return;
-        msgEl.textContent = "Отправляю…";
-        try {
-          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
-            method: "PATCH",
-            body: JSON.stringify({ quote_pending: nextQuote, quote_status: "pending" }),
-          });
-          quoteBadge.textContent = QUOTE_LABELS.pending;
-          msgEl.textContent = "Цитата отправлена на проверку.";
-        } catch (err) {
-          msgEl.textContent = `Ошибка: ${err?.message || "не удалось"}`;
-        }
-      });
-
-      // VK
-      document.getElementById("save-vk-btn").addEventListener("click", async () => {
-        const rawVk = document.getElementById("profile-vk").value.trim();
-        const cleanVk = normalizeVkUrl(rawVk);
-        const statusEl = document.getElementById("vk-status");
-        if (rawVk && !cleanVk) {
-          statusEl.textContent = "Укажи корректную ссылку vk.com или ник.";
-          return;
-        }
-        statusEl.textContent = "Сохраняю…";
-        try {
-          await sbRest(`profiles?id=eq.${encodeURIComponent(profile.id)}`, {
-            method: "PATCH",
-            body: JSON.stringify({ vk_url: cleanVk || null }),
-          });
-          renderVkSummary(cleanVk);
-          statusEl.textContent = "Сохранено.";
-        } catch (err) {
-          statusEl.textContent = `Ошибка: ${err?.message || "не удалось"}`;
-        }
-      });
-
-      // Доски и медали
-      await loadIssuedBoards(profile);
-      try {
-        await renderProfileMedalIconsShelf(profile, document.getElementById("profile-medals-shelf"));
-      } catch {
-        // Если полочка медалей ещё не настроена под заглушки, оставляем слоты
-      }
-
-      // Модалка запроса досок статуса
-      const modal = document.getElementById("status-request-modal");
-      const stepThemes = document.getElementById("status-step-themes");
-      const stepBuilder = document.getElementById("status-step-builder");
-      const backBtn = document.getElementById("back-to-themes-btn");
-      const previewText = document.getElementById("req-status-preview");
-      let activeTheme = { title: "Базовая доска", suffix: "" };
-
-      buildPickerControls(profile.status_boards_selection || {});
-      syncBoardSectionsState();
-
-      const refreshPreview = async () => {
-        const enabled = getEnabledBoards();
-        syncBoardSectionsState();
-        previewText.value = buildProfileRequestText(profile.catwar_id, activeTheme.title, enabled);
-        const sel = readPickerSelection(enabled);
-        await renderSelectedBoards(sel, enabled, { themeSuffix: activeTheme.suffix });
       };
 
-      document.getElementById("open-status-modal-btn").addEventListener("click", async () => {
-        stepThemes.style.display = "";
-        stepBuilder.style.display = "none";
-        backBtn.style.display = "none";
-        modal.classList.add("is-open");
-        modal.setAttribute("aria-hidden", "false");
-        await loadBoardThemes();
-      });
-
-      document.getElementById("close-status-modal-btn").addEventListener("click", () => {
-        modal.classList.remove("is-open");
-        modal.setAttribute("aria-hidden", "true");
-      });
-
-      backBtn.addEventListener("click", () => {
-        stepBuilder.style.display = "none";
-        stepThemes.style.display = "";
-        backBtn.style.display = "none";
-      });
-
-      const openBuilderWithTheme = async (title, suffix) => {
-        activeTheme = { title, suffix };
-        document.getElementById("active-theme-label").textContent = `Выбран стиль: ${title}`;
-        stepThemes.style.display = "none";
-        stepBuilder.style.display = "";
-        backBtn.style.display = "";
-        await refreshPreview();
+      const applySearch = () => {
+        const q = searchInput.value.trim().toLowerCase();
+        const qDigits = toDigits(q);
+        const base = !q
+          ? allProfiles
+          : allProfiles.filter((p) => {
+              const nickMatch = String(p.nickname || "").toLowerCase().includes(q);
+              const idMatch = qDigits && toDigits(p.catwar_id).includes(qDigits);
+              return nickMatch || idMatch;
+            });
+        filtered = sortPlayers(base);
+        page = 0;
+        drawPage();
       };
 
-      document.getElementById("pick-standard-theme-btn").addEventListener("click", () => {
-        openBuilderWithTheme("Базовая доска", "");
-      });
+      searchInput.addEventListener("input", applySearch);
+      prevBtn.addEventListener("click", () => { page -= 1; drawPage(); });
+      nextBtn.addEventListener("click", () => { page += 1; drawPage(); });
 
-      document.getElementById("shop-themes-grid").addEventListener("click", (e) => {
-        const btn = e.target.closest(".pick-shop-theme");
-        if (!btn) return;
-        openBuilderWithTheme(btn.dataset.title || "Стиль", btn.dataset.suffix || "");
-      });
-
-      stepBuilder.addEventListener("change", refreshPreview);
-
-      document.getElementById("copy-status-request-btn").addEventListener("click", async () => {
-        const msgEl = document.getElementById("status-request-msg");
-        try {
-          await navigator.clipboard.writeText(previewText.value);
-          msgEl.textContent = "Текст скопирован.";
-        } catch {
-          msgEl.textContent = "Не удалось скопировать.";
-        }
-      });
-
-      document.getElementById("submit-status-request-btn").addEventListener("click", async () => {
-        const msgEl = document.getElementById("status-request-msg");
-        const enabled = getEnabledBoards();
-        if (!enabled.length) {
-          msgEl.textContent = "Выбери хотя бы одну доску.";
-          return;
-        }
-        msgEl.textContent = "Готовлю превью и отправляю…";
-        try {
-          const sel = readPickerSelection(enabled);
-          const rendered = await renderSelectedBoards(sel, enabled, {
-            themeSuffix: activeTheme.suffix,
-            includeBlob: true,
-          });
-          const boardImages = {};
-          for (const k of enabled) {
-            const item = rendered[k];
-            const dataUrl = item?.canvas ? canvasToDataUrl(item.canvas) : null;
-            if (item?.blob && typeof uploadBoardBlob === "function") {
-              boardImages[k] = await uploadBoardBlob(item.blob, profile.id || profile.catwar_id, k);
-            } else if (dataUrl) {
-              boardImages[k] = dataUrl;
-            }
-          }
-          await sbRest("status_board_requests", {
-            method: "POST",
-            body: JSON.stringify({
-              profile_id: profile.id,
-              catwar_id: profile.catwar_id,
-              status: "pending",
-              theme_title: activeTheme.title,
-              request_text: previewText.value,
-              selection: sel,
-              board_images: boardImages,
-            }),
-          });
-          msgEl.textContent = "Запрос отправлен.";
-        } catch (err) {
-          msgEl.textContent = `Ошибка: ${err?.message || "не удалось отправить"}`;
-        }
-      });
+      try {
+        const rows = await fetchAllProfiles();
+        allProfiles = sortPlayers(rows);
+        filtered = allProfiles;
+        drawPage();
+      } catch (err) {
+        document.getElementById("players-grid").innerHTML =
+          `<div class="status-note">Ошибка загрузки: ${esc(err?.message || "не удалось")}</div>`;
+      }
     }
   </script>
 </body>
