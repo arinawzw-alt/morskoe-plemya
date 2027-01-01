@@ -73,6 +73,10 @@
       font-weight: 600;
       font-size: 13px;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .shop-tabs {
@@ -125,6 +129,11 @@
     }
 
     .season-note {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       padding: 12px 16px;
       border-radius: 18px;
       margin-bottom: 16px;
@@ -151,6 +160,10 @@
       border: 1px solid var(--border, rgba(90, 75, 95, 0.14));
       gap: 10px;
     }
+    .item-card.is-archived {
+      opacity: 0.86;
+      background: rgba(248, 245, 250, 0.92);
+    }
     .item-preview {
       position: relative;
       height: 156px;
@@ -171,7 +184,22 @@
       object-fit: cover;
     }
     .item-preview img.decor-layer { object-fit: contain; pointer-events: none; }
+    .item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .item-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .archive-badge {
+      flex-shrink: 0;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #efeaf2;
+      color: #5b4c63;
+    }
     .compat-tag {
       display: inline-flex;
       align-self: flex-start;
@@ -231,6 +259,20 @@
       object-fit: cover;
     }
     .builder-stage img.stage-decor { object-fit: contain; }
+
+    .board-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .board-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
 
     .costume-list { display: grid; gap: 10px; }
     .costume-row {
@@ -341,12 +383,12 @@
           <div class="filter-bar">
             <div class="filter-pills" id="costume-filters">
               <button type="button" class="filter-pill is-active" data-cat="all">Все</button>
-              <button type="button" class="filter-pill" data-cat="costume_common">Обычные</button>
-              <button type="button" class="filter-pill" data-cat="costume_event">Ивентовые</button>
+              <button type="button" class="filter-pill" data-cat="costume_common">Сезонные сертификаты</button>
             </div>
           </div>
           <div class="season-note">
-            Активация любого купленного костюма доступна только до конца текущего сезона.
+            <span>Активация любого купленного костюма доступна только до конца текущего сезона. Бесплатные ивентовые костюмы не смешиваются с покупками.</span>
+            <a class="btn-outline" href="https://morskoe.org/badges" target="_blank" rel="noopener noreferrer">Ивентовые костюмы</a>
           </div>
           <div class="items-grid" id="costumes-grid"></div>
         </section>
@@ -354,7 +396,7 @@
         <section id="panel-chest" style="display:none;">
           <div class="chest-stack">
             <div class="chest-block">
-              <h2>1. Конструктор доски (Вечная коллекция)</h2>
+              <h2>1. Конструктор досок (Вечная коллекция)</h2>
               <div class="builder-grid">
                 <div>
                   <div class="builder-stage">
@@ -363,13 +405,10 @@
                   </div>
                 </div>
                 <div>
-                  <div class="field-row">
-                    <label for="builder-board-key">Целевая доска профиля</label>
-                    <select id="builder-board-key">
-                      <option value="youth_island">Остров Юности</option>
-                      <option value="teams">Командная</option>
-                      <option value="islands">Островная</option>
-                    </select>
+                  <div class="board-checks" id="builder-boards-checks">
+                    <label><input type="checkbox" value="youth" checked /> Остров Юности</label>
+                    <label><input type="checkbox" value="teams" checked /> Командная</label>
+                    <label><input type="checkbox" value="islands" checked /> Островная</label>
                   </div>
                   <div class="field-row">
                     <label for="builder-base-select">Дизайн доски из коллекции</label>
@@ -392,9 +431,14 @@
               <div class="costume-list" id="active-costumes-list"></div>
             </div>
 
+            <div class="chest-block">
+              <h2>3. История покупок</h2>
+              <div class="costume-list" id="purchase-history-list"></div>
+            </div>
+
             <details class="chest-block" id="archive-details">
               <summary style="cursor:pointer;font-weight:700;font-size:16px;">
-                3. Архив костюмов / «Унесённые приливом»
+                4. Архив костюмов / «Унесённые приливом»
               </summary>
               <div class="costume-list" id="archive-costumes-list" style="margin-top:12px;"></div>
             </details>
@@ -489,6 +533,12 @@
       return "жемчужин";
     }
 
+    function isItemActive(it) {
+      if (it.is_active === false) return false;
+      if (it.archived === true || it.is_archived === true) return false;
+      return true;
+    }
+
     function isCompatible(baseItem, decorItem) {
       if (!decorItem) return true;
       const compat = String(decorItem.compat_theme || "any");
@@ -502,6 +552,18 @@
       if (c === "seasonal") return "Совместимость: сезонные и базовая доски";
       if (c === "event") return "Совместимость: ивентовые и базовая доски";
       return "Совместимость: к Базовой доске и любым основам";
+    }
+
+    function getSelectedBoards() {
+      return [...document.querySelectorAll("#builder-boards-checks input:checked")].map((el) => el.value);
+    }
+
+    function resolveBaseBoardPath(baseItem, boardKey) {
+      const primary = mediaUrl(baseItem?.image_url);
+      if (primary) return primary;
+      if (boardKey === "youth") return "./doski/base/youth/board.png";
+      if (boardKey === "teams") return "./doski/base/teams/board.png";
+      return "./doski/base/islands/board.png";
     }
 
     if (user) {
@@ -526,7 +588,7 @@
 
       async function loadAll() {
         const [itemRows, walletRows, invRows, txRows] = await Promise.all([
-          sbRest("shop_items?order=sort_order.asc,id.asc").then((rows) => (Array.isArray(rows) ? rows.filter((it) => (it.is_active ?? !(it.archived ?? it.is_archived ?? false))) : [])).catch(() => []),
+          sbRest("shop_items?order=sort_order.asc,id.asc").catch(() => []),
           sbRest(`profile_pearl_wallets?profile_id=eq.${encodeURIComponent(profile.id)}&select=available_pearls,pending_pearls`).catch(() => []),
           sbRest(`user_inventory?profile_id=eq.${encodeURIComponent(profile.id)}&order=purchased_at.desc`).catch(() => []),
           sbRest(`pearl_transactions?profile_id=eq.${encodeURIComponent(profile.id)}&order=created_at.desc&limit=40`).catch(() => []),
@@ -558,30 +620,38 @@
         const avail = Number(wallet.available_pearls || 0);
 
         if (!list.length) {
-          container.innerHTML = `<div class="muted">Пока нет товаров в этой категории.</div>`;
+          container.innerHTML = `<div class="muted">Сейчас активных товаров в этой категории нет.</div>`;
           return;
         }
 
         container.innerHTML = list.map((it) => {
+          const active = isItemActive(it);
+          const price = Number(it.price_pearls ?? it.price ?? 0);
           const isOwned = !isCostume && owned.has(String(it.id));
-          const canAfford = avail >= Number(it.price_pearls ?? it.price ?? 0);
+          const canAfford = active && avail >= price;
           const img = esc(mediaUrl(it.image_url));
           const layer = esc(mediaUrl(it.layer_url));
+          const refBadge = it.external_badge_id ? ` · ref #${esc(it.external_badge_id)}` : "";
 
           const actionHtml = isOwned
             ? `<span class="owned-chip">✓ В коллекции</span>`
-            : `<button type="button" class="btn-grad js-buy" data-id="${esc(it.id)}" ${canAfford ? "" : "disabled"} title="${canAfford ? "" : "Нужно ещё поработать — не хватает жемчужин"}">Купить</button>`;
+            : !active
+              ? `<button type="button" class="btn-outline" disabled>В архиве</button>`
+              : `<button type="button" class="btn-grad js-buy" data-id="${esc(it.id)}" ${canAfford ? "" : "disabled"} title="${canAfford ? "" : "Нужно ещё поработать — не хватает жемчужин"}">Купить</button>`;
 
           return `
-            <article class="item-card">
+            <article class="item-card ${active ? "" : "is-archived"}">
               <div class="item-preview">
                 ${img ? `<img class="base-layer" src="${img}" alt="${esc(it.title)}" loading="lazy" onerror="this.remove();" />` : ""}
                 ${layer ? `<img class="decor-layer" src="${layer}" alt="" loading="lazy" onerror="this.remove();" />` : ""}
               </div>
-              <h3 class="item-title">${esc(it.title)}</h3>
-              <span class="compat-tag">${esc(isCostume ? `ID: ${it.catwar_costume_id || "—"}` : compatLabel(it))}</span>
+              <div class="item-head">
+                <h3 class="item-title">${esc(it.title)}</h3>
+                ${active ? "" : `<span class="archive-badge">В архиве</span>`}
+              </div>
+              <span class="compat-tag">${esc(isCostume ? `Сертификат до конца сезона · ID: ${it.catwar_costume_id || "—"}` : compatLabel(it))}${refBadge}</span>
               <div class="item-footer">
-                <span class="item-price mono">${Number(it.price_pearls ?? it.price ?? 0)} ${pluralPearls(it.price_pearls)}</span>
+                <span class="item-price mono">${price} ${pluralPearls(price)}</span>
                 ${actionHtml}
               </div>
             </article>
@@ -615,9 +685,11 @@
 
         const baseSel = document.getElementById("builder-base-select");
         const decorSel = document.getElementById("builder-decor-select");
+        const prevBase = baseSel.value;
 
         baseSel.innerHTML = `<option value="">Базовая доска (по умолчанию)</option>` +
           bases.map((b) => `<option value="${esc(b.id)}">${esc(b.title)}</option>`).join("");
+        if (bases.some((b) => String(b.id) === prevBase)) baseSel.value = prevBase;
 
         const syncDecorOptions = () => {
           const chosenBase = bases.find((b) => String(b.id) === String(baseSel.value)) || null;
@@ -627,16 +699,21 @@
             compatible.map((d) => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join("");
           if (compatible.some((d) => String(d.id) === prevDecor)) decorSel.value = prevDecor;
 
+          const selectedBoards = getSelectedBoards();
+          const previewBoard = selectedBoards[0] || "youth";
           const chosenDecor = compatible.find((d) => String(d.id) === String(decorSel.value)) || null;
+
           const baseImg = document.getElementById("builder-base-img");
           const decorImg = document.getElementById("builder-decor-img");
-          baseImg.src = mediaUrl(chosenBase?.image_url || "./doski/youth_island.png");
+          baseImg.onerror = () => { baseImg.onerror = null; baseImg.src = "./doski/youth_island.png"; };
+          baseImg.src = resolveBaseBoardPath(chosenBase, previewBoard);
           decorImg.src = chosenDecor ? mediaUrl(chosenDecor.layer_url || chosenDecor.image_url) : "";
           decorImg.style.display = chosenDecor ? "block" : "none";
         };
 
         baseSel.onchange = syncDecorOptions;
         decorSel.onchange = syncDecorOptions;
+        document.querySelectorAll("#builder-boards-checks input").forEach((cb) => { cb.onchange = syncDecorOptions; });
         syncDecorOptions();
 
         const now = Date.now();
@@ -700,6 +777,28 @@
           });
         });
 
+        const historyEl = document.getElementById("purchase-history-list");
+        historyEl.innerHTML = inventory.length
+          ? inventory.map((row) => {
+              const item = map.get(String(row.shop_item_id));
+              const dateStr = row.purchased_at ? new Date(row.purchased_at).toLocaleDateString("ru-RU") : "—";
+              const statusLabel = row.item_kind === "board_decor"
+                ? "Навсегда в коллекции"
+                : row.state === "active"
+                  ? "Активный сертификат"
+                  : "В архиве";
+              return `
+                <div class="costume-row">
+                  <div>
+                    <strong>${esc(item?.title || `Товар #${row.shop_item_id}`)}</strong>
+                    <div class="muted mono" style="font-size:12px;">Куплено: ${esc(dateStr)}</div>
+                  </div>
+                  <span class="archive-reason">${esc(statusLabel)}</span>
+                </div>
+              `;
+            }).join("")
+          : `<div class="muted">Покупок пока нет.</div>`;
+
         const archiveEl = document.getElementById("archive-costumes-list");
         archiveEl.innerHTML = archiveList.length
           ? archiveList.map(({ item, reason }) => `
@@ -717,7 +816,7 @@
       function renderAll() {
         renderWallet();
         const decorItems = items.filter((it) => it.tab_kind === "board_decor" && (decorFilter === "all" || it.category === decorFilter));
-        const costumeItems = items.filter((it) => it.tab_kind === "costume" && (costumeFilter === "all" || it.category === costumeFilter));
+        const costumeItems = items.filter((it) => it.tab_kind === "costume" && it.category !== "costume_event" && (costumeFilter === "all" || it.category === costumeFilter));
         renderCatalogCards(document.getElementById("decor-grid"), decorItems, false);
         renderCatalogCards(document.getElementById("costumes-grid"), costumeItems, true);
         renderChest();
@@ -751,7 +850,11 @@
 
       document.getElementById("btn-request-board").addEventListener("click", async () => {
         const msg = document.getElementById("builder-msg");
-        const boardKey = document.getElementById("builder-board-key").value;
+        const boards = getSelectedBoards();
+        if (!boards.length) {
+          msg.textContent = "Выберите хотя бы одну доску.";
+          return;
+        }
         const baseId = document.getElementById("builder-base-select").value || null;
         const decorId = document.getElementById("builder-decor-select").value || null;
         msg.textContent = "Отправляем…";
@@ -762,8 +865,8 @@
               profile_id: profile.id,
               catwar_id: profile.catwar_id || null,
               nickname: profile.nickname || "Игрок",
-              requested_boards: [boardKey],
-              selection: { board_key: boardKey, base_item_id: baseId, decor_item_id: decorId, source: "shop_builder" },
+              requested_boards: boards,
+              selection: { boards, base_item_id: baseId, decor_item_id: decorId, source: "shop_builder" },
               status: "pending",
             },
           });
@@ -791,7 +894,8 @@
           ? transactions.map((t) => {
               const delta = Number(t.delta_available || 0) || Number(t.delta_pending || 0);
               const sign = delta > 0 ? `+${delta}` : String(delta);
-              return `<div class="tx-row"><div><strong>${esc(t.title)}</strong><div class="muted mono" style="font-size:11px;">${esc(t.status)} · ${new Date(t.created_at).toLocaleDateString("ru-RU")}</div></div><strong class="mono">${sign}</strong></div>`;
+              const dateStr = t.created_at ? new Date(t.created_at).toLocaleDateString("ru-RU") : "—";
+              return `<div class="tx-row"><div><strong>${esc(t.title)}</strong><div class="muted mono" style="font-size:11px;">${esc(t.status || "")} · ${esc(dateStr)}</div></div><strong class="mono">${sign}</strong></div>`;
             }).join("")
           : `<div class="muted">Операций пока нет.</div>`;
         openModal("log-modal");
