@@ -215,40 +215,53 @@ export async function renderProfileMedalIconsShelf(container, profileId) {
   if (!container || !profileId) return;
 
   const enc = encodeURIComponent(profileId);
-  const [viewRows, progRows, reqRows, awardLogs, catRows] = await Promise.all([
+  const [viewRows, progRows, reqRows, awardLogs, revokeLogs, catRows] = await Promise.all([
     sbRest(`profile_medals_view?profile_id=eq.${enc}&select=*`).catch(() => []),
     sbRest(`medal_progress?profile_id=eq.${enc}&awarded=eq.true&select=*`).catch(() => []),
     sbRest(`medal_requests?profile_id=eq.${enc}&status=eq.approved&select=*`).catch(() => []),
-    sbRest(`medal_activity_logs?profile_id=eq.${enc}&activity_type=in.(medal_award,medal_revoke)&status=neq.voided&order=created_at.desc&select=*`).catch(() => []),
+    sbRest(`medal_activity_logs?profile_id=eq.${enc}&activity_type=eq.medal_award&status=neq.voided&select=*`).catch(() => []),
+    sbRest(`medal_activity_logs?profile_id=eq.${enc}&activity_type=eq.medal_revoke&status=neq.voided&select=*`).catch(() => []),
     sbRest("medals_catalog?select=*").catch(() => []),
   ]);
+
+  const latestEventTs = new Map();
+  const markTs = (slug, type, ts) => {
+    if (!slug) return;
+    const t = Date.parse(ts || 0) || 0;
+    const prev = latestEventTs.get(slug) || { award: 0, revoke: 0 };
+    if (type === "revoke") prev.revoke = Math.max(prev.revoke, t);
+    else prev.award = Math.max(prev.award, t);
+    latestEventTs.set(slug, prev);
+  };
 
   const slugs = new Set();
   for (const r of Array.isArray(viewRows) ? viewRows : []) {
     const key = r?.medal_slug || r?.medal_code || r?.medal_key || r?.slug;
-    if (key) slugs.add(String(key));
+    if (key) { slugs.add(String(key)); markTs(String(key), "award", r?.created_at || r?.updated_at || 1); }
   }
   for (const r of Array.isArray(progRows) ? progRows : []) {
     const key = r?.medal_code || r?.medal_slug || r?.slug;
-    if (key) slugs.add(String(key));
+    if (key) { slugs.add(String(key)); markTs(String(key), "award", r?.created_at || r?.updated_at || 1); }
   }
   for (const r of Array.isArray(reqRows) ? reqRows : []) {
     const key = r?.medal_slug || r?.medal_code || r?.slug;
-    if (key) slugs.add(String(key));
+    if (key) { slugs.add(String(key)); markTs(String(key), "award", r?.created_at || 1); }
   }
-
-  const latestLogBySlug = new Map();
   for (const r of Array.isArray(awardLogs) ? awardLogs : []) {
     const key = r?.medal_key || r?.medal_slug || r?.medal_code;
-    if (!key || latestLogBySlug.has(String(key))) continue;
-    latestLogBySlug.set(String(key), r.activity_type);
+    if (key) { slugs.add(String(key)); markTs(String(key), "award", r?.created_at || 1); }
   }
-  for (const [key, actType] of latestLogBySlug.entries()) {
-    if (actType === "medal_award") slugs.add(key);
-    if (actType === "medal_revoke") slugs.delete(key);
+  for (const r of Array.isArray(revokeLogs) ? revokeLogs : []) {
+    const key = r?.medal_key || r?.medal_slug || r?.medal_code;
+    if (key) markTs(String(key), "revoke", r?.created_at || 1);
   }
-
-  if (!slugs.size) return;
+  for (const [slug, ts] of latestEventTs.entries()) {
+    if (ts.revoke > 0 && ts.revoke >= ts.award) slugs.delete(slug);
+  }
+  if (!slugs.size) {
+    container.innerHTML = `<div class="art-slot" style="min-height:92px;">Пока нет выданных медалей</div>`;
+    return;
+  }
 
   const catMap = new Map((Array.isArray(catRows) ? catRows : []).map((m) => [String(m.slug), m]));
   const icons = [];
