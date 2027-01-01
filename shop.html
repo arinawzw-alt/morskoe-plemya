@@ -9,25 +9,25 @@
   <link rel="stylesheet" href="./css/theme.css?v=11" />
   <style>
     :root {
-      --parchment-bg: #fbf8f1;
-      --parchment-card: #fffdf9;
-      --parchment-frame: #c8b273;
-      --parchment-header: #d7c38a;
-      --parchment-group: #f3ebd3;
-      --parchment-line: #ddd3bc;
-      --ink-warm: #2d261d;
-      --ink-soft: #6a5d4b;
+      --parchment-bg: rgba(252, 246, 250, 0.92);
+      --parchment-card: rgba(255, 255, 255, 0.94);
+      --parchment-frame: var(--border, rgba(135, 108, 148, 0.24));
+      --parchment-header: linear-gradient(135deg, rgba(235, 206, 224, 0.85), rgba(214, 198, 238, 0.85));
+      --parchment-group: rgba(248, 241, 248, 0.92);
+      --parchment-line: rgba(135, 108, 148, 0.16);
+      --ink-warm: var(--text, #2f2430);
+      --ink-soft: var(--muted, #6f5d73);
     }
 
     .shop-shell-bg {
-      border-radius: 24px;
+      border-radius: 26px;
       padding: 22px;
       background:
-        radial-gradient(circle at 12% 8%, rgba(215, 195, 138, 0.24), transparent 46%),
-        radial-gradient(circle at 88% 12%, rgba(200, 178, 115, 0.18), transparent 52%),
-        var(--parchment-bg);
-      border: 2px solid var(--parchment-frame);
-      box-shadow: 0 14px 36px rgba(68, 52, 24, 0.08);
+        radial-gradient(circle at 12% 10%, rgba(255, 214, 196, 0.52), transparent 48%),
+        radial-gradient(circle at 88% 18%, rgba(215, 194, 242, 0.52), transparent 52%),
+        linear-gradient(180deg, rgba(255, 250, 252, 0.94), rgba(245, 239, 248, 0.96));
+      border: 1px solid var(--parchment-frame);
+      box-shadow: 0 16px 40px rgba(64, 46, 72, 0.08);
       color: var(--ink-warm);
     }
 
@@ -87,24 +87,24 @@
 
     .btn-parchment {
       padding: 10px 18px;
-      border-radius: 8px;
-      border: 1px solid #9f8642;
+      border-radius: 999px;
+      border: 0;
       color: #fff;
       font-weight: 700;
       font-size: 13px;
       cursor: pointer;
-      background: linear-gradient(180deg, #cbb36e, #ad9249);
-      box-shadow: 0 3px 0 #8a7132;
-      transition: transform 0.1s ease, opacity 0.12s ease;
+      background: linear-gradient(135deg, #e188a9, #9a7fe0);
+      box-shadow: 0 8px 20px rgba(154, 127, 224, 0.24);
+      transition: transform 0.12s ease, opacity 0.12s ease;
     }
     .btn-parchment:hover:not(:disabled) { transform: translateY(-1px); }
     .btn-parchment:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-outline-parchment {
       padding: 10px 16px;
-      border-radius: 8px;
+      border-radius: 999px;
       border: 1px solid var(--parchment-frame);
-      background: var(--parchment-card);
+      background: rgba(255, 255, 255, 0.92);
       color: var(--ink-warm);
       font-weight: 700;
       font-size: 13px;
@@ -149,8 +149,14 @@
       flex-shrink: 0;
     }
     .shop-tab-btn.is-active {
-      background: linear-gradient(180deg, #e7d8a8, #d7c38a);
-      box-shadow: inset 0 0 0 1px #9f8642;
+      color: #fff;
+      border-color: transparent;
+      background: linear-gradient(135deg, #e188a9, #9a7fe0);
+      box-shadow: 0 10px 24px rgba(154, 127, 224, 0.26);
+    }
+    .shop-tab-btn.is-active img {
+      background: rgba(255, 255, 255, 0.25);
+      border-color: rgba(255, 255, 255, 0.45);
     }
 
     /* Фильтры */
@@ -243,7 +249,7 @@
     .item-card.is-archived { opacity: 0.78; }
     .item-preview {
       position: relative;
-      height: 138px;
+      height: 156px;
       overflow: hidden;
       background: var(--parchment-group);
       border: 1px solid var(--parchment-frame);
@@ -259,9 +265,38 @@
       height: 100%;
       object-fit: cover;
     }
-    .item-preview img.decor-layer,
-    .item-preview img.maneken-layer { object-fit: contain; pointer-events: none; }
-    .item-preview img.maneken-layer { padding: 8px; }
+    .item-preview img.decor-layer { object-fit: contain; pointer-events: none; }
+    .costume-slot {
+      position: relative;
+      width: 100px;
+      height: 150px;
+      flex-shrink: 0;
+      border: 1px dashed rgba(135, 108, 148, 0.45);
+      background: rgba(255, 255, 255, 0.72);
+      overflow: hidden;
+    }
+    .costume-slot img.maneken-bg,
+    .costume-slot img.costume-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .slot-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      text-align: center;
+      font-size: 10px;
+      line-height: 1.25;
+      color: var(--ink-soft);
+      pointer-events: none;
+    }
     .item-title { margin: 0; font-size: 14px; font-weight: 700; text-align: center; }
     .item-meta { font-size: 11px; color: var(--ink-soft); text-align: center; }
     .item-footer {
@@ -887,8 +922,9 @@
 
     function isEventItem(it) {
       const cat = String(it.category || "").toLowerCase();
-      const raw = `${cat} ${String(it.title || "")}`.toLowerCase();
-      return cat.includes("event") || raw.includes("ивент") || raw.includes("вьюг") || raw.includes("медов") || raw.includes("нов");
+      const tags = String(it.tags || it.collection || "").toLowerCase();
+      const raw = `${cat} ${tags} ${String(it.title || "")}`.toLowerCase();
+      return cat.includes("event") || tags.includes("event") || raw.includes("ивент") || raw.includes("вьюг") || raw.includes("медов") || raw.includes("нов");
     }
 
     function isCompatible(baseItem, decorItem) {
@@ -906,9 +942,7 @@
     function resolveBaseBoardPath(baseItem, boardKey) {
       const primary = mediaUrl(baseItem?.image_url);
       if (primary) return primary;
-      if (boardKey === "youth") return "./doski/base/youth/board.png";
-      if (boardKey === "teams") return "./doski/base/teams/board.png";
-      return "./doski/base/islands/board.png";
+      return "./help/winter_design_preview.png";
     }
 
     const userSession = requireAuth();
@@ -941,7 +975,40 @@
           sbRest(`pearl_transactions?profile_id=eq.${encodeURIComponent(profile.id)}&order=created_at.desc&limit=40`).catch(() => []),
         ]);
 
-        items = Array.isArray(itemRows) ? itemRows : [];
+        const SEED_SHOP_ITEMS = [
+          // Сезонные дизайны досок (ЗИМА / Весна / Лето / Осень)
+          { id: "seed-d-win-1", tab_kind: "board_decor", category: "base", season: "winter", title: "Зимний берег", price_pearls: 25, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "seasonal" },
+          { id: "seed-d-spr-1", tab_kind: "board_decor", category: "base", season: "spring", title: "Весенний прилив", price_pearls: 25, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "seasonal" },
+          { id: "seed-d-sum-1", tab_kind: "board_decor", category: "base", season: "summer", title: "Летний отлив", price_pearls: 25, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "seasonal" },
+          { id: "seed-d-aut-1", tab_kind: "board_decor", category: "base", season: "autumn", title: "Осенний риф", price_pearls: 25, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "seasonal" },
+
+          // Сезонные украшения досок
+          { id: "seed-u-win-1", tab_kind: "board_decor", category: "decor", season: "winter", title: "Иней и сосульки", price_pearls: 15, image_url: "", layer_url: "", is_active: true, compat_theme: "seasonal" },
+          { id: "seed-u-spr-1", tab_kind: "board_decor", category: "decor", season: "spring", title: "Цветущие водоросли", price_pearls: 15, image_url: "", layer_url: "", is_active: true, compat_theme: "seasonal" },
+          { id: "seed-u-sum-1", tab_kind: "board_decor", category: "decor", season: "summer", title: "Морские звёзды", price_pearls: 15, image_url: "", layer_url: "", is_active: true, compat_theme: "seasonal" },
+          { id: "seed-u-aut-1", tab_kind: "board_decor", category: "decor", season: "autumn", title: "Янтарные листья", price_pearls: 15, image_url: "", layer_url: "", is_active: true, compat_theme: "seasonal" },
+
+          // Ивентовые дизайны и украшения
+          { id: "seed-ed-snow-1", tab_kind: "board_decor", category: "base", season: "winter", tags: "event", title: "Зимняя вьюга · основа", price_pearls: 35, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "event" },
+          { id: "seed-ed-honey-1", tab_kind: "board_decor", category: "base", season: "summer", tags: "event", title: "Медовые соты · основа", price_pearls: 35, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "event" },
+          { id: "seed-eu-snow-1", tab_kind: "board_decor", category: "decor", season: "winter", tags: "event", title: "Зимняя вьюга · украшение", price_pearls: 20, image_url: "", layer_url: "", is_active: true, compat_theme: "event" },
+          { id: "seed-eu-honey-1", tab_kind: "board_decor", category: "decor", season: "summer", tags: "event", title: "Медовые · украшение", price_pearls: 20, image_url: "", layer_url: "", is_active: true, compat_theme: "event" },
+
+          // Сезонные костюмы (100x150 поверх ./help/maneken.png)
+          { id: "seed-c-win-1", tab_kind: "costume", category: "costume_common", season: "winter", title: "Звёздочка", catwar_costume_id: "8163", price_pearls: 10, image_url: "", is_active: true },
+          { id: "seed-c-win-2", tab_kind: "costume", category: "costume_common", season: "winter", title: "Мамин подарок", catwar_costume_id: "8164", price_pearls: 15, image_url: "", is_active: true },
+          { id: "seed-c-win-3", tab_kind: "costume", category: "costume_common", season: "winter", title: "Кошачий венок", catwar_costume_id: "8165", price_pearls: 15, image_url: "", is_active: true },
+          { id: "seed-c-spr-1", tab_kind: "costume", category: "costume_common", season: "spring", title: "Весенний бриз", catwar_costume_id: "—", price_pearls: 10, image_url: "", is_active: true },
+          { id: "seed-c-sum-1", tab_kind: "costume", category: "costume_common", season: "summer", title: "Солнечный риф", catwar_costume_id: "—", price_pearls: 10, image_url: "", is_active: true },
+          { id: "seed-c-aut-1", tab_kind: "costume", category: "costume_common", season: "autumn", title: "Осенний шёпот", catwar_costume_id: "—", price_pearls: 10, image_url: "", is_active: true },
+
+          // Ивентовые костюмы (Новый год / Медовые)
+          { id: "seed-ce-ny-1", tab_kind: "costume", category: "costume_event", season: "winter", tags: "event", title: "Новый год · наряд", catwar_costume_id: "NY-1", price_pearls: 0, image_url: "", is_active: true },
+          { id: "seed-ce-honey-1", tab_kind: "costume", category: "costume_event", season: "summer", tags: "event", title: "Медовые · наряд", catwar_costume_id: "HONEY-1", price_pearls: 0, image_url: "", is_active: true },
+        ];
+
+        const dbItems = Array.isArray(itemRows) ? itemRows : [];
+        items = dbItems.length ? dbItems : SEED_SHOP_ITEMS;
         wallet = (Array.isArray(walletRows) && walletRows[0])
           ? walletRows[0]
           : { available_pearls: Number(profile.pearls || 0), pending_pearls: 0 };
@@ -977,13 +1044,25 @@
           const img = esc(mediaUrl(it.image_url));
           const layer = esc(mediaUrl(it.layer_url));
 
+          const isDesignBase = !isCostume && it.category === "base";
+          const designPreviewSrc = isDesignBase
+            ? (img || "./help/winter_design_preview.png")
+            : img;
           const previewHtml = isCostume
             ? `
-              <img class="maneken-layer" src="./help/maneken.png" alt="" onerror="this.style.display='none';" />
-              ${img ? `<img class="decor-layer" src="${img}" alt="${esc(it.title)}" loading="lazy" onerror="this.remove();" />` : ""}
+              <div class="costume-slot" data-slot="costume-100x150">
+                <img class="maneken-bg" src="./help/maneken.png" alt="Манекен" onerror="this.style.display='none';" />
+                ${img
+                  ? `<img class="costume-overlay" src="${img}" alt="${esc(it.title)}" loading="lazy" onerror="this.remove();" />`
+                  : `<span class="slot-placeholder">100×150<br/>костюм</span>`
+                }
+              </div>
             `
             : `
-              ${img ? `<img class="base-layer" src="${img}" alt="${esc(it.title)}" loading="lazy" onerror="this.remove();" />` : ""}
+              ${designPreviewSrc
+                ? `<img class="base-layer" src="${esc(designPreviewSrc)}" alt="${esc(it.title)}" loading="lazy" onerror="this.remove();" />`
+                : `<span class="slot-placeholder">Место под<br/>украшение</span>`
+              }
               ${layer ? `<img class="decor-layer" src="${layer}" alt="" loading="lazy" onerror="this.remove();" />` : ""}
             `;
 
@@ -1058,7 +1137,7 @@
 
           const baseImg = document.getElementById("builder-base-img");
           const decorImg = document.getElementById("builder-decor-img");
-          baseImg.onerror = () => { baseImg.onerror = null; baseImg.src = "./doski/youth_island.png"; };
+          baseImg.onerror = () => { baseImg.onerror = null; baseImg.src = "./help/winter_design_preview.png"; };
           baseImg.src = resolveBaseBoardPath(chosenBase, previewBoard);
           decorImg.src = chosenDecor ? mediaUrl(chosenDecor.layer_url || chosenDecor.image_url) : "";
           decorImg.style.display = chosenDecor ? "block" : "none";
@@ -1165,11 +1244,19 @@
         renderGrid(document.getElementById("decor-seasonal-decors"), decorSeasonal.filter((it) => it.category !== "base"), false);
         renderGrid(document.getElementById("decor-event-designs"), decorEvent.filter((it) => it.category === "base"), false);
         renderGrid(document.getElementById("decor-event-decors"), decorEvent.filter((it) => it.category !== "base"), false);
-        document.getElementById("decor-seasonal-season-label").textContent = decorSeason.toUpperCase();
+        const seasonLabels = { all: "ВСЕ СЕЗОНЫ", winter: "ЗИМА", spring: "ВЕСНА", summer: "ЛЕТО", autumn: "ОСЕНЬ" };
+        document.getElementById("decor-seasonal-season-label").textContent = seasonLabels[decorSeason] || decorSeason.toUpperCase();
 
-        const costumesAll = items.filter((it) => it.tab_kind === "costume" && matchSeason(it, costumeSeason));
-        renderGrid(document.getElementById("costumes-seasonal-grid"), costumesAll.filter((it) => !isEventItem(it)), true);
-        renderGrid(document.getElementById("costumes-event-grid"), costumesAll.filter((it) => isEventItem(it)), true);
+        const costumePool = items.filter((it) => {
+          const kind = String(it.tab_kind || it.item_kind || "").toLowerCase();
+          const cat = String(it.category || "").toLowerCase();
+          return kind === "costume" || cat.startsWith("costume");
+        });
+        const costumesAll = costumePool.filter((it) => matchSeason(it, costumeSeason));
+        const seasonalCostumes = costumesAll.filter((it) => !isEventItem(it) && String(it.category || "").toLowerCase() !== "costume_event");
+        const eventCostumes = costumesAll.filter((it) => isEventItem(it) || String(it.category || "").toLowerCase() === "costume_event");
+        renderGrid(document.getElementById("costumes-seasonal-grid"), seasonalCostumes, true);
+        renderGrid(document.getElementById("costumes-event-grid"), eventCostumes, true);
 
         renderChest();
       }
