@@ -183,6 +183,7 @@ export function renderChrome(activePage = "index.html") {
 
   if (footer) {
     footer.innerHTML = `
+      <div class="site-footer-wave" aria-hidden="true">〰</div>
       <div class="site-footer-inner">
         <div class="site-footer-brand">
           <strong>ОКЕАН, ПОМОГИ</strong>
@@ -190,9 +191,9 @@ export function renderChrome(activePage = "index.html") {
         </div>
         <nav class="site-footer-links" aria-label="Полезные ссылки">
           <a href="https://catwar.su/" target="_blank" rel="noopener noreferrer" title="Браузерная ролевая игра">CatWar</a>
-          <span class="site-footer-sep" aria-hidden="true">·</span>
+          <span class="site-footer-sep" aria-hidden="true">〰</span>
           <a href="https://sites.google.com/view/sea-clan/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0" target="_blank" rel="noopener noreferrer">Лор Морского племени</a>
-          <span class="site-footer-sep" aria-hidden="true">·</span>
+          <span class="site-footer-sep" aria-hidden="true">〰</span>
           <a href="https://vk.ru/morskoe_plemya" target="_blank" rel="noopener noreferrer">Морячки</a>
         </nav>
       </div>
