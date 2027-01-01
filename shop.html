@@ -178,11 +178,13 @@
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.14s ease;
     }
     .filter-pill.is-active {
-      color: var(--ink-warm);
-      background: var(--parchment-header);
-      border-color: #9f8642;
+      color: #fff;
+      background: linear-gradient(135deg, #e188a9, #9a7fe0);
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(154, 127, 224, 0.25);
     }
 
     /* Рамки в стиле справок */
@@ -540,7 +542,6 @@
         <section id="panel-decor">
           <div class="filter-bar">
             <div class="filter-pills" id="decor-season-filters">
-              <button type="button" class="filter-pill is-active" data-season="all">Все сезоны</button>
               <button type="button" class="filter-pill" data-season="winter">ЗИМА</button>
               <button type="button" class="filter-pill" data-season="spring">Весна</button>
               <button type="button" class="filter-pill" data-season="summer">Лето</button>
@@ -551,7 +552,7 @@
           <div class="frame-box">
             <div class="frame-heading">
               <span>Украшения и дизайны · Сезонные</span>
-              <span class="mono" style="font-size:12px;" id="decor-seasonal-season-label">ЗИМА / ВСЕ</span>
+              <span class="mono" style="font-size:12px;" id="decor-seasonal-season-label">ЗИМА</span>
             </div>
             <div class="two-col-shop">
               <div class="col-panel">
@@ -586,7 +587,6 @@
         <section id="panel-costumes" style="display:none;">
           <div class="filter-bar">
             <div class="filter-pills" id="costume-season-filters">
-              <button type="button" class="filter-pill is-active" data-season="all">Все сезоны</button>
               <button type="button" class="filter-pill" data-season="winter">ЗИМА</button>
               <button type="button" class="filter-pill" data-season="spring">Весна</button>
               <button type="button" class="filter-pill" data-season="summer">Лето</button>
@@ -879,6 +879,14 @@
       },
     };
 
+    function getCurrentSeason() {
+      const m = new Date().getMonth(); // 0..11
+      if (m === 11 || m <= 1) return "winter";
+      if (m >= 2 && m <= 4) return "spring";
+      if (m >= 5 && m <= 7) return "summer";
+      return "autumn";
+    }
+
     function mediaUrl(raw) {
       const s = String(raw || "").trim();
       if (!s) return "";
@@ -911,7 +919,6 @@
     }
 
     function matchSeason(it, season) {
-      if (season === "all") return true;
       const raw = String(it.season || it.theme_season || it.tags || it.title || "").toLowerCase();
       if (season === "winter") return raw.includes("winter") || raw.includes("зим") || raw.includes("вьюг") || raw.includes("нов");
       if (season === "spring") return raw.includes("spring") || raw.includes("весн");
@@ -960,12 +967,22 @@
       let wallet = { available_pearls: Number(profile.pearls || 0), pending_pearls: 0 };
       let transactions = [];
 
+      const currentSeason = getCurrentSeason();
       let activeTab = "decor";
-      let decorSeason = "all";
-      let costumeSeason = "all";
+      let decorSeason = currentSeason;
+      let costumeSeason = currentSeason;
       let activeClaimCat = "teams";
 
       const statusMsg = document.getElementById("shop-status-msg");
+
+      function syncSeasonPills() {
+        document.querySelectorAll("#decor-season-filters .filter-pill").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.season === decorSeason);
+        });
+        document.querySelectorAll("#costume-season-filters .filter-pill").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.season === costumeSeason);
+        });
+      }
 
       async function loadAll() {
         const [itemRows, walletRows, invRows, txRows] = await Promise.all([
@@ -976,25 +993,21 @@
         ]);
 
         const SEED_SHOP_ITEMS = [
-          // Сезонные дизайны досок (ЗИМА / Весна / Лето / Осень)
           { id: "seed-d-win-1", tab_kind: "board_decor", category: "base", season: "winter", title: "Зимний берег", price_pearls: 25, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "seasonal" },
           { id: "seed-d-spr-1", tab_kind: "board_decor", category: "base", season: "spring", title: "Весенний прилив", price_pearls: 25, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "seasonal" },
           { id: "seed-d-sum-1", tab_kind: "board_decor", category: "base", season: "summer", title: "Летний отлив", price_pearls: 25, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "seasonal" },
           { id: "seed-d-aut-1", tab_kind: "board_decor", category: "base", season: "autumn", title: "Осенний риф", price_pearls: 25, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "seasonal" },
 
-          // Сезонные украшения досок
           { id: "seed-u-win-1", tab_kind: "board_decor", category: "decor", season: "winter", title: "Иней и сосульки", price_pearls: 15, image_url: "", layer_url: "", is_active: true, compat_theme: "seasonal" },
           { id: "seed-u-spr-1", tab_kind: "board_decor", category: "decor", season: "spring", title: "Цветущие водоросли", price_pearls: 15, image_url: "", layer_url: "", is_active: true, compat_theme: "seasonal" },
           { id: "seed-u-sum-1", tab_kind: "board_decor", category: "decor", season: "summer", title: "Морские звёзды", price_pearls: 15, image_url: "", layer_url: "", is_active: true, compat_theme: "seasonal" },
           { id: "seed-u-aut-1", tab_kind: "board_decor", category: "decor", season: "autumn", title: "Янтарные листья", price_pearls: 15, image_url: "", layer_url: "", is_active: true, compat_theme: "seasonal" },
 
-          // Ивентовые дизайны и украшения
           { id: "seed-ed-snow-1", tab_kind: "board_decor", category: "base", season: "winter", tags: "event", title: "Зимняя вьюга · основа", price_pearls: 35, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "event" },
           { id: "seed-ed-honey-1", tab_kind: "board_decor", category: "base", season: "summer", tags: "event", title: "Медовые соты · основа", price_pearls: 35, image_url: "./help/winter_design_preview.png", layer_url: "", is_active: true, compat_theme: "event" },
           { id: "seed-eu-snow-1", tab_kind: "board_decor", category: "decor", season: "winter", tags: "event", title: "Зимняя вьюга · украшение", price_pearls: 20, image_url: "", layer_url: "", is_active: true, compat_theme: "event" },
           { id: "seed-eu-honey-1", tab_kind: "board_decor", category: "decor", season: "summer", tags: "event", title: "Медовые · украшение", price_pearls: 20, image_url: "", layer_url: "", is_active: true, compat_theme: "event" },
 
-          // Сезонные костюмы (100x150 поверх ./help/maneken.png)
           { id: "seed-c-win-1", tab_kind: "costume", category: "costume_common", season: "winter", title: "Звёздочка", catwar_costume_id: "8163", price_pearls: 10, image_url: "", is_active: true },
           { id: "seed-c-win-2", tab_kind: "costume", category: "costume_common", season: "winter", title: "Мамин подарок", catwar_costume_id: "8164", price_pearls: 15, image_url: "", is_active: true },
           { id: "seed-c-win-3", tab_kind: "costume", category: "costume_common", season: "winter", title: "Кошачий венок", catwar_costume_id: "8165", price_pearls: 15, image_url: "", is_active: true },
@@ -1002,7 +1015,6 @@
           { id: "seed-c-sum-1", tab_kind: "costume", category: "costume_common", season: "summer", title: "Солнечный риф", catwar_costume_id: "—", price_pearls: 10, image_url: "", is_active: true },
           { id: "seed-c-aut-1", tab_kind: "costume", category: "costume_common", season: "autumn", title: "Осенний шёпот", catwar_costume_id: "—", price_pearls: 10, image_url: "", is_active: true },
 
-          // Ивентовые костюмы (Новый год / Медовые)
           { id: "seed-ce-ny-1", tab_kind: "costume", category: "costume_event", season: "winter", tags: "event", title: "Новый год · наряд", catwar_costume_id: "NY-1", price_pearls: 0, image_url: "", is_active: true },
           { id: "seed-ce-honey-1", tab_kind: "costume", category: "costume_event", season: "summer", tags: "event", title: "Медовые · наряд", catwar_costume_id: "HONEY-1", price_pearls: 0, image_url: "", is_active: true },
         ];
@@ -1235,6 +1247,7 @@
 
       function renderAll() {
         renderWallet();
+        syncSeasonPills();
 
         const decorAll = items.filter((it) => it.tab_kind === "board_decor" && matchSeason(it, decorSeason));
         const decorSeasonal = decorAll.filter((it) => !isEventItem(it));
@@ -1244,7 +1257,7 @@
         renderGrid(document.getElementById("decor-seasonal-decors"), decorSeasonal.filter((it) => it.category !== "base"), false);
         renderGrid(document.getElementById("decor-event-designs"), decorEvent.filter((it) => it.category === "base"), false);
         renderGrid(document.getElementById("decor-event-decors"), decorEvent.filter((it) => it.category !== "base"), false);
-        const seasonLabels = { all: "ВСЕ СЕЗОНЫ", winter: "ЗИМА", spring: "ВЕСНА", summer: "ЛЕТО", autumn: "ОСЕНЬ" };
+        const seasonLabels = { winter: "ЗИМА", spring: "ВЕСНА", summer: "ЛЕТО", autumn: "ОСЕНЬ" };
         document.getElementById("decor-seasonal-season-label").textContent = seasonLabels[decorSeason] || decorSeason.toUpperCase();
 
         const costumePool = items.filter((it) => {
@@ -1261,7 +1274,6 @@
         renderChest();
       }
 
-      // Чекбоксы по категориям в модалке отписи
       function renderClaimCategory() {
         const cat = CLAIM_CATEGORIES[activeClaimCat] || CLAIM_CATEGORIES.teams;
         document.getElementById("claim-category-note").textContent = cat.note;
@@ -1341,7 +1353,6 @@
       document.querySelectorAll("#decor-season-filters .filter-pill").forEach((btn) => {
         btn.addEventListener("click", () => {
           decorSeason = btn.dataset.season;
-          document.querySelectorAll("#decor-season-filters .filter-pill").forEach((b) => b.classList.toggle("is-active", b === btn));
           renderAll();
         });
       });
@@ -1349,7 +1360,6 @@
       document.querySelectorAll("#costume-season-filters .filter-pill").forEach((btn) => {
         btn.addEventListener("click", () => {
           costumeSeason = btn.dataset.season;
-          document.querySelectorAll("#costume-season-filters .filter-pill").forEach((b) => b.classList.toggle("is-active", b === btn));
           renderAll();
         });
       });
@@ -1464,6 +1474,7 @@
       });
 
       await loadAll();
+      syncSeasonPills();
       renderAll();
     }
   </script>
