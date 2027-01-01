@@ -280,6 +280,17 @@
       background: rgba(217, 100, 100, 0.24);
     }
 
+    .mw-inline-status {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .mw-inline-status.is-ok { display: inline-flex; background: rgba(88, 178, 155, 0.18); border: 1px solid rgba(88, 178, 155, 0.45); color: var(--ink); }
+    .mw-inline-status.is-warn { display: inline-flex; background: rgba(230, 175, 85, 0.18); border: 1px solid rgba(230, 175, 85, 0.45); color: var(--ink); }
+    .mw-inline-status.is-bad { display: inline-flex; background: rgba(217, 100, 100, 0.18); border: 1px solid rgba(217, 100, 100, 0.45); color: var(--ink); }
   </style>
 </head>
 <body>
@@ -603,6 +614,7 @@
           <div class="mw-manual-actions">
             <button type="button" class="btn btn-aqua btn-sm" id="mw-manual-issue-btn">Выдать вручную</button>
             <button type="button" class="btn btn-danger-soft btn-sm" id="mw-manual-revoke-btn">Снять медаль</button>
+            <span class="mw-inline-status" id="mw-manual-inline-status" role="status"></span>
             <span class="status-note mono" id="mw-manual-preview"></span>
           </div>
         </div>
@@ -712,6 +724,26 @@
     function formatStatus(status) {
       const key = String(status || "").toLowerCase();
       return STATUS_LABELS[key] || status || "—";
+    }
+
+    let inlineStatusTimer = null;
+    function setInlineManualStatus(text, kind = "is-ok", autoHideMs = 4500) {
+      const el = document.getElementById("mw-manual-inline-status");
+      if (!el) return;
+      if (inlineStatusTimer) clearTimeout(inlineStatusTimer);
+      if (!text) {
+        el.className = "mw-inline-status";
+        el.textContent = "";
+        return;
+      }
+      el.className = `mw-inline-status ${kind}`;
+      el.textContent = text;
+      if (autoHideMs > 0) {
+        inlineStatusTimer = setTimeout(() => {
+          el.className = "mw-inline-status";
+          el.textContent = "";
+        }, autoHideMs);
+      }
     }
 
     function showNotice(text, kind = "") {
@@ -1139,7 +1171,7 @@
           status: "active",
           review_state: "verified",
         }).catch(() => {});
-        showNotice(`${actorName} снял медаль «${medalTitle(medalKey)}» у ${prof.nickname || ""}.`, "is-warn");
+        showNotice(`${actorName} снял медаль «${medalTitle(medalKey)}» у ${prof.nickname || ""}.`, "is-warn"); setInlineManualStatus(`Снято: ${medalTitle(medalKey)} у ${prof.nickname || "игрока"}`, "is-warn");
         await loadMedalMasterData();
         populateManualControls();
         updateManualPreview();
@@ -1280,8 +1312,24 @@
         for (const r of medalRequestsCache) {
           if (r?.status === "approved") addAwarded(r.profile_id, r.medal_slug);
         }
+        const latestAwardMap = new Map();
+        const latestRevokeMap = new Map();
         for (const r of medalLogsCache) {
-          if (r?.status !== "voided" && r?.activity_type === "medal_award") addAwarded(r.profile_id, r.medal_key);
+          if (r?.status === "voided" || !r?.profile_id || !r?.medal_key) continue;
+          const k = `${r.profile_id}::${r.medal_key}`;
+          const t = Date.parse(r.created_at || 0) || 0;
+          if (r.activity_type === "medal_award") {
+            addAwarded(r.profile_id, r.medal_key);
+            latestAwardMap.set(k, Math.max(latestAwardMap.get(k) || 0, t));
+          } else if (r.activity_type === "medal_revoke") {
+            latestRevokeMap.set(k, Math.max(latestRevokeMap.get(k) || 0, t));
+          }
+        }
+        for (const [k, revTs] of latestRevokeMap.entries()) {
+          if (revTs >= (latestAwardMap.get(k) || 0)) {
+            const [pid, slug] = k.split("::");
+            awardedSetByProfile.get(String(pid))?.delete(slug);
+          }
         }
 
         const filterSel = document.getElementById("mw-medal-filter");
@@ -1473,7 +1521,7 @@
           status: "active",
           review_state: "verified",
         }).catch(() => {});
-        showNotice(`${headline}.`, "is-ok");
+        showNotice(`${headline}.`, "is-ok"); setInlineManualStatus(`Выдано: ${label} → ${targetNick}`, "is-ok");
         await loadMedalMasterData();
         populateManualControls();
         updateManualPreview();
@@ -1618,6 +1666,8 @@
 
         const totalPts = Number(rows.reduce((s, r) => s + r.pts, 0).toFixed(2));
         document.getElementById("mw-bulk-summary").textContent = `Записей: ${rows.length} · Сумма: ${totalPts} б. (x${coeff})`;
+        const bulkBtn = document.getElementById("mw-bulk-submit-btn");
+        if (bulkBtn) bulkBtn.disabled = !(rows.length > 0 && totalPts > 0);
 
         const wrap = document.getElementById("mw-bulk-preview-wrap");
         if (!rows.length) {
@@ -1659,6 +1709,8 @@
         const skipNote = skipped > 0 ? ` · Отброшено не по шаблону: ${skipped}` : "";
         document.getElementById("mw-guards-summary").textContent =
           `Строк: ${rows.length} · Готово: ${validCount} · Сумма: ${totalPts} б. (x${coeff})${skipNote}`;
+        const guardsBtn = document.getElementById("mw-guards-apply-btn");
+        if (guardsBtn) guardsBtn.disabled = !(validCount > 0 && totalPts > 0);
 
         const wrap = document.getElementById("mw-guards-preview-wrap");
         if (!rows.length) {
@@ -1800,10 +1852,19 @@
           renderCurrent({ keepNotice: true });
         }));
         listEl.querySelectorAll(".m-void").forEach((btn) => btn.addEventListener("click", async () => {
-          await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(btn.dataset.id)}`, { method: "PATCH", body: { status: "voided" } });
-          showNotice("Начисление аннулировано.", "is-warn");
-          await loadMedalMasterData();
-          renderCurrent({ keepNotice: true });
+          btn.disabled = true;
+          try {
+            await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(btn.dataset.id)}`, {
+              method: "PATCH",
+              body: { status: "voided", reviewed_by: reviewerLabel },
+            });
+            showNotice(`${actorName} аннулировал начисление.`, "is-warn");
+            await loadMedalMasterData();
+            renderCurrent({ keepNotice: true });
+          } catch (err) {
+            btn.disabled = false;
+            showNotice(`Ошибка аннулирования: ${err.message}`, "is-bad");
+          }
         }));
       };
 
