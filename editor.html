@@ -67,7 +67,7 @@
     .medal-list-scroll {
       display: grid;
       gap: 8px;
-      max-height: 620px;
+      max-height: 640px;
       overflow: auto;
       padding-right: 2px;
     }
@@ -162,6 +162,23 @@
       letter-spacing: normal !important;
     }
     .inline-check input { width: auto !important; margin: 0 !important; }
+    .claim-fields-box {
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+    }
+    .claim-field-card {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 8px;
+    }
+    .claim-field-card.is-off { opacity: 0.6; }
     .toolbar-actions {
       display: flex;
       flex-wrap: wrap;
@@ -257,7 +274,7 @@
           <div id="shop-admin-list" style="display:grid;gap:8px;"></div>
         </div>
 
-        <!-- Удобная редакторка каталога медалей -->
+        <!-- Редакторка каталога медалей -->
         <div id="panel-medals" style="display:none;">
           <div class="medal-studio">
             <aside class="medal-sidebar">
@@ -265,7 +282,7 @@
                 <strong>Медали (<span id="m-count">0</span>)</strong>
                 <button type="button" class="btn btn-aqua btn-sm" id="m-new-btn">+ Новая</button>
               </div>
-              <input type="search" id="m-search" placeholder="Поиск по названию, ID или slug…" />
+              <input type="search" id="m-search" placeholder="Поиск по названию или ID…" />
               <div class="grid-2" style="gap:8px;">
                 <select id="m-filter-cat">
                   <option value="all">Все категории</option>
@@ -302,11 +319,8 @@
                   <input id="medal-title" required placeholder="Например, Хранитель прилива" />
                 </div>
                 <div>
-                  <label for="medal-slug">Slug (ключ в БД)</label>
-                  <div style="display:flex;gap:6px;">
-                    <input id="medal-slug" required placeholder="khranitel_priliva" />
-                    <button type="button" class="btn btn-ghost btn-sm" id="m-slug-gen" title="Сгенерировать из названия">Авто</button>
-                  </div>
+                  <label for="medal-ids">ID иконок (через запятую: I, II, III)</label>
+                  <input id="medal-ids" placeholder="Например, 3259, 3258, 3257" />
                 </div>
               </div>
 
@@ -336,21 +350,15 @@
                 </div>
               </div>
 
-              <div class="grid-2">
-                <div>
-                  <label for="medal-ids">ID иконок (через запятую, для степенных: I, II, III)</label>
-                  <input id="medal-ids" placeholder="Например, 3259, 3258, 3257" />
-                </div>
-                <div style="display:flex;align-items:flex-end;gap:14px;padding-bottom:6px;">
-                  <label class="inline-check">
-                    <input type="checkbox" id="medal-is-stepped" />
-                    <span>Степенная медаль (I–III)</span>
-                  </label>
-                  <label class="inline-check">
-                    <input type="checkbox" id="medal-active" checked />
-                    <span>Активна</span>
-                  </label>
-                </div>
+              <div style="display:flex;flex-wrap:wrap;gap:14px;">
+                <label class="inline-check">
+                  <input type="checkbox" id="medal-is-stepped" />
+                  <span>Степенная медаль (I–III)</span>
+                </label>
+                <label class="inline-check">
+                  <input type="checkbox" id="medal-active" checked />
+                  <span>Активна</span>
+                </label>
               </div>
 
               <div class="grid-3" id="m-thresholds-box">
@@ -363,7 +371,7 @@
                   <input id="medal-t2" type="number" min="0" step="0.5" placeholder="120" />
                 </div>
                 <div>
-                  <label for="medal-t1">Порог I ст. / цель</label>
+                  <label for="medal-goal">Порог I ст. / цель</label>
                   <input id="medal-goal" type="number" min="1" step="0.5" value="10" />
                 </div>
               </div>
@@ -381,11 +389,53 @@
                 <div class="scoring-rows" id="m-scoring-rows"></div>
               </div>
 
+              <!-- Графы для формы отписи (как на скриншоте 3) -->
+              <div class="claim-fields-box">
+                <div class="sheet-head" style="margin-bottom:0;">
+                  <div>
+                    <strong style="font-size:0.95rem;">Дополнительные графы при отписи</strong>
+                    <div class="status-note">Включайте только те поля, которые нужны игроку в модалке самоотписи</div>
+                  </div>
+                </div>
+
+                <div class="claim-field-card" id="cf-card-location">
+                  <label class="inline-check">
+                    <input type="checkbox" id="cf-location-enabled" checked />
+                    <strong>Локация</strong>
+                  </label>
+                  <div class="grid-2">
+                    <input id="cf-location-label" placeholder="Подпись поля (Локация)" />
+                    <input id="cf-location-placeholder" placeholder="Пример (Например, Лагерь)" />
+                  </div>
+                </div>
+
+                <div class="claim-field-card" id="cf-card-cats">
+                  <label class="inline-check">
+                    <input type="checkbox" id="cf-cats-enabled" checked />
+                    <strong>ID / имена котов</strong>
+                  </label>
+                  <div class="grid-2">
+                    <input id="cf-cats-label" placeholder="Подпись поля (ID / имена котов)" />
+                    <input id="cf-cats-placeholder" placeholder="Пример (12345, 67890, 12345)" />
+                  </div>
+                </div>
+
+                <div class="claim-field-card" id="cf-card-comment">
+                  <label class="inline-check">
+                    <input type="checkbox" id="cf-comment-enabled" checked />
+                    <strong>Комментарий к отписи</strong>
+                  </label>
+                  <div class="grid-2">
+                    <input id="cf-comment-label" placeholder="Подпись поля (Комментарий к отписи)" />
+                    <input id="cf-comment-placeholder" placeholder="Пример (Уточнение для проверяющих)" />
+                  </div>
+                </div>
+              </div>
+
               <div class="toolbar-actions">
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
                   <button type="submit" class="btn btn-aqua" id="m-save-btn">Сохранить медаль</button>
                   <button type="button" class="btn btn-ghost" id="m-duplicate-btn">Дублировать</button>
-                  <button type="button" class="btn btn-ghost" id="m-copy-json-btn">Копировать JSON</button>
                 </div>
                 <button type="button" class="btn btn-ghost btn-sm" id="m-delete-btn" style="color:#c85a5a;">Удалить</button>
               </div>
@@ -435,6 +485,12 @@
       ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
     };
 
+    const DEFAULT_CLAIM_FIELDS = {
+      location: { enabled: true, label: "Локация", placeholder: "Например, Лагерь" },
+      cats: { enabled: true, label: "ID / имена котов (через запятую)", placeholder: "12345, 67890, 12345" },
+      comment: { enabled: true, label: "Комментарий к отписи", placeholder: "Уточнение для проверяющих (необязательно)" },
+    };
+
     function slugifyRu(text) {
       return String(text || "")
         .toLowerCase()
@@ -481,7 +537,6 @@
 
       let medalsCache = [];
       let selectedSlug = null;
-      let slugManuallyEdited = false;
 
       const loadShop = async () => {
         const rows = await sbRest("shop_items?order=sort_order.asc,id.desc&limit=50").catch(() => []);
@@ -540,6 +595,40 @@
           .filter(Boolean);
       };
 
+      const syncClaimFieldsCards = () => {
+        for (const key of ["location", "cats", "comment"]) {
+          const enabled = document.getElementById(`cf-${key}-enabled`).checked;
+          document.getElementById(`cf-card-${key}`)?.classList.toggle("is-off", !enabled);
+          document.getElementById(`cf-${key}-label`).disabled = !enabled;
+          document.getElementById(`cf-${key}-placeholder`).disabled = !enabled;
+        }
+      };
+
+      const fillClaimFields = (raw = {}) => {
+        const src = raw && typeof raw === "object" ? raw : {};
+        for (const key of ["location", "cats", "comment"]) {
+          const def = DEFAULT_CLAIM_FIELDS[key];
+          const cur = src[key] || {};
+          document.getElementById(`cf-${key}-enabled`).checked = cur.enabled !== undefined ? Boolean(cur.enabled) : def.enabled;
+          document.getElementById(`cf-${key}-label`).value = cur.label || def.label;
+          document.getElementById(`cf-${key}-placeholder`).value = cur.placeholder || def.placeholder;
+        }
+        syncClaimFieldsCards();
+      };
+
+      const readClaimFields = () => {
+        const out = {};
+        for (const key of ["location", "cats", "comment"]) {
+          const def = DEFAULT_CLAIM_FIELDS[key];
+          out[key] = {
+            enabled: document.getElementById(`cf-${key}-enabled`).checked,
+            label: document.getElementById(`cf-${key}-label`).value.trim() || def.label,
+            placeholder: document.getElementById(`cf-${key}-placeholder`).value.trim() || def.placeholder,
+          };
+        }
+        return out;
+      };
+
       const updateMedalPreview = () => {
         const isStepped = document.getElementById("medal-is-stepped").checked;
         const ids = parseIdsList(document.getElementById("medal-ids").value);
@@ -581,21 +670,20 @@
           medal_ids: "",
           thresholds: null,
           scoring_items: [],
+          claim_fields: DEFAULT_CLAIM_FIELDS,
           is_active: true,
         };
         selectedSlug = isNew ? null : data.slug;
-        slugManuallyEdited = !isNew;
 
         document.getElementById("m-editor-heading").textContent = isNew ? "Новая медаль" : data.title;
         document.getElementById("m-editor-sub").textContent = isNew
-          ? "Создание записи в medals_catalog"
-          : `Редактирование ключа ${data.slug}`;
+          ? "Создание карточки медали"
+          : "Редактирование карточки медали";
         const badge = document.getElementById("m-mode-badge");
         badge.textContent = isNew ? "СОЗДАНИЕ" : "ПРАВКА";
         badge.className = `badge ${isNew ? "badge-aqua" : ""}`;
 
         document.getElementById("medal-title").value = data.title || "";
-        document.getElementById("medal-slug").value = data.slug || "";
         document.getElementById("medal-category").value = data.category || "requirements";
         document.getElementById("medal-claim-type").value = data.claim_type || "staff";
         document.getElementById("medal-sort").value = data.sort_order ?? 100;
@@ -614,8 +702,8 @@
         document.getElementById("medal-goal").value = thr?.I ?? data.goal ?? 10;
         document.getElementById("medal-desc").value = data.description || "";
 
-        const scoring = normalizeScoringList(data.scoring_items || data.scoring || []);
-        renderScoringInputs(scoring);
+        renderScoringInputs(normalizeScoringList(data.scoring_items || data.scoring || []));
+        fillClaimFields(data.claim_fields);
         updateMedalPreview();
         renderMedalSidebar();
       };
@@ -632,7 +720,7 @@
           if (stepFilter === "stepped" && !isStepped) return false;
           if (stepFilter === "single" && isStepped) return false;
           if (q) {
-            const hay = `${m.title || ""} ${m.slug || ""} ${idsArr.join(" ")}`.toLowerCase();
+            const hay = `${m.title || ""} ${idsArr.join(" ")}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -648,7 +736,7 @@
               <img class="medal-thumb" src="./medals/${encodeURIComponent(iconId)}.png" alt="" onerror="this.style.opacity='0.25'" />
               <div style="min-width:0;flex:1;">
                 <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.title)}</div>
-                <div class="muted mono" style="font-size:11px;">${esc(m.slug)} · цель ${esc(m.goal || 1)}</div>
+                <div class="muted mono" style="font-size:11px;">ID ${esc(iconId)} · цель ${esc(m.goal || 1)}</div>
               </div>
             </button>
           `;
@@ -676,13 +764,12 @@
 
       const buildMedalPayload = () => {
         const title = document.getElementById("medal-title").value.trim();
-        const slug = (document.getElementById("medal-slug").value.trim() || slugifyRu(title));
+        const slug = selectedSlug || slugifyRu(title);
         const isStepped = document.getElementById("medal-is-stepped").checked;
         const idsArr = parseIdsList(document.getElementById("medal-ids").value);
         const goal = Math.max(1, Number(document.getElementById("medal-goal").value || 1));
         const t3 = Number(document.getElementById("medal-t3").value || 0);
         const t2 = Number(document.getElementById("medal-t2").value || 0);
-        const scoring = readScoringFromForm();
 
         const payload = {
           slug,
@@ -693,7 +780,8 @@
           goal,
           description: document.getElementById("medal-desc").value.trim(),
           is_active: document.getElementById("medal-active").checked,
-          scoring_items: scoring,
+          scoring_items: readScoringFromForm(),
+          claim_fields: readClaimFields(),
         };
         if (idsArr.length) payload.medal_ids = idsArr;
         if (isStepped) {
@@ -708,21 +796,14 @@
         return payload;
       };
 
-      document.getElementById("medal-title").addEventListener("input", (e) => {
-        if (!slugManuallyEdited) {
-          document.getElementById("medal-slug").value = slugifyRu(e.target.value);
-        }
-      });
-      document.getElementById("medal-slug").addEventListener("input", () => { slugManuallyEdited = true; });
-      document.getElementById("m-slug-gen").addEventListener("click", () => {
-        document.getElementById("medal-slug").value = slugifyRu(document.getElementById("medal-title").value);
-        slugManuallyEdited = true;
-      });
-
       ["medal-is-stepped", "medal-ids", "medal-goal"].forEach((id) => {
         document.getElementById(id).addEventListener("input", updateMedalPreview);
         document.getElementById(id).addEventListener("change", updateMedalPreview);
       });
+
+      for (const key of ["location", "cats", "comment"]) {
+        document.getElementById(`cf-${key}-enabled`).addEventListener("change", syncClaimFieldsCards);
+      }
 
       document.getElementById("m-add-scoring").addEventListener("click", () => {
         const cur = readScoringFromForm().map((line) => {
@@ -734,25 +815,18 @@
       });
 
       document.getElementById("m-new-btn").addEventListener("click", () => fillMedalForm(null, true));
+
       document.getElementById("m-duplicate-btn").addEventListener("click", () => {
         const payload = buildMedalPayload();
         payload.title = `${payload.title} (копия)`;
-        payload.slug = `${payload.slug}_copy`;
+        payload.slug = `${slugifyRu(payload.title)}_${Date.now().toString().slice(-3)}`;
         fillMedalForm(payload, true);
-      });
-
-      document.getElementById("m-copy-json-btn").addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(JSON.stringify(buildMedalPayload(), null, 2));
-          showNotice("JSON медали скопирован в буфер обмена.", "is-ok");
-        } catch {
-          showNotice("Не удалось скопировать JSON.", "is-warn");
-        }
       });
 
       document.getElementById("m-delete-btn").addEventListener("click", async () => {
         if (!selectedSlug) { showNotice("Выберите медаль для удаления.", "is-warn"); return; }
-        if (!confirm(`Удалить медаль «${selectedSlug}» из каталога?`)) return;
+        const cur = medalsCache.find((x) => x.slug === selectedSlug);
+        if (!confirm(`Удалить медаль «${cur?.title || "эту медаль"}» из каталога?`)) return;
         try {
           await sbRest(`medals_catalog?slug=eq.${encodeURIComponent(selectedSlug)}`, { method: "DELETE" });
           selectedSlug = null;
@@ -775,7 +849,6 @@
           showNotice(`Медаль «${payload.title}» сохранена.`, "is-ok");
           await loadMedals();
         } catch (err) {
-          // Фолбэк на базовые колонки, если миграция ещё не применена
           try {
             const fallback = {
               slug: payload.slug,
@@ -790,7 +863,7 @@
               body: fallback,
             });
             selectedSlug = payload.slug;
-            showNotice("Медаль сохранена (базовые поля; добавьте колонки category/medal_ids/thresholds/scoring_items в БД для полного режима).", "is-warn");
+            showNotice("Медаль сохранена (базовые поля; добавьте колонки category/medal_ids/thresholds/scoring_items/claim_fields в БД для полного режима).", "is-warn");
             await loadMedals();
           } catch (err2) {
             showNotice(err2.message, "is-bad");
