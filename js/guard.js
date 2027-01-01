@@ -39,13 +39,6 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
-function themeOptionsHtml(currentTheme) {
-  const valid = THEMES.some((t) => t.id === currentTheme) ? currentTheme : "day";
-  return THEMES.map(
-    (t) => `<option value="${t.id}" ${t.id === valid ? "selected" : ""}>${t.label}</option>`
-  ).join("");
-}
-
 export function requireAuth({ staffOnly = false, cmsOnly = false } = {}) {
   const session = getSession();
   if (!session || session.is_banned) {
@@ -167,9 +160,6 @@ export function renderChrome(activePage = "index.html") {
           </div>
           <div class="masthead-meta">
             <div class="nav-controls">
-              <select class="theme-select" id="theme-switcher" aria-label="Выбор оформления">
-                ${themeOptionsHtml(currentTheme)}
-              </select>
               <div class="nav-user">
                 <strong>${escapeHtml(user.nickname || "Участник")}</strong>
                 <span class="muted mono">${escapeHtml(user.catwar_id || "—")}</span>
@@ -180,13 +170,6 @@ export function renderChrome(activePage = "index.html") {
           </div>
         </div>
       `;
-    }
-
-    const switcher = document.getElementById("theme-switcher");
-    if (switcher) {
-      switcher.addEventListener("change", (e) => {
-        setTheme(e.target.value);
-      });
     }
 
     const logoutBtn = document.getElementById("logout-btn");
@@ -200,9 +183,18 @@ export function renderChrome(activePage = "index.html") {
 
   if (footer) {
     footer.innerHTML = `
-      <div class="colophon">
-        <span>ОКЕАН ПОМОГИ · создано Лавиной</span>
-        <span>Морское племя · 2026</span>
+      <div class="site-footer-inner">
+        <div class="site-footer-brand">
+          <strong>ОКЕАН, ПОМОГИ</strong>
+          <span>создано Лавиной</span>
+        </div>
+        <nav class="site-footer-links" aria-label="Полезные ссылки">
+          <a href="https://catwar.su/" target="_blank" rel="noopener noreferrer" title="Браузерная ролевая игра">CatWar</a>
+          <span class="site-footer-sep" aria-hidden="true">·</span>
+          <a href="https://sites.google.com/view/sea-clan/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0" target="_blank" rel="noopener noreferrer">Лор Морского племени</a>
+          <span class="site-footer-sep" aria-hidden="true">·</span>
+          <a href="https://vk.ru/morskoe_plemya" target="_blank" rel="noopener noreferrer">Морячки</a>
+        </nav>
       </div>
     `;
   }
