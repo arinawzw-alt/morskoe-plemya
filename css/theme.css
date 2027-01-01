@@ -713,36 +713,88 @@ a.meta-chip:hover { color: var(--ink); border-color: var(--accent); }
   .theme-select { width: 100%; }
 }
 
+/* Футер-волна */
+#site-footer {
+  margin-top: 28px;
+  padding: 6px 4px 16px;
+  text-align: center;
+}
+
+.site-footer-wave {
+  font-size: 1.05rem;
+  line-height: 1;
+  letter-spacing: 0.35em;
+  color: color-mix(in srgb, var(--accent) 70%, var(--ink-soft));
+  opacity: 0.72;
+  margin-bottom: 10px;
+  user-select: none;
+}
+
 .site-footer-inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 18px;
-  padding: 14px 18px;
-  font-size: 0.92rem;
+  gap: 10px 20px;
+  padding: 12px 18px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--surface) 78%, transparent) 20%,
+    color-mix(in srgb, var(--surface) 78%, transparent) 80%,
+    transparent
+  );
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.86rem;
   color: var(--ink-soft);
 }
+
 .site-footer-brand {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
 }
+
+.site-footer-brand strong {
+  font-family: "Lora", Georgia, serif;
+  font-size: 0.96rem;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
 .site-footer-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
+
 .site-footer-links a {
-  color: inherit;
+  color: var(--ink-soft);
   text-decoration: none;
+  padding: 2px 4px;
   border-bottom: 1px solid transparent;
+  transition: color 0.16s ease, border-color 0.16s ease;
 }
+
 .site-footer-links a:hover {
-  border-bottom-color: currentColor;
+  color: var(--ink);
+  border-bottom-color: color-mix(in srgb, var(--accent) 75%, var(--ink));
 }
+
 .site-footer-sep {
-  opacity: 0.55;
+  font-size: 0.82rem;
+  color: color-mix(in srgb, var(--accent) 65%, var(--ink-soft));
+  opacity: 0.65;
+}
+
+@media (max-width: 720px) {
+  .site-footer-inner {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 12px;
+  }
 }
