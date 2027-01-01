@@ -721,6 +721,43 @@
       { slug: "starshim_voinam_za_pomoshch_v_organizatsii_raboty_plemeni", title: "Старшим воинам за помощь в организации работы племени", category: "requirements", goal: 10, scoring: ["ОБК — 2", "Ветка ОБК — 1", "Испытание — 1"] },
     ];
     const MEDAL_META_MAP = new Map(MEDAL_CATALOG_META.map((m) => [m.slug, m]));
+    const MEDAL_ICON_TO_SLUG = new Map();
+    const MEDAL_ALIAS_TO_SLUG = new Map();
+
+    function normalizeMedalSlug(rawKey) {
+      const s = String(rawKey || "").trim();
+      if (!s) return "";
+      if (MEDAL_META_MAP.has(s)) return s;
+      const lower = s.toLowerCase();
+      if (MEDAL_META_MAP.has(lower)) return lower;
+      if (MEDAL_ICON_TO_SLUG.has(lower)) return MEDAL_ICON_TO_SLUG.get(lower);
+      if (MEDAL_ALIAS_TO_SLUG.has(lower)) return MEDAL_ALIAS_TO_SLUG.get(lower);
+      const digits = s.replace(/\D+/g, "");
+      if (digits && MEDAL_ICON_TO_SLUG.has(digits)) return MEDAL_ICON_TO_SLUG.get(digits);
+      return lower;
+    }
+
+    function collectMedalKeys(rawKey) {
+      const slug = normalizeMedalSlug(rawKey);
+      const keys = new Set();
+      if (rawKey) keys.add(String(rawKey).trim());
+      if (slug) keys.add(slug);
+      const meta = MEDAL_META_MAP.get(slug);
+      if (meta) {
+        if (meta.slug) keys.add(meta.slug);
+        if (meta.icon_id) {
+          String(meta.icon_id).split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).forEach(id => keys.add(id));
+        }
+        if (meta.medal_ids) {
+          String(meta.medal_ids).split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).forEach(id => keys.add(id));
+        }
+      }
+      for (const [iconId, mappedSlug] of MEDAL_ICON_TO_SLUG.entries()) {
+        if (mappedSlug === slug) keys.add(iconId);
+      }
+      return [...keys].filter(Boolean);
+    }
+
 
     const GUARDS_BETA_ROLES = new Set(["creator", "guardian", "commander"]);
     const GUARDS_RATES = {
