@@ -946,11 +946,11 @@
       if (!profileId) return { map, awardedSet, pendingSet };
 
       const [logsRows, legacyProg, approvedReqs, pendingReqs, awardLogs] = await Promise.all([
-        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,points,qty,status,activity_type,review_state`).catch(() => []),
+        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_key,points,qty,status,activity_type,review_state,created_at`).catch(() => []),
         sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&select=medal_code,awarded`).catch(() => []),
-        sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug`).catch(() => []),
+        sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.approved&select=medal_slug,created_at`).catch(() => []),
         sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&status=eq.pending&select=medal_slug`).catch(() => []),
-        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&activity_type=eq.medal_award&status=neq.voided&select=medal_key`).catch(() => []),
+        sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&activity_type=in.(medal_award,medal_revoke)&status=neq.voided&select=medal_key,activity_type,created_at`).catch(() => []),
       ]);
 
       const sums = new Map();
@@ -974,9 +974,21 @@
         if (!r?.medal_slug) continue;
         awardedSet.add(String(r.medal_slug));
       }
+      const latestAward = new Map();
+      const latestRevoke = new Map();
       for (const r of Array.isArray(awardLogs) ? awardLogs : []) {
         if (!r?.medal_key) continue;
-        awardedSet.add(String(r.medal_key));
+        const k = String(r.medal_key);
+        const t = Date.parse(r.created_at || 0) || 0;
+        if (r.activity_type === "medal_revoke") {
+          latestRevoke.set(k, Math.max(latestRevoke.get(k) || 0, t));
+        } else {
+          latestAward.set(k, Math.max(latestAward.get(k) || 0, t));
+          awardedSet.add(k);
+        }
+      }
+      for (const [k, revTs] of latestRevoke.entries()) {
+        if (revTs >= (latestAward.get(k) || 0)) awardedSet.delete(k);
       }
 
       for (const r of Array.isArray(pendingReqs) ? pendingReqs : []) {
