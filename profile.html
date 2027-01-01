@@ -11,7 +11,7 @@
   <style>
     .profile-hero-grid {
       display: grid;
-      grid-template-columns: 204px minmax(0, 1fr);
+      grid-template-columns: 144px minmax(0, 1fr);
       gap: 20px;
       align-items: start;
     }
@@ -246,6 +246,43 @@
     @media (max-width: 640px) {
       .profile-row { flex-wrap: wrap; }
     }
+  
+    .profile-settings-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(10, 16, 30, 0.58);
+      backdrop-filter: blur(6px);
+      z-index: 999;
+    }
+    .profile-settings-modal.is-open {
+      display: flex;
+    }
+    .profile-settings-dialog {
+      width: min(640px, 100%);
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 14px;
+    }
+    .profile-settings-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .profile-settings-head h2 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
   </style>
 </head>
 <body>
@@ -262,6 +299,7 @@
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <a class="btn btn-ghost" id="btn-moderation" href="./mod.html" style="display:none;">Модерка</a>
             <a class="btn btn-ghost" id="btn-editor" href="./editor.html" style="display:none;">Редакторка</a>
+            <button type="button" class="btn btn-primary" id="open-profile-settings-btn">Настройки</button>
           </div>
         </div>
 
@@ -271,13 +309,7 @@
               <img id="profile-avatar" alt="Аватарка участника" style="display:none;" />
               <span id="avatar-placeholder">Аватарка (2:3)<br/>Место под арт</span>
             </div>
-            <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-              <button type="button" class="btn btn-ghost btn-sm" id="choose-avatar-btn">Файл</button>
-              <button type="button" class="btn btn-aqua btn-sm" id="send-avatar-btn">Запросить</button>
-            </div>
-            <div class="avatar-file-badge" id="avatar-file-name">Файл не выбран</div>
-            <div class="status-note" id="avatar-status"></div>
+            
           </div>
 
           <div class="profile-main">
@@ -299,95 +331,7 @@
               </div>
             </div>
 
-            <div class="profile-field-card">
-              <div class="profile-field-head">
-                <label for="profile-name">Имя</label>
-                <span class="status-note" id="name-status"></span>
-              </div>
-              <div class="profile-row">
-                <input id="profile-name" type="text" autocomplete="off" maxlength="60" placeholder="Новое имя" />
-                <button type="button" class="btn btn-aqua" id="send-name-btn">Запросить смену</button>
-              </div>
-            </div>
-
-            <div class="profile-field-card">
-              <div class="profile-field-head">
-                <label for="profile-quote-pending">Цитата</label>
-                <span class="role-pill" id="p-quote-status">УТВЕРЖДЕНА</span>
-              </div>
-              <blockquote class="quote-wave" id="p-quote-approved" style="margin:0;">«Соль, жемчуг и тихий прибой.»</blockquote>
-              <div class="profile-row profile-row--top">
-                <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Новая цитата..."></textarea>
-                <button type="button" class="btn btn-aqua" id="send-quote-btn">Запросить смену</button>
-              </div>
-              <div class="status-note" id="quote-status-msg"></div>
-            </div>
-
-            <div class="profile-field-card">
-              <div class="profile-field-head">
-                <label for="profile-vk">VK</label>
-                <span class="status-note" id="vk-status"></span>
-              </div>
-              <div class="profile-row">
-                <input id="profile-vk" type="text" autocomplete="off" placeholder="https://vk.com/id123 или ник" />
-                <button type="button" class="btn btn-primary" id="save-vk-btn">Сохранить</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="surface-card">
-        <div class="section-head">
-          <h2>Доски статуса</h2>
-          <a class="btn btn-ghost btn-sm" href="./shop.html">Магазин →</a>
-        </div>
-        <div class="boards-grid" id="profile-boards-stack">
-          <div class="board-frame" id="board-youth-wrap">
-            <div class="board-frame-head">
-              <span>Остров Юности</span>
-              <span class="board-frame-tag" id="board-youth-tag">Не выдана</span>
-            </div>
-            <div class="board-frame-body">
-              <div class="board-frame-empty">Доска появится после выдачи</div>
-            </div>
-          </div>
-          <div class="board-frame" id="board-teams-wrap">
-            <div class="board-frame-head">
-              <span>Команды</span>
-              <span class="board-frame-tag" id="board-teams-tag">Не выдана</span>
-            </div>
-            <div class="board-frame-body">
-              <div class="board-frame-empty">Доска появится после выдачи</div>
-            </div>
-          </div>
-          <div class="board-frame" id="board-islands-wrap">
-            <div class="board-frame-head">
-              <span>Острова</span>
-              <span class="board-frame-tag" id="board-islands-tag">Не выдана</span>
-            </div>
-            <div class="board-frame-body">
-              <div class="board-frame-empty">Доска появится после выдачи</div>
-            </div>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-aqua" id="open-status-modal-btn">Запросить доски статуса</button>
-        </div>
-      </section>
-
-      <section class="surface-card">
-        <div class="section-head">
-          <h2>Полка медалей</h2>
-          <a class="btn btn-ghost btn-sm" href="./medals.html">Медали →</a>
-        </div>
-        <div id="profile-medals-shelf" class="grid-3">
-          <div class="art-slot" style="min-height:92px;">Слот под медаль</div>
-          <div class="art-slot" style="min-height:92px;">Слот под медаль</div>
-          <div class="art-slot" style="min-height:92px;">Слот под медаль</div>
-        </div>
-      </section>
-    </main>
+            </main>
     <footer id="site-footer"></footer>
   </div>
 
@@ -1130,6 +1074,169 @@
         }
       });
     }
-  </script>
+  
+  (function initProfileSettingsModal() {
+    const modal = document.getElementById("profile-settings-modal");
+    const openBtn = document.getElementById("open-profile-settings-btn");
+    const closeBtn = document.getElementById("close-profile-settings-btn");
+    const themeSel = document.getElementById("profile-theme-select");
+    if (!modal || !openBtn) return;
+
+    const currentTheme = localStorage.getItem("sea_tribe_theme_v1") || document.documentElement.getAttribute("data-theme") || "day";
+    if (themeSel) {
+      themeSel.value = currentTheme;
+      themeSel.addEventListener("change", (e) => {
+        const val = e.target.value;
+        localStorage.setItem("sea_tribe_theme_v1", val);
+        document.documentElement.setAttribute("data-theme", val);
+      });
+    }
+
+    const openModal = () => {
+      if (themeSel) themeSel.value = localStorage.getItem("sea_tribe_theme_v1") || document.documentElement.getAttribute("data-theme") || "day";
+      modal.classList.add("is-open");
+      modal.setAttribute("aria-hidden", "false");
+    };
+    const closeModal = () => {
+      modal.classList.remove("is-open");
+      modal.setAttribute("aria-hidden", "true");
+    };
+
+    openBtn.addEventListener("click", openModal);
+    closeBtn?.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modal.classList.contains("is-open")) closeModal(); });
+  })();
+
+</script>
+
+  <div class="profile-settings-modal" id="profile-settings-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="profile-settings-title">
+    <div class="profile-settings-dialog">
+      <div class="profile-settings-head">
+        <h2 id="profile-settings-title">Настройки профиля</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="close-profile-settings-btn">Закрыть</button>
+      </div>
+
+      <div class="profile-field-card">
+        <div class="profile-field-head">
+          <label for="profile-theme-select">Оформление (тема)</label>
+        </div>
+        <div class="profile-row">
+          <select id="profile-theme-select" class="theme-select">
+            <option value="day">День</option>
+            <option value="night">Ночь</option>
+            <option value="pearl">Жемчуг</option>
+            <option value="jellyfish">Медуза</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="profile-field-card">
+        <div class="profile-field-head">
+          <label>Аватарка</label>
+        </div>
+        <div class="profile-side">
+          <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+              <button type="button" class="btn btn-ghost btn-sm" id="choose-avatar-btn">Файл</button>
+              <button type="button" class="btn btn-aqua btn-sm" id="send-avatar-btn">Запросить</button>
+            </div>
+            <div class="avatar-file-badge" id="avatar-file-name">Файл не выбран</div>
+            <div class="status-note" id="avatar-status"></div>
+        </div>
+      </div>
+
+      <div class="profile-field-card">
+              <div class="profile-field-head">
+                <label for="profile-name">Имя</label>
+                <span class="status-note" id="name-status"></span>
+              </div>
+              <div class="profile-row">
+                <input id="profile-name" type="text" autocomplete="off" maxlength="60" placeholder="Новое имя" />
+                <button type="button" class="btn btn-aqua" id="send-name-btn">Запросить смену</button>
+              </div>
+            </div>
+
+            <div class="profile-field-card">
+              <div class="profile-field-head">
+                <label for="profile-quote-pending">Цитата</label>
+                <span class="role-pill" id="p-quote-status">УТВЕРЖДЕНА</span>
+              </div>
+              <blockquote class="quote-wave" id="p-quote-approved" style="margin:0;">«Соль, жемчуг и тихий прибой.»</blockquote>
+              <div class="profile-row profile-row--top">
+                <textarea id="profile-quote-pending" rows="2" maxlength="240" placeholder="Новая цитата..."></textarea>
+                <button type="button" class="btn btn-aqua" id="send-quote-btn">Запросить смену</button>
+              </div>
+              <div class="status-note" id="quote-status-msg"></div>
+            </div>
+
+            <div class="profile-field-card">
+              <div class="profile-field-head">
+                <label for="profile-vk">VK</label>
+                <span class="status-note" id="vk-status"></span>
+              </div>
+              <div class="profile-row">
+                <input id="profile-vk" type="text" autocomplete="off" placeholder="https://vk.com/id123 или ник" />
+                <button type="button" class="btn btn-primary" id="save-vk-btn">Сохранить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="surface-card">
+        <div class="section-head">
+          <h2>Доски статуса</h2>
+          <a class="btn btn-ghost btn-sm" href="./shop.html">Магазин →</a>
+        </div>
+        <div class="boards-grid" id="profile-boards-stack">
+          <div class="board-frame" id="board-youth-wrap">
+            <div class="board-frame-head">
+              <span>Остров Юности</span>
+              <span class="board-frame-tag" id="board-youth-tag">Не выдана</span>
+            </div>
+            <div class="board-frame-body">
+              <div class="board-frame-empty">Доска появится после выдачи</div>
+            </div>
+          </div>
+          <div class="board-frame" id="board-teams-wrap">
+            <div class="board-frame-head">
+              <span>Команды</span>
+              <span class="board-frame-tag" id="board-teams-tag">Не выдана</span>
+            </div>
+            <div class="board-frame-body">
+              <div class="board-frame-empty">Доска появится после выдачи</div>
+            </div>
+          </div>
+          <div class="board-frame" id="board-islands-wrap">
+            <div class="board-frame-head">
+              <span>Острова</span>
+              <span class="board-frame-tag" id="board-islands-tag">Не выдана</span>
+            </div>
+            <div class="board-frame-body">
+              <div class="board-frame-empty">Доска появится после выдачи</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-aqua" id="open-status-modal-btn">Запросить доски статуса</button>
+        </div>
+      </section>
+
+      <section class="surface-card">
+        <div class="section-head">
+          <h2>Полка медалей</h2>
+          <a class="btn btn-ghost btn-sm" href="./medals.html">Медали →</a>
+        </div>
+        <div id="profile-medals-shelf" class="grid-3">
+          <div class="art-slot" style="min-height:92px;">Слот под медаль</div>
+          <div class="art-slot" style="min-height:92px;">Слот под медаль</div>
+          <div class="art-slot" style="min-height:92px;">Слот под медаль</div>
+        </div>
+      </section>
+    
+    </div>
+  </div>
+
 </body>
 </html>
