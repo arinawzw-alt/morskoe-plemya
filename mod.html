@@ -721,43 +721,6 @@
       { slug: "starshim_voinam_za_pomoshch_v_organizatsii_raboty_plemeni", title: "Старшим воинам за помощь в организации работы племени", category: "requirements", goal: 10, scoring: ["ОБК — 2", "Ветка ОБК — 1", "Испытание — 1"] },
     ];
     const MEDAL_META_MAP = new Map(MEDAL_CATALOG_META.map((m) => [m.slug, m]));
-    const MEDAL_ICON_TO_SLUG = new Map();
-    const MEDAL_ALIAS_TO_SLUG = new Map();
-
-    function normalizeMedalSlug(rawKey) {
-      const s = String(rawKey || "").trim();
-      if (!s) return "";
-      if (MEDAL_META_MAP.has(s)) return s;
-      const lower = s.toLowerCase();
-      if (MEDAL_META_MAP.has(lower)) return lower;
-      if (MEDAL_ICON_TO_SLUG.has(lower)) return MEDAL_ICON_TO_SLUG.get(lower);
-      if (MEDAL_ALIAS_TO_SLUG.has(lower)) return MEDAL_ALIAS_TO_SLUG.get(lower);
-      const digits = s.replace(/\D+/g, "");
-      if (digits && MEDAL_ICON_TO_SLUG.has(digits)) return MEDAL_ICON_TO_SLUG.get(digits);
-      return lower;
-    }
-
-    function collectMedalKeys(rawKey) {
-      const slug = normalizeMedalSlug(rawKey);
-      const keys = new Set();
-      if (rawKey) keys.add(String(rawKey).trim());
-      if (slug) keys.add(slug);
-      const meta = MEDAL_META_MAP.get(slug);
-      if (meta) {
-        if (meta.slug) keys.add(meta.slug);
-        if (meta.icon_id) {
-          String(meta.icon_id).split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).forEach(id => keys.add(id));
-        }
-        if (meta.medal_ids) {
-          String(meta.medal_ids).split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).forEach(id => keys.add(id));
-        }
-      }
-      for (const [iconId, mappedSlug] of MEDAL_ICON_TO_SLUG.entries()) {
-        if (mappedSlug === slug) keys.add(iconId);
-      }
-      return [...keys].filter(Boolean);
-    }
-
 
     const GUARDS_BETA_ROLES = new Set(["creator", "guardian", "commander"]);
     const GUARDS_RATES = {
@@ -1125,6 +1088,7 @@
       let medalLogsCache = [];
       let medalRequestsCache = [];
       let awardedSetByProfile = new Map();
+      let medalMasterCacheTs = 0;
 
       const listEl = document.getElementById("mod-list");
       const medalsSubtabsEl = document.getElementById("medals-subtabs");
@@ -1135,7 +1099,8 @@
       const subtabsEl = document.getElementById("boards-subtabs");
       const profilesSubtabsEl = document.getElementById("profiles-subtabs");
 
-      const medalTitle = (slug) => { const canon = normalizeMedalSlug(slug); return MEDAL_META_MAP.get(canon)?.title || medalsCatalog.find((m) => m.slug === canon || m.slug === slug)?.title || slug; };
+      const medalTitle = (slug) => MEDAL_META_MAP.get(slug)?.title || medalsCatalog.find((m) => m.slug === slug)?.title || slug;
+
       const getMedalDisplayId = (slug, degree = "") => {
         const canon = normalizeMedalSlug(slug) || String(slug || "").trim();
         let iconId = "";
@@ -1148,7 +1113,6 @@
         }
         return String(iconId || canon || "—").trim();
       };
-
 
       const populateManualControls = () => {
         const dl = document.getElementById("mw-players-datalist");
@@ -1200,17 +1164,21 @@
       };
 
       const revokeMedalFromPlayer = async ({ profileId, medalKey, reason = "", resetPoints = false }) => {
-        const canonSlug = normalizeMedalSlug(medalKey) || String(medalKey || "").trim();
-        const relatedKeys = collectMedalKeys(canonSlug);
         const prof = profilesById.get(String(profileId)) || {};
         const cleanReason = String(reason || "").trim() || "Снято модератором";
-        let rpcOk = false;
-        const fallbackErrors = [];
+        const meta = MEDAL_META_MAP.get(medalKey) || {};
+        const iconIds = String(meta.medal_ids || meta.icon_id || "")
+          .split(/[,;\s]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const candidateKeys = [...new Set([medalKey, ...iconIds].filter(Boolean))];
+        const encodedPid = encodeURIComponent(profileId);
 
+        let rpcOk = false;
         try {
           await sbRpc("revoke_medal", {
             p_profile_id: profileId,
-            p_medal_slug: canonSlug,
+            p_medal_slug: medalKey,
             p_reason: cleanReason,
             p_revoked_by: moderator.id || null,
           });
@@ -1218,69 +1186,436 @@
         } catch (err) {
           const status = err?.status ?? err?.code;
           if (status && status !== 404 && status !== "PGRST202") throw err;
-          fallbackErrors.push(`RPC: ${err?.message || err}`);
         }
 
-        for (const key of relatedKeys) {
+        const errors = [];
+        for (const key of candidateKeys) {
           const encKey = encodeURIComponent(key);
           try {
-            await sbRest(`medal_progress?profile_id=eq.${encodeURIComponent(profileId)}&medal_code=eq.${encKey}`, {
+            await sbRest(`medal_progress?profile_id=eq.${encodedPid}&medal_code=eq.${encKey}`, {
               method: "DELETE",
             });
           } catch (err) {
-            if (!rpcOk) fallbackErrors.push(`medal_progress(${key}): ${err?.message || err}`);
+            if (!rpcOk) errors.push(`medal_progress(${key}): ${err.message}`);
           }
 
           try {
-            await sbRest(`medal_requests?profile_id=eq.${encodeURIComponent(profileId)}&medal_code=eq.${encKey}&status=eq.approved`, {
+            await sbRest(`medal_requests?profile_id=eq.${encodedPid}&medal_code=eq.${encKey}&status=eq.approved`, {
               method: "PATCH",
-              body: { status: "rejected", reviewed_by: reviewerLabel },
+              body: {
+                status: "rejected",
+                reviewed_by: reviewerLabel,
+                reviewed_at: new Date().toISOString(),
+                review_reason: cleanReason,
+              },
             });
           } catch (err) {
-            if (!rpcOk) fallbackErrors.push(`medal_requests(${key}): ${err?.message || err}`);
+            if (!rpcOk) errors.push(`medal_requests(${key}): ${err.message}`);
           }
 
           try {
-            await sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&medal_key=eq.${encKey}&activity_type=eq.medal_award&status=eq.active`, {
+            await sbRest(`medal_activity_logs?profile_id=eq.${encodedPid}&medal_key=eq.${encKey}&activity_type=eq.medal_award&status=neq.voided`, {
               method: "PATCH",
-              body: { status: "voided" },
+              body: { status: "voided", reviewed_by: reviewerLabel },
             });
           } catch (err) {
-            if (!rpcOk) fallbackErrors.push(`medal_activity_logs(${key}): ${err?.message || err}`);
+            if (!rpcOk) errors.push(`medal_activity_logs(${key}): ${err.message}`);
           }
+        }
 
-          if (resetPoints) {
+        if (resetPoints) {
+          for (const key of candidateKeys) {
+            const encKey = encodeURIComponent(key);
             try {
-              await sbRest(`medal_activity_logs?profile_id=eq.${encodeURIComponent(profileId)}&medal_key=eq.${encKey}&activity_type=neq.medal_award&status=eq.active`, {
+              await sbRest(`medal_activity_logs?profile_id=eq.${encodedPid}&medal_key=eq.${encKey}&activity_type=neq.medal_award&status=eq.active`, {
                 method: "PATCH",
-                body: { status: "voided" },
+                body: { status: "voided", reviewed_by: reviewerLabel },
               });
             } catch (err) {
-              fallbackErrors.push(`resetPoints(${key}): ${err?.message || err}`);
+              errors.push(`reset_points(${key}): ${err.message}`);
             }
           }
         }
 
-        if (!rpcOk && fallbackErrors.length) {
-          throw new Error(`Не удалось полностью снять медаль без RPC: ${fallbackErrors.join("; ")}`);
+        if (!rpcOk && errors.length) {
+          throw new Error(errors.join("; "));
         }
 
         await awardPointsViaRpcOrRest({
           profile_id: profileId,
-          medal_key: canonSlug,
+          medal_key: medalKey,
           activity_type: "medal_revoke",
           qty: 0,
           points: 0,
-          comment: `[СНЯТО] ${actorName} снял медаль ${medalTitle(canonSlug)} игроку ${prof.nickname || "игрок"} · ${cleanReason} (${reviewerLabel})`,
+          comment: `[СНЯТО] ${actorName} снял медаль ${medalTitle(medalKey)} игроку ${prof.nickname || "игрок"} · ${cleanReason} (${reviewerLabel})`,
           status: "active",
           review_state: "verified",
-        });
+        }).catch(() => {});
 
-        setInlineManualStatus(`Снято: ${medalTitle(canonSlug)} у ${prof.nickname || "игрока"}`, "is-warn");
+        setInlineManualStatus(`Снято: ${medalTitle(medalKey)} у ${prof.nickname || "игрока"}`, "is-warn");
         await loadMedalMasterData();
         populateManualControls();
         updateManualPreview();
         renderCurrent();
+      };
+
+
+      let mwIssueMode = "requests";
+      let mwCategoryFilter = "all";
+
+      const getMedalIconIdForDegree = (slug, degreeRoman = "") => {
+        const meta = MEDAL_META_MAP.get(slug);
+        const rawIds = String(meta?.medal_ids || meta?.icon_id || "").split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
+        if (!rawIds.length) return "";
+        if (degreeRoman === "I") return rawIds[0] || "";
+        if (degreeRoman === "II") return rawIds[1] || rawIds[0] || "";
+        if (degreeRoman === "III") return rawIds[2] || rawIds[rawIds.length - 1] || "";
+        return rawIds[0] || "";
+      };
+
+      const renderMedalThumbHtml = (slug, degreeRoman = "") => {
+        const id = getMedalIconIdForDegree(slug, degreeRoman);
+        if (!id) return "";
+        return `<img class="mw-medal-thumb" src="./medals/${encodeURIComponent(id)}.png" alt="${esc(medalTitle(slug))}" loading="lazy" onerror="this.remove();" />`;
+      };
+
+
+      const formatMedalLabelWithDegree = (slug, degree = "") => {
+        const base = medalTitle(slug);
+        return degree ? `${base} (${degree} ст.)` : base;
+      };
+
+      const formatLogActorTarget = (actorName, targetName, actionPhrase, objectPhrase) => {
+        const a = String(actorName || "Персонал").trim();
+        const t = String(targetName || "игроку").trim();
+        if (a && t && a.toLowerCase() === t.toLowerCase()) {
+          return `${a} ${actionPhrase} себе ${objectPhrase}`;
+        }
+        return `${a} ${actionPhrase} ${objectPhrase} игроку ${t}`;
+      };
+
+      const resolveProfileByToken = (token) => {
+        const clean = String(token || "").trim();
+        const digits = clean.replace(/\D+/g, "");
+        if (digits && digits === clean.replace(/\s+/g, "") && profilesByCatwar.has(digits)) {
+          return profilesByCatwar.get(digits);
+        }
+        return profilesByNick.get(clean.toLowerCase()) || null;
+      };
+
+      const awardPointsViaRpcOrRest = async (payload) => {
+        try {
+          await sbRpc("mod_bulk_award_points", {
+            p_profile_id: payload.profile_id,
+            p_medal_key: payload.medal_key,
+            p_activity_type: payload.activity_type,
+            p_location: payload.location || null,
+            p_cat_ids_raw: payload.cat_ids_raw || null,
+            p_qty: payload.qty,
+            p_points: payload.points,
+            p_comment: payload.comment || null,
+            p_review_state: payload.review_state || "verified",
+          });
+          return;
+        } catch (err) {
+          if (err?.status && err.status !== 404) throw err;
+        }
+        await sbRest("medal_activity_logs", { method: "POST", body: payload });
+      };
+
+      const loadMedalMasterData = async (force = false) => {
+        if (!force && medalMasterCacheTs && (Date.now() - medalMasterCacheTs < 30000) && profilesById.size) return;
+        const [catRows, rpcProfiles, rpcMaster] = await Promise.all([
+          sbRest("medals_catalog?order=sort_order.asc,title.asc").catch(() => []),
+          sbRpc("mod_list_profiles").catch(() => null),
+          sbRpc("mod_medal_master_data", { p_limit: 500 }).catch(() => null),
+        ]);
+
+        let profRows = Array.isArray(rpcProfiles) ? rpcProfiles : null;
+        if (!profRows) {
+          profRows = await sbRest("profiles?select=id,catwar_id,nickname&limit=1000").catch(() => []);
+        }
+
+        let logsRows = Array.isArray(rpcMaster?.logs) ? rpcMaster.logs : null;
+        let reqRows = Array.isArray(rpcMaster?.requests) ? rpcMaster.requests : null;
+        let legacyProg = Array.isArray(rpcMaster?.progress) ? rpcMaster.progress : null;
+
+        if (!logsRows || !reqRows || !legacyProg) {
+          const [fallbackLogs, fallbackReqs, fallbackProg] = await Promise.all([
+            logsRows ? Promise.resolve(logsRows) : sbRest("medal_activity_logs?order=created_at.desc&limit=500").catch(() => []),
+            reqRows ? Promise.resolve(reqRows) : sbRest("medal_requests?order=created_at.desc&limit=500").catch(() => []),
+            legacyProg ? Promise.resolve(legacyProg) : sbRest("medal_progress?select=profile_id,medal_code,awarded").catch(() => []),
+          ]);
+          logsRows = fallbackLogs;
+          reqRows = fallbackReqs;
+          legacyProg = fallbackProg;
+        }
+
+        if (Array.isArray(catRows) && catRows.length) {
+          const map = new Map(MEDAL_CATALOG_META.map((m) => [m.slug, m]));
+          for (const r of catRows) {
+            if (!r?.slug) continue;
+            const prev = map.get(r.slug) || {};
+            map.set(r.slug, {
+              ...prev,
+              slug: r.slug,
+              title: r.title || prev.title || r.slug,
+              category: r.category || prev.category || "requirements",
+              thresholds: r.thresholds || prev.thresholds || null,
+              goal: Number(r.goal || prev.goal || 1),
+              scoring: Array.isArray(prev.scoring) && prev.scoring.length ? prev.scoring : (Array.isArray(r.scoring_items) ? r.scoring_items : []),
+            });
+          }
+          medalsCatalog = [...map.values()];
+        }
+
+        profilesById = new Map();
+        profilesByCatwar = new Map();
+        profilesByNick = new Map();
+        for (const p of Array.isArray(profRows) ? profRows : []) {
+          profilesById.set(String(p.id), p);
+          if (p.catwar_id) profilesByCatwar.set(String(p.catwar_id), p);
+          if (p.nickname) profilesByNick.set(String(p.nickname).toLowerCase(), p);
+        }
+
+        medalLogsCache = Array.isArray(logsRows) ? logsRows : [];
+        medalRequestsCache = Array.isArray(reqRows) ? reqRows : [];
+
+        awardedSetByProfile = new Map();
+        const addAwarded = (pid, slug) => {
+          if (!pid || !slug) return;
+          const k = String(pid);
+          if (!awardedSetByProfile.has(k)) awardedSetByProfile.set(k, new Set());
+          awardedSetByProfile.get(k).add(String(slug));
+        };
+        for (const r of Array.isArray(legacyProg) ? legacyProg : []) {
+          if (r?.awarded) addAwarded(r.profile_id, r.medal_code);
+        }
+        for (const r of medalRequestsCache) {
+          if (r?.status === "approved") addAwarded(r.profile_id, r.medal_slug);
+        }
+        const latestAwardMap = new Map();
+        const latestRevokeMap = new Map();
+        const iconToSlug = new Map();
+        for (const m of medalsCatalog) {
+          const ids = String(m.medal_ids || m.icon_id || "").split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
+          for (const id of ids) iconToSlug.set(id, m.slug);
+        }
+        for (const r of medalLogsCache) {
+          if (r?.status === "voided" || !r?.profile_id || !r?.medal_key) continue;
+          const rawKey = String(r.medal_key);
+          const canonicalKey = iconToSlug.get(rawKey) || rawKey;
+          const t = Date.parse(r.created_at || 0) || 0;
+          if (r.activity_type === "medal_award") {
+            addAwarded(r.profile_id, canonicalKey);
+            const k = `${r.profile_id}::${canonicalKey}`;
+            latestAwardMap.set(k, Math.max(latestAwardMap.get(k) || 0, t));
+          } else if (r.activity_type === "medal_revoke") {
+            const k = `${r.profile_id}::${canonicalKey}`;
+            latestRevokeMap.set(k, Math.max(latestRevokeMap.get(k) || 0, t));
+          }
+        }
+        for (const [k, revTs] of latestRevokeMap.entries()) {
+          if (revTs >= (latestAwardMap.get(k) || 0)) {
+            const [pid, slug] = k.split("::");
+            awardedSetByProfile.get(String(pid))?.delete(slug);
+          }
+        }
+
+        const filterSel = document.getElementById("mw-medal-filter");
+        const prevFilter = filterSel.value || "all";
+        filterSel.innerHTML = `<option value="all">Все медали</option>` + medalsCatalog
+          .map((m) => `<option value="${esc(m.slug)}">${esc(m.title)} (ID: ${esc(getMedalDisplayId(m.slug))})</option>`)
+          .join("");
+        if ([...filterSel.options].some((o) => o.value === prevFilter)) filterSel.value = prevFilter;
+      };
+
+      const populateBulkSelectors = () => {
+        const teamSel = document.getElementById("mw-bulk-team");
+        const medalSel = document.getElementById("mw-bulk-medal");
+        const reqSel = document.getElementById("mw-bulk-req");
+        const ptsInp = document.getElementById("mw-bulk-points");
+
+        const team = teamSel.value;
+        const filteredMedals = medalsCatalog.filter((m) => team === "all" || m.category === team);
+        const prevMedal = medalSel.value;
+        medalSel.innerHTML = filteredMedals
+          .map((m) => `<option value="${esc(m.slug)}">${esc(m.title)} (ID: ${esc(getMedalDisplayId(m.slug))})</option>`)
+          .join("");
+        if (filteredMedals.some((m) => m.slug === prevMedal)) medalSel.value = prevMedal;
+
+        const curMedal = filteredMedals.find((m) => m.slug === medalSel.value) || filteredMedals[0];
+        const scoring = Array.isArray(curMedal?.scoring) && curMedal.scoring.length ? curMedal.scoring : ["Баллы за активность — 1"];
+        reqSel.innerHTML = scoring
+          .map((line, i) => `<option value="${i}" data-unit="${parseScoringUnit(line)}">${esc(line)}</option>`)
+          .join("");
+        ptsInp.value = String(parseScoringUnit(scoring[0]));
+      };
+
+      const computeAutoCandidates = () => {
+        const byPlayerMedal = new Map();
+        for (const r of medalLogsCache) {
+          if (r.status === "voided" || !r.profile_id || !r.medal_key || r.activity_type === "medal_award") continue;
+          const key = `${r.profile_id}::${r.medal_key}`;
+          const prev = byPlayerMedal.get(key) || { profile_id: r.profile_id, medal_key: r.medal_key, points: 0 };
+          prev.points += Number(r.points ?? r.qty ?? 0);
+          byPlayerMedal.set(key, prev);
+        }
+
+        const candidates = [];
+        for (const entry of byPlayerMedal.values()) {
+          const awarded = awardedSetByProfile.get(String(entry.profile_id));
+          if (awarded?.has(entry.medal_key)) continue;
+          const meta = MEDAL_META_MAP.get(entry.medal_key);
+          if (!meta) continue;
+
+          let reachedLabel = "";
+          if (meta.thresholds) {
+            if (entry.points >= meta.thresholds.I) reachedLabel = `I ст. (${entry.points}/${meta.thresholds.I})`;
+            else if (entry.points >= meta.thresholds.II) reachedLabel = `II ст. (${entry.points}/${meta.thresholds.II})`;
+            else if (entry.points >= meta.thresholds.III) reachedLabel = `III ст. (${entry.points}/${meta.thresholds.III})`;
+          } else if (meta.goal && entry.points >= meta.goal) {
+            reachedLabel = `Порог ${entry.points}/${meta.goal}`;
+          }
+          if (!reachedLabel) continue;
+
+          const prof = profilesById.get(String(entry.profile_id)) || {};
+          const degreeRoman = entry.points >= (meta.thresholds?.I ?? Infinity) ? "I"
+            : entry.points >= (meta.thresholds?.II ?? Infinity) ? "II"
+            : entry.points >= (meta.thresholds?.III ?? Infinity) ? "III" : "";
+          const medalId = getMedalIconIdForDegree(entry.medal_key, degreeRoman);
+          candidates.push({
+            kind: "auto",
+            id: `auto_${entry.profile_id}_${entry.medal_key}`,
+            profile_id: entry.profile_id,
+            catwar_id: prof.catwar_id || "",
+            nickname: prof.nickname || "Игрок",
+            medal_key: entry.medal_key,
+            category: meta.category || "requirements",
+            isStepped: Boolean(meta.thresholds),
+            degree: degreeRoman,
+            medal_id: medalId,
+            points: entry.points,
+            label: reachedLabel,
+            created_at: new Date().toISOString(),
+          });
+        }
+        return candidates;
+      };
+
+      const matchesMedalFilters = (row) => {
+        const q = (document.getElementById("mw-search").value || "").trim().toLowerCase();
+        const medalFilter = document.getElementById("mw-medal-filter").value;
+        if (medalFilter !== "all" && row.medal_key !== medalFilter) return false;
+        const meta = MEDAL_META_MAP.get(row.medal_key) || {};
+        const rowCat = row.category || meta.category || "requirements";
+        if (mwCategoryFilter !== "all" && rowCat !== mwCategoryFilter) return false;
+        if (q) {
+          const prof = profilesById.get(String(row.profile_id || "")) || {};
+          const medalIds = String(meta.medal_ids || row.medal_id || "");
+          const hay = `${row.medal_key || ""} ${medalIds} ${row.degree || ""} ${medalTitle(row.medal_key)} ${row.nickname || prof.nickname || ""} ${row.catwar_id || prof.catwar_id || ""} ${row.comment || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      };
+
+      const sortMedalRows = (rows) => {
+        const mode = document.getElementById("mw-sort").value;
+        const copy = [...rows];
+        if (mode === "player_asc") {
+          copy.sort((a, b) => {
+            const pa = profilesById.get(String(a.profile_id || "")) || {};
+            const pb = profilesById.get(String(b.profile_id || "")) || {};
+            return String(a.nickname || pa.nickname || a.catwar_id || "").localeCompare(String(b.nickname || pb.nickname || b.catwar_id || ""), "ru");
+          });
+        } else if (mode === "medal_asc") {
+          copy.sort((a, b) => medalTitle(a.medal_key).localeCompare(medalTitle(b.medal_key), "ru"));
+        } else if (mode === "points_desc") {
+          copy.sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+        } else {
+          copy.sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
+        }
+        return copy;
+      };
+
+      const renderGroupedOrFlat = (rows, renderRowHtml) => {
+        const groupBy = document.getElementById("mw-group-by").value;
+        if (groupBy === "none") {
+          listEl.innerHTML = rows.map(renderRowHtml).join("");
+          return;
+        }
+        const groups = new Map();
+        for (const r of rows) {
+          const prof = profilesById.get(String(r.profile_id || "")) || {};
+          const key = groupBy === "player"
+            ? String(r.profile_id || r.catwar_id || r.nickname || "unknown")
+            : String(r.medal_key || "unknown");
+          const title = groupBy === "player"
+            ? `${r.nickname || prof.nickname || "Игрок"}${prof.catwar_id || r.catwar_id ? ` (${prof.catwar_id || r.catwar_id})` : ""}`
+            : medalTitle(r.medal_key);
+          if (!groups.has(key)) groups.set(key, { title, items: [] });
+          groups.get(key).items.push(r);
+        }
+        listEl.innerHTML = [...groups.values()].map((g) => `
+          <section class="medal-group-card">
+            <div class="medal-group-head">
+              <strong>${esc(g.title)}</strong>
+              <span class="badge badge-aqua">${g.items.length}</span>
+            </div>
+            <div style="display:grid;gap:8px;">${g.items.map(renderRowHtml).join("")}</div>
+          </section>
+        `).join("");
+      };
+
+      const awardMedalToPlayer = async ({ profileId, medalKey, degree = "", requestId = null, source = "", note = "Выдано через медальерку" }) => {
+        const prof = profilesById.get(String(profileId)) || {};
+        const targetNick = prof.nickname || "игрок";
+        const label = formatMedalLabelWithDegree(medalKey, degree);
+        const headline = `${actorName} выдал медаль ${label} игроку ${targetNick}`;
+        try {
+          await sbRpc("issue_medal", {
+            p_profile_id: profileId,
+            p_medal_slug: medalKey,
+            p_request_id: requestId || null,
+            p_issued_by: moderator.id || null,
+          });
+        } catch (err) {
+          const status = err?.status ?? err?.code;
+          if (status && status !== 404 && status !== "PGRST202") throw err;
+          if (requestId) {
+            if (source === "medal_requests" || !source) {
+              await sbRest(`medal_requests?id=eq.${encodeURIComponent(requestId)}`, {
+                method: "PATCH",
+                body: { status: "approved", reviewed_by: reviewerLabel },
+              }).catch(() => {});
+            }
+            if (source === "medal_activity_logs" || !source) {
+              await sbRest(`medal_activity_logs?id=eq.${encodeURIComponent(requestId)}`, {
+                method: "PATCH",
+                body: { review_state: "verified" },
+              }).catch(() => {});
+            }
+          }
+          await sbRest("medal_progress", {
+            method: "POST",
+            body: { profile_id: profileId, medal_code: medalKey, awarded: true },
+          }).catch(() => {});
+        }
+        await awardPointsViaRpcOrRest({
+          profile_id: profileId,
+          medal_key: medalKey,
+          activity_type: "medal_award",
+          qty: 1,
+          points: 0,
+          comment: `[ВЫДАНО] ${headline} · ${note} (${reviewerLabel})`,
+          status: "active",
+          review_state: "verified",
+        }).catch(() => {});
+        setInlineManualStatus(`Выдано: ${label} → ${targetNick}`, "is-ok");
+        await loadMedalMasterData();
+        populateManualControls();
+        updateManualPreview();
+        renderCurrent({ keepNotice: true });
       };
 
       const renderMedalsIssueQueue = async () => {
@@ -1306,7 +1641,7 @@
             }),
           ...medalLogsCache
             .filter((r) => r.status === "active" && r.review_state === "pending_request")
-            .filter((r) => !awardedSetByProfile.get(String(r.profile_id || ""))?.has(normalizeMedalSlug(r.medal_key)))
+            .filter((r) => !awardedSetByProfile.get(String(r.profile_id || ""))?.has(r.medal_key))
             .map((r) => {
               const prof = profilesById.get(String(r.profile_id || "")) || {};
               return {
